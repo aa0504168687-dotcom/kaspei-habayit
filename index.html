@@ -6532,7 +6532,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202611261041';
+const P18_BUILD = '202611290754';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -6847,6 +6847,44 @@ document.addEventListener('click', e => {
 adOpening();
 setTimeout(adHead, 0);
 /* ---------- סוף שלב 19 ---------- */
+/* ---------- שלב 20: שינוי קטגוריה בהוצאה קבועה – גם לחודשים שכבר נרשמו ---------- */
+// עד עכשיו עריכת קבועה שינתה רק מעכשיו והלאה, ולכן חודשים קודמים נשארו בקטגוריה הישנה (למשל צדקה שלא נספרה במעשרות)
+function recCatDrift(onlyGive) {
+  const give = c => typeof maaserIsGive === 'function' && maaserIsGive(c);
+  return S.recurring.map(r => ({ r, tx: S.transactions.filter(t => t.recurringId === r.id && t.type === r.type && t.category !== r.category) }))
+    .filter(x => x.tx.length && (!onlyGive || (x.r.type === 'expense' && give(x.r.category) && x.tx.some(t => !give(t.category)))));
+}
+function recCatFix(id, onlyCat) {
+  const r = S.recurring.find(x => x.id === id); if (!r) return 0; let n = 0;
+  S.transactions.forEach(t => { if (t.recurringId === id && t.type === r.type && t.category !== r.category && (!onlyCat || t.category === onlyCat)) { t.category = r.category; n++; } });
+  return n;
+}
+// בעריכת קבועה: אם הקטגוריה השתנתה – שואלים אם לעדכן גם את מה שכבר נרשם
+document.addEventListener('submit', e => {
+  if (!e.target || e.target.id !== 'recForm' || !ui.editRec) return;
+  const r0 = S.recurring.find(x => x.id === ui.editRec); if (!r0) return;
+  const id = r0.id, oldCat = r0.category;
+  setTimeout(() => {
+    const r = S.recurring.find(x => x.id === id); if (!r || r.category === oldCat || ui.editRec) return;
+    const n = S.transactions.filter(t => t.recurringId === id && t.type === r.type && t.category === oldCat).length; if (!n) return;
+    if (!confirm(`הקטגוריה של "${r.note || oldCat}" שונתה ל"${r.category}".\n\nלעדכן גם את ${n} העסקאות שכבר נרשמו בחודשים הקודמים?\nכך גם המעשרות, הדוחות והתקציב של החודשים הקודמים יתעדכנו.`)) return;
+    const k = recCatFix(id, oldCat); save(); render(); toast(`עודכנו ${k} עסקאות מהחודשים הקודמים`);
+  }, 0);
+}, true);
+// מסך המעשרות: תיקון חד־פעמי לנתינות קבועות שנשארו בקטגוריה הישנה
+if (VIEWS.maaser) {
+  const _maaserP20 = VIEWS.maaser;
+  VIEWS.maaser = (...a) => {
+    const html = _maaserP20(...a), d = recCatDrift(true); if (!d.length) return html;
+    const n = d.reduce((s, x) => s + x.tx.length, 0), sum = d.reduce((s, x) => s + x.tx.reduce((a2, t) => a2 + t.amount, 0), 0);
+    const names = d.map(x => '"' + esc(x.r.note || x.r.category) + '"').join(', ');
+    const tip = `<div class="tip bad p20-tip" style="margin-bottom:18px"><span class="tip-ico">⚠️</span><span>${n} תשלומים מחודשים קודמים של הקבועה ${names} (סה״כ ${money(sum)}) רשומים עדיין בקטגוריה הישנה, ולכן לא נספרים במעשרות.
+      <button class="btn sm primary" data-action="recCatFixGive">לעדכן אותם ולספור במעשרות</button></span></div>`;
+    const i = html.indexOf('<section'); return i < 0 ? tip + html : html.slice(0, i) + tip + html.slice(i);
+  };
+}
+ACTIONS.recCatFixGive = () => { let k = 0; recCatDrift(true).forEach(x => { k += recCatFix(x.r.id); }); save(); render(); toast(`עודכנו ${k} תשלומים מחודשים קודמים – הם נספרים עכשיו במעשרות`); };
+/* ---------- סוף שלב 20 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
