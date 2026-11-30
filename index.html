@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- אבטחה: חוסם כל חיבור לאינטרנט וכל טעינת קוד או קבצים מבחוץ. החריג היחיד: שרת הצ'אט שרץ במחשב הזה (127.0.0.1), שמעביר שאלות לשירות SAI -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob: https://kaspei-habayit.goatcounter.com; font-src data:; connect-src 'self' https://formsubmit.co; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob: https://kaspei-habayit.goatcounter.com; font-src data:; connect-src 'self' https://formsubmit.co https://kaspei-phone.blueyeai-copilot-worker.workers.dev; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%234f46e5%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237c3aed%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22url(%23g)%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2245%22%20font-size%3D%2238%22%20font-family%3D%22Arial%2Csans-serif%22%20font-weight%3D%22700%22%20text-anchor%3D%22middle%22%20fill%3D%22%23fff%22%3E%E2%82%AA%3C%2Ftext%3E%3C%2Fsvg%3E">
@@ -6532,7 +6532,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202611301748';
+const P18_BUILD = '202611301908';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -7273,6 +7273,299 @@ document.addEventListener('change', e => {
 .p25-src:hover{border-color:#6b8de0}
 @media print{.p25-src{border:0;background:none;appearance:none}}`; document.head.appendChild(st); })();
 /* ---------- סוף שלב 25 ---------- */
+/* ---------- שלב 23: קו טלפוני (ניסיון) – רישום הוצאות והכנסות משיחת טלפון ---------- */
+// השרת הוא "תיבת דואר": הטלפון שם בה רישומים, והתוכנה מושכת אותם בכל פעם שהיא פתוחה.
+// בשרת נשמרים רק: הקוד, שמות הקטגוריות לתפריט, וסיכום החודש (נכנס/יצא). כל שאר הנתונים נשארים במחשב.
+const PH_API_DEFAULT = 'https://kaspei-phone.blueyeai-copilot-worker.workers.dev';
+const PH_LINE = '077-226-7952';
+const phApi = () => { try { return localStorage.getItem('kaspei_phone_api') || PH_API_DEFAULT; } catch (e) { return PH_API_DEFAULT; } };
+const phSet = () => { S.settings.phone = S.settings.phone && typeof S.settings.phone === 'object' ? S.settings.phone : {}; return S.settings.phone; };
+let phBusy = false, phLastErr = '';
+// עד 9 קטגוריות לתפריט הטלפוני: קודם הנפוצות ב-3 החודשים האחרונים, ואחריהן השאר לפי הסדר
+function phCats(type) {
+  const from = shiftMonth(monthKey(new Date()), -3), cnt = {};
+  S.transactions.forEach(t => { if (t.type === type && t.date >= from && t.category) cnt[t.category] = (cnt[t.category] || 0) + 1; });
+  const all = (S.categories[type] || []).filter(c => c && c !== 'לא מסווג');
+  return [...all].sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0) || all.indexOf(a) - all.indexOf(b)).slice(0, 9);
+}
+function phSum() { const m = monthKey(new Date()); return { month: m, inc: sumMonth(m, 'income'), exp: sumMonth(m, 'expense'), at: today() }; }
+async function phPost(path, body, tok) {
+  const r = await fetch(phApi() + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('שרת ' + r.status); return r.json();
+}
+function phToken() { const a = new Uint8Array(24); crypto.getRandomValues(a); return [...a].map(x => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[x % 64]).join(''); }
+// קליטת הרישומים מהטלפון כעסקאות רגילות
+function phImport(items) {
+  let n = 0;
+  items.forEach(x => {
+    if (!x || !x.id || S.transactions.some(t => t.phoneId === x.id)) return;
+    const type = x.type === 'income' ? 'income' : 'expense', amount = Math.round(Number(x.amount) * 100) / 100;
+    if (!(amount > 0)) return;
+    const d = new Date(x.at || Date.now()), date = isNaN(d) ? today() : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const cat = x.category && S.categories[type].includes(x.category) ? x.category : (x.category || 'לא מסווג');
+    ensureCat(type, cat);
+    S.transactions.push({ id: uid(), type, amount, date, category: cat, note: '📞 נרשם בטלפון', phoneId: x.id }); n++;
+  });
+  return n;
+}
+async function phSync(manual) {
+  const p = phSet(); if (!p.tok || !phApi() || phBusy) return;
+  phBusy = true;
+  try {
+    let r = await phPost('/api/sync', { cats: { expense: phCats('expense'), income: phCats('income') }, sum: phSum() }, p.tok);
+    const got = r.inbox || [];
+    const n = phImport(got);
+    if (got.length) r = await phPost('/api/sync', { ack: got.map(x => x.id) }, p.tok);
+    p.last = new Date().toISOString(); phLastErr = '';
+    save();
+    if (n) { render(); toast(`📞 נקלטו ${n} רישומים מהטלפון`); }
+    else if (manual) { render(); toast('📞 הכל מעודכן – אין רישומים חדשים מהטלפון'); }
+  } catch (e) { phLastErr = 'אין חיבור לשרת הקו הטלפוני'; if (manual) { render(); toast('📞 ' + phLastErr); } }
+  finally { phBusy = false; }
+}
+function phCard() {
+  const p = phSet(), on = !!p.tok, api = !!phApi();
+  const last = p.last ? new Date(p.last).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const cats = on ? phCats('expense') : [];
+  return `<section class="card ph-card" id="phCard"><h2>📞 קו טלפוני – רישום מהטלפון <span class="ph-beta">ניסיון</span></h2>
+    <p class="sub">מתקשרים לקו, מקישים קוד אישי, ואז: <b>1</b> הוצאה · <b>2</b> הכנסה · <b>3</b> כמה נשאר החודש. מקישים סכום ובוחרים קטגוריה במקש. מה שנרשם בטלפון נכנס לתוכנה בפעם הבאה שהיא פתוחה במחשב.</p>
+    ${!api ? '<p class="sub ph-warn">⏳ הקו הטלפוני עדיין בהכנה – החיבור ייפתח בקרוב.</p>' : on ? `
+    <div class="ph-box">
+      <div><span class="sub">הקוד האישי שלכם</span><div class="ph-code">${esc(p.code || '')}</div></div>
+      <div><span class="sub">מספר הקו</span><div class="ph-line">${PH_LINE ? esc(PH_LINE) : 'יפורסם בקרוב'}</div></div>
+    </div>
+    <p class="sub">תפריט הקטגוריות בטלפון (לפי הנפוצות אצלכם): ${cats.map((c, i) => `<b>${i + 1}</b> ${esc(c)}`).join(' · ') || '—'} · <b>0</b> בלי קטגוריה</p>
+    <p class="sub">${phLastErr ? '⚠️ ' + esc(phLastErr) : last ? 'עודכן לאחרונה: ' + esc(last) : ''}</p>
+    <div class="actions"><button type="button" class="btn primary" data-action="phSyncNow">🔄 לבדוק עכשיו אם יש רישומים</button><button type="button" class="btn danger" data-action="phOff">ניתוק הקו</button></div>
+    <p class="sub" style="margin-top:10px">🔒 בשרת הקו נשמרים רק הקוד, שמות הקטגוריות וסיכום החודש (כמה נכנס ויצא), כדי שאפשר יהיה לשמוע אותם בטלפון. רישום מהטלפון נמחק מהשרת ברגע שהתוכנה קלטה אותו. שמרו את הקוד – מי שיודע אותו יכול לרשום ולשמוע את הסיכום.</p>` : `
+    <p class="sub">🔒 כדי שהטלפון יוכל לשמוע "כמה נשאר", סיכום החודש (כמה נכנס ויצא) ושמות הקטגוריות נשמרים בשרת הקו. שאר הנתונים לא יוצאים מהמחשב.</p>
+    <div class="actions"><button type="button" class="btn primary" data-action="phOn">📞 חיבור לקו הטלפוני</button></div>`}
+  </section>`;
+}
+ACTIONS.phOn = async () => {
+  if (!confirm('לחבר את התוכנה לקו הטלפוני?\n\nבשרת הקו יישמרו: קוד אישי, שמות הקטגוריות וסיכום החודש (כמה נכנס ויצא).\nשאר הנתונים לא יוצאים מהמחשב.')) return;
+  const p = phSet(); const tok = p.tok || phToken();
+  try { const r = await phPost('/api/register', { token: tok }); p.tok = tok; p.code = r.code; save(); await phSync(); render(); toast('📞 החיבור הצליח – הקוד האישי שלכם: ' + r.code); }
+  catch (e) { toast('📞 אין חיבור לשרת הקו הטלפוני – נסו שוב מאוחר יותר'); }
+};
+ACTIONS.phSyncNow = () => phSync(true);
+ACTIONS.phOff = async () => {
+  if (!confirm('לנתק את הקו הטלפוני?\nהקוד יפסיק לעבוד, והסיכום יימחק מהשרת. רישומים שכבר נקלטו נשארים בתוכנה.')) return;
+  const p = phSet(); await phSync();
+  try { await phPost('/api/remove', {}, p.tok); } catch (e) {}
+  S.settings.phone = {}; save(); render(); toast('📞 הקו הטלפוני נותק');
+};
+{
+  const _settingsP23 = VIEWS.settings;
+  VIEWS.settings = (...a) => {
+    const h = _settingsP23(...a), c = phCard(), i = h.indexOf('<section class="card"><h2>מדריך למשתמש');
+    return i < 0 ? h + c : h.slice(0, i) + c + h.slice(i);
+  };
+}
+// בדיקה אוטומטית: 4 שניות אחרי פתיחה, ואחר כך כל דקה – רק כשהתוכנה פתוחה (לא נעולה) והחלון גלוי
+setTimeout(function phTick() {
+  try { const lock = document.getElementById('lock'); if (typeof S !== 'undefined' && S && S.settings && (!lock || lock.hidden) && !document.hidden) phSync(); } catch (e) {}
+  setTimeout(phTick, 60000);
+}, 4000);
+(() => { const st = document.createElement('style'); st.id = 'phCss'; st.textContent = `
+  .ph-beta{font-size:12px;background:#fef3c7;color:#92400e;border-radius:99px;padding:2px 9px;vertical-align:middle;font-weight:700}
+  .ph-box{display:flex;gap:28px;flex-wrap:wrap;margin:12px 0}
+  .ph-code{font-size:30px;font-weight:800;letter-spacing:6px;color:var(--primary,#4f46e5);direction:ltr;text-align:right}
+  .ph-line{font-size:22px;font-weight:700;direction:ltr;text-align:right}
+  .ph-warn{background:#fff7ed;border-radius:10px;padding:8px 12px}`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 23 ---------- */
+/* ---------- שלב 24: שיתוף עם בן/בת הזוג – סנכרון מוצפן ---------- */
+// כל משפחה מקבלת "קוד משפחתי" (16 תווים). ממנו נגזרים: מזהה התא בשרת, הרשאת גישה, ומפתח הצפנה.
+// הנתונים מוצפנים במחשב לפני השליחה (AES-GCM) – השרת שומר רק טקסט מוצפן ומספר גרסה, ואין לו את הקוד.
+// כששני המחשבים שינו דברים, השינויים מתמזגים לפי רשומה (מיזוג תלת־כיווני מול הגרסה המשותפת האחרונה).
+const FM_LOCAL = ['family', 'phone', 'twofa', 'seenVer', 'cardPopDay', 'lastBackup']; // הגדרות של המחשב הזה בלבד
+const FM_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const fmApi = () => (typeof phApi === 'function' ? phApi() : '');
+const fmSet = () => { S.settings.family = S.settings.family && typeof S.settings.family === 'object' ? S.settings.family : {}; return S.settings.family; };
+let fmKeyCache = null, fmBusy = false, fmTimer = null, fmErr = '', fmApplying = false;
+function fmNewCode() { const a = crypto.getRandomValues(new Uint8Array(16)); return [...a].map(x => FM_ALPHA[x % 32]).join('').replace(/(.{4})(?!$)/g, '$1-'); }
+const fmNorm = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const fmHex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+async function fmKeys(code) {
+  const c = fmNorm(code);
+  if (fmKeyCache && fmKeyCache.c === c) return fmKeyCache;
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(c), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: new TextEncoder().encode('kaspei-family-v1'), iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  fmKeyCache = { c, key, id: (await fmHex('fid:' + c)).slice(0, 32), auth: await fmHex('fauth:' + c) };
+  return fmKeyCache;
+}
+async function fmEnc(k, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k.key, new TextEncoder().encode(JSON.stringify(obj))));
+  return JSON.stringify({ iv: b64e(iv), ct: b64e(ct) });
+}
+async function fmDec(k, s) { if (!s) return null; const o = JSON.parse(s); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(o.iv) }, k.key, b64d(o.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
+async function fmPost(op, k, extra) {
+  const r = await fetch(fmApi() + '/api/fam/' + op, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: k.id, auth: k.auth, ...(extra || {}) }) });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 409 && d.conflict) return { conflict: true, v: d.v, data: d.data };
+  if (!r.ok) { const e = new Error(d.error || 'שרת ' + r.status); e.status = r.status; throw e; }
+  return d;
+}
+// החלק המשותף של הנתונים (בלי הגדרות של המחשב הזה)
+function fmShared(st) { const o = JSON.parse(JSON.stringify(st)); if (o.settings) FM_LOCAL.forEach(k => delete o.settings[k]); return o; }
+const fmIsObj = x => x && typeof x === 'object' && !Array.isArray(x);
+function fmEq(a, b) {
+  if (a === b) return true;
+  if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => fmEq(x, b[i]));
+  const ka = Object.keys(a).filter(k => a[k] !== undefined), kb = Object.keys(b).filter(k => b[k] !== undefined);
+  return ka.length === kb.length && ka.every(k => fmEq(a[k], b[k]));
+}
+const fmIdArr = a => Array.isArray(a) && a.length > 0 && a.every(x => fmIsObj(x) && x.id !== undefined);
+const fmPrimArr = a => Array.isArray(a) && a.every(x => x === null || typeof x !== 'object');
+// מיזוג תלת־כיווני: base = הגרסה המשותפת האחרונה, l = המחשב הזה, r = מה שבשרת. בהתנגשות על אותה רשומה – המחשב הזה קובע
+function fmMerge(b, l, r) {
+  if (fmEq(l, r)) return l;
+  if (b !== undefined && fmEq(l, b)) return r;
+  if (b !== undefined && fmEq(r, b)) return l;
+  if ((fmIdArr(l) || fmIdArr(r)) && (Array.isArray(l) || l === undefined) && (Array.isArray(r) || r === undefined)) {
+    const L = l || [], R = r || [], B = Array.isArray(b) ? b : [];
+    const mb = new Map(B.filter(fmIsObj).map(x => [x.id, x])), ml = new Map(L.map(x => [x.id, x])), mr = new Map(R.map(x => [x.id, x]));
+    const out = [];
+    const take = id => {
+      const has = [ml.has(id), mr.has(id)], bx = mb.get(id);
+      if (has[0] && has[1]) out.push(fmMerge(bx, ml.get(id), mr.get(id)));
+      else if (has[0]) { if (!bx || !fmEq(ml.get(id), bx)) out.push(ml.get(id)); }      // נמחק בשרת ולא שונה כאן → נמחק
+      else if (has[1]) { if (!bx || !fmEq(mr.get(id), bx)) out.push(mr.get(id)); }      // נמחק כאן ולא שונה בשרת → נמחק
+    };
+    const seen = new Set();
+    [...L, ...R].forEach(x => { if (!seen.has(x.id)) { seen.add(x.id); take(x.id); } });
+    return out;
+  }
+  if ((fmPrimArr(l) || l === undefined) && (fmPrimArr(r) || r === undefined) && (Array.isArray(l) || Array.isArray(r))) {
+    const L = l || [], R = r || [], B = Array.isArray(b) ? b : [];
+    const keep = x => (L.includes(x) && R.includes(x)) || (!B.includes(x) && (L.includes(x) || R.includes(x)));
+    return [...new Set([...L, ...R])].filter(keep);
+  }
+  if (fmIsObj(l) && fmIsObj(r)) {
+    const B = fmIsObj(b) ? b : {}, o = {};
+    new Set([...Object.keys(l), ...Object.keys(r)]).forEach(k => {
+      const v = fmMerge(fmIsObj(b) ? B[k] : undefined, l[k], r[k]);
+      if (v !== undefined) o[k] = v;
+    });
+    // מפתח שנמחק בצד אחד ולא שונה בשני
+    Object.keys(o).forEach(k => { if (k in B && (!(k in l) && fmEq(r[k], B[k]) || !(k in r) && fmEq(l[k], B[k]))) delete o[k]; });
+    return o;
+  }
+  return l === undefined ? r : l;
+}
+const fmBaseKey = id => 'kaspei_fam_base_' + id;
+function fmBaseGet(id) { try { return JSON.parse(localStorage.getItem(fmBaseKey(id)) || 'null'); } catch (e) { return null; } }
+function fmBaseSet(id, v, data) { try { localStorage.setItem(fmBaseKey(id), JSON.stringify({ v, data })); } catch (e) {} }
+// החלת הנתונים המשותפים על המחשב הזה (שומרים את ההגדרות המקומיות)
+function fmApply(shared) {
+  const loc = {}; FM_LOCAL.forEach(k => { if (S.settings[k] !== undefined) loc[k] = S.settings[k]; });
+  const n = normalize(JSON.parse(JSON.stringify(shared)));
+  Object.assign(n.settings, loc);
+  S = n; fmApplying = true; try { save(); } finally { fmApplying = false; }
+  const typing = document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.closest('form');
+  const lock = document.getElementById('lock');
+  if (!typing && (!lock || lock.hidden)) render();
+}
+// סנכרון: מושכים מהשרת, ממזגים, ומעלים אם יש שינוי. עד 4 ניסיונות כשמישהו אחר העלה באמצע
+async function fmSync(manual) {
+  const f = fmSet(); if (!f.code || !fmApi() || fmBusy) return;
+  fmBusy = true;
+  try {
+    const k = await fmKeys(f.code);
+    for (let i = 0; i < 4; i++) {
+      const srv = await fmPost('get', k);
+      const base = fmBaseGet(k.id);
+      const baseObj = base && base.data ? await fmDec(k, base.data) : undefined;
+      const remote = srv.data ? await fmDec(k, srv.data) : null;
+      const local = fmShared(S);
+      let merged;
+      if (!remote) merged = local;
+      else if (base && base.v === srv.v) merged = local;                 // אין שינוי בשרת מאז הפעם הקודמת
+      else merged = fmMerge(remote && baseObj, local, remote);
+      if (remote && !fmEq(merged, local)) fmApply(merged);
+      if (remote && fmEq(merged, remote)) { fmBaseSet(k.id, srv.v, srv.data); break; }
+      const data = await fmEnc(k, merged);
+      const put = await fmPost('put', k, { ifV: srv.v, data });
+      if (put.conflict) continue;
+      fmBaseSet(k.id, put.v, data); break;
+    }
+    f.last = new Date().toISOString(); fmErr = '';
+    if (manual) { render(); toast('👨‍👩‍👧 הנתונים המשותפים מעודכנים'); }
+  } catch (e) {
+    fmErr = e.status === 401 || e.status === 404 ? 'הקוד המשפחתי לא נמצא בשרת' : 'אין חיבור לשרת השיתוף';
+    if (manual) { render(); toast('👨‍👩‍👧 ' + fmErr); }
+  } finally { fmBusy = false; }
+}
+// אחרי כל שמירה – העלאה כעבור 15 שניות (כדי לאסוף כמה שינויים יחד)
+{
+  const _saveP24 = save;
+  save = function () { const r = _saveP24.apply(this, arguments); if (!fmApplying && S && S.settings && S.settings.family && S.settings.family.code) { clearTimeout(fmTimer); fmTimer = setTimeout(() => fmSync(), 15000); } return r; };
+}
+setTimeout(function fmTick() {
+  try { const lock = document.getElementById('lock'); if (typeof S !== 'undefined' && S && S.settings && S.settings.family && S.settings.family.code && (!lock || lock.hidden) && !document.hidden) fmSync(); } catch (e) {}
+  setTimeout(fmTick, 45000);
+}, 6000);
+function fmCard() {
+  const f = fmSet(), on = !!f.code;
+  const last = f.last ? new Date(f.last).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  return `<section class="card fm-card" id="fmCard"><h2>👨‍👩‍👧 שיתוף עם בן/בת הזוג <span class="ph-beta">ניסיון</span></h2>
+    <p class="sub">שני מחשבים (או שני דפדפנים) רואים ומעדכנים את אותם נתונים. כל אחד נכנס עם הסיסמה שלו, והשינויים עוברים ביניהם לבד תוך דקה.</p>
+    ${!fmApi() ? '<p class="sub ph-warn">⏳ השיתוף עדיין בהכנה – הוא ייפתח בקרוב.</p>' : on ? `
+    <div class="ph-box"><div><span class="sub">הקוד המשפחתי</span><div class="fm-code">${esc(f.code)}</div></div></div>
+    <p class="sub">במחשב של בן/בת הזוג: פותחים את כספי הבית ← "הגדרות וגיבוי" ← "שיתוף עם בן/בת הזוג" ← "הצטרפות לשיתוף", ומקלידים את הקוד.</p>
+    <p class="sub">${fmErr ? '⚠️ ' + esc(fmErr) : last ? 'סונכרן לאחרונה: ' + esc(last) : ''}</p>
+    <div class="actions"><button type="button" class="btn primary" data-action="fmSyncNow">🔄 לסנכרן עכשיו</button><button type="button" class="btn" data-action="fmCopy">📋 העתקת הקוד</button><button type="button" class="btn danger" data-action="fmLeave">הפסקת השיתוף במחשב הזה</button></div>
+    <p class="sub" style="margin-top:10px">🔒 הנתונים מוצפנים בקוד המשפחתי לפני שהם יוצאים מהמחשב. השרת שומר רק טקסט מוצפן, ואין לו את הקוד. שמרו את הקוד במקום בטוח – מי שיודע אותו יכול לראות את הנתונים, ובלעדיו אי אפשר לשחזר את השיתוף.</p>` : `
+    <p class="sub">🔒 הנתונים מוצפנים בקוד משפחתי לפני שהם יוצאים מהמחשב. השרת לא יכול לקרוא אותם.</p>
+    <div class="actions"><button type="button" class="btn primary" data-action="fmCreate">✨ יצירת שיתוף חדש</button><button type="button" class="btn" data-action="fmJoinOpen">🔑 הצטרפות לשיתוף קיים</button></div>
+    <form id="fmJoinForm" class="grid-form" style="margin-top:12px" hidden><label>הקוד המשפחתי<input name="code" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" dir="ltr"></label>
+      <button type="submit" class="btn primary">הצטרפות</button></form>`}
+  </section>`;
+}
+ACTIONS.fmCreate = async () => {
+  if (!confirm('ליצור שיתוף חדש?\n\nהנתונים של המחשב הזה יוצפנו בקוד משפחתי חדש ויישמרו מוצפנים בשרת השיתוף.\nאת הקוד מקלידים אחר כך במחשב של בן/בת הזוג.')) return;
+  const code = fmNewCode();
+  try { const k = await fmKeys(code); await fmPost('create', k); const f = fmSet(); f.code = code; save(); await fmSync(); render(); toast('👨‍👩‍👧 השיתוף נוצר – הקוד המשפחתי: ' + code); }
+  catch (e) { toast('👨‍👩‍👧 אין חיבור לשרת השיתוף – נסו שוב מאוחר יותר'); }
+};
+ACTIONS.fmJoinOpen = () => { const f = document.getElementById('fmJoinForm'); if (f) { f.hidden = false; f.scrollIntoView({ block: 'center' }); f.elements.code.focus(); } };
+document.addEventListener('submit', async e => {
+  if (!e.target || e.target.id !== 'fmJoinForm') return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const raw = e.target.elements.code.value, c = fmNorm(raw);
+  if (c.length !== 16) return toast('הקוד המשפחתי צריך 16 תווים');
+  const code = c.replace(/(.{4})(?!$)/g, '$1-');
+  try {
+    const k = await fmKeys(code); const srv = await fmPost('get', k);
+    const remote = srv.data ? await fmDec(k, srv.data) : null;
+    const hasLocal = S.transactions.length || S.recurring.length;
+    if (hasLocal && !confirm('יש כבר נתונים במחשב הזה.\n\nבהצטרפות הם יתאחדו עם הנתונים המשותפים (שום דבר לא נמחק).\nלהמשיך?')) return;
+    const f = fmSet(); f.code = code;
+    if (remote) fmApply(hasLocal ? fmMerge(undefined, fmShared(S), remote) : remote);
+    try { localStorage.removeItem(fmBaseKey(k.id)); } catch (er) {}
+    save(); await fmSync(); render(); toast('👨‍👩‍👧 הצטרפתם לשיתוף – הנתונים המשותפים נטענו');
+  } catch (er) { toast(er.status === 404 || er.status === 401 ? 'הקוד המשפחתי לא נמצא – בדקו שהוקלד נכון' : (er.name === 'OperationError' ? 'הקוד המשפחתי לא נכון' : 'אין חיבור לשרת השיתוף')); }
+}, true);
+ACTIONS.fmSyncNow = () => fmSync(true);
+ACTIONS.fmCopy = () => { const f = fmSet(); try { navigator.clipboard.writeText(f.code); toast('הקוד הועתק'); } catch (e) { toast(f.code); } };
+ACTIONS.fmLeave = async () => {
+  if (!confirm('להפסיק את השיתוף במחשב הזה?\n\nהנתונים נשארים במחשב הזה, אבל לא יתעדכנו יותר מהמחשב השני.\nאפשר להצטרף שוב בעתיד עם אותו קוד.')) return;
+  await fmSync(); const f = fmSet(); if (f.code) { try { const k = await fmKeys(f.code); localStorage.removeItem(fmBaseKey(k.id)); } catch (e) {} }
+  S.settings.family = {}; fmKeyCache = null; save(); render(); toast('👨‍👩‍👧 השיתוף הופסק במחשב הזה');
+};
+{
+  const _settingsP24 = VIEWS.settings;
+  VIEWS.settings = (...a) => {
+    const h = _settingsP24(...a), c = fmCard(), i = h.indexOf('<section class="card ph-card"');
+    const j = i >= 0 ? i : h.indexOf('<section class="card"><h2>מדריך למשתמש');
+    return j < 0 ? h + c : h.slice(0, j) + c + h.slice(j);
+  };
+}
+(() => { const st = document.createElement('style'); st.id = 'fmCss'; st.textContent = `.fm-code{font-size:24px;font-weight:800;letter-spacing:2px;color:var(--primary,#4f46e5);direction:ltr;text-align:right;font-family:Consolas,monospace}`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 24 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
