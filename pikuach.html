@@ -262,6 +262,64 @@ mark{background:#f1dfc0;color:inherit;border-radius:3px;padding:0 1px}
 .hero .hlogo{width:118px;height:118px;flex:none;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35));border-radius:10px;outline:3px solid rgba(234,214,174,.55);outline-offset:4px}
 .hero .hl{display:flex;gap:22px;align-items:center}
 @media (max-width:860px){.hero .hlogo{width:76px;height:76px}}
+
+/* ---- מכתב הערכה ---- */
+.wel{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 50% 35%,rgba(122,52,70,.86),rgba(28,7,14,.94));backdrop-filter:blur(4px);overflow:hidden;animation:welIn .5s ease}
+.wel[hidden]{display:none}
+.wel.out{animation:welOut .45s ease forwards}
+@keyframes welIn{from{opacity:0}to{opacity:1}}
+@keyframes welOut{to{opacity:0;transform:scale(1.04)}}
+.wel .fx{position:absolute;inset:0;pointer-events:none;z-index:1}
+.wel .cf{position:absolute;top:-24px;height:14px;border-radius:2px;opacity:.9;animation:cfFall linear infinite}
+@keyframes cfFall{0%{transform:translateY(-30px) rotate(0) rotateY(0)}100%{transform:translateY(112vh) rotate(540deg) rotateY(720deg)}}
+.wel .sp{position:absolute;bottom:-30px;color:#ead6ae;text-shadow:0 0 12px rgba(234,214,174,.9);animation:spRise linear infinite}
+@keyframes spRise{0%{transform:translateY(0) scale(.5);opacity:0}15%{opacity:1}100%{transform:translateY(-115vh) scale(1.3);opacity:0}}
+.wel .cloud{position:absolute;top:9%;width:150px;height:44px;background:rgba(255,255,255,.10);border-radius:40px;animation:drift linear infinite}
+.wel .cloud::before,.wel .cloud::after{content:'';position:absolute;background:inherit;border-radius:50%}
+.wel .cloud::before{width:64px;height:64px;top:-30px;left:24px}.wel .cloud::after{width:48px;height:48px;top:-20px;left:74px}
+@keyframes drift{from{transform:translateX(-220px)}to{transform:translateX(calc(100vw + 220px))}}
+.wel .city{position:absolute;bottom:0;left:0;right:0;height:34vh;display:flex;align-items:flex-end;justify-content:space-around;gap:6px;padding:0 3vw;opacity:.22}
+.wel .city i{display:block;background:linear-gradient(180deg,#ead6ae,#b8894f);border-radius:4px 4px 0 0;transform-origin:bottom;animation:grow 1.6s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.wel .crane{position:absolute;top:4vh;right:3vw;width:min(300px,34vw);opacity:.55}
+.wel .crane .jib{transform-origin:62px 40px;animation:swing 6s ease-in-out infinite}
+.wel .crane .hook{animation:bob 3s ease-in-out infinite}
+@keyframes swing{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(16px)}}
+.wel .truck{position:absolute;bottom:10px;left:0;width:170px;opacity:.85;animation:driveT 13s linear infinite}
+.wel .truck .wh{transform-box:fill-box;transform-origin:center;animation:spin .6s linear infinite}
+@keyframes driveT{from{transform:translateX(calc(100vw + 40px))}to{transform:translateX(-220px)}}
+@keyframes spin{to{transform:rotate(-360deg)}}
+.wel .cardw{position:relative;z-index:2;width:660px;max-width:100%;max-height:94vh;overflow:auto;background:linear-gradient(180deg,#fffaf3,#f6ead8);color:#3a1520;border-radius:30px;padding:30px 36px 26px;text-align:center;box-shadow:0 40px 100px rgba(0,0,0,.55),inset 0 0 0 2px #d9b77e,0 0 0 8px rgba(234,214,174,.28);animation:welCard .9s cubic-bezier(.2,1.3,.4,1) .15s both}
+.wel .cardw::before{content:'';position:absolute;inset:10px;border:1px dashed rgba(184,137,79,.55);border-radius:22px;pointer-events:none}
+@keyframes welCard{from{opacity:0;transform:translateY(50px) scale(.85)}to{opacity:1;transform:none}}
+.wel .wlogo{width:104px;height:104px;margin:0 auto 8px;display:block;border-radius:12px;filter:drop-shadow(0 12px 20px rgba(90,34,50,.4));animation:welLogo 1.1s cubic-bezier(.2,1.4,.4,1) .45s both,welFloat 4s ease-in-out 1.6s infinite}
+@keyframes welLogo{from{opacity:0;transform:scale(.3) rotate(-25deg)}to{opacity:1;transform:none}}
+@keyframes welFloat{50%{transform:translateY(-7px)}}
+.wel .kicker{letter-spacing:4px;font-size:13px;color:#96703c;font-weight:800}
+.wel h1{margin:2px 0 4px;font-size:46px;line-height:1.15;background:linear-gradient(90deg,#5a2232 0%,#b8894f 30%,#5a2232 60%,#b8894f 90%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:welShine 5s linear infinite}
+@keyframes welShine{to{background-position:-200% 0}}
+.wel .to{font-size:21px;font-weight:800;color:#5a2232;margin:4px 0 12px}
+.wel .msg{font-size:17px;line-height:1.8;margin:0 auto 10px;max-width:540px}
+.wel .msg p{margin:0 0 10px;animation:rise .7s ease both}
+.wel .msg p:nth-child(1){animation-delay:.9s}.wel .msg p:nth-child(2){animation-delay:1.3s}.wel .msg p:nth-child(3){animation-delay:1.7s}
+.wel .vals{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:8px 0 14px}
+.wel .vals span{background:linear-gradient(135deg,#7a3446,#5a2232);color:#f6ecdc;border-radius:999px;padding:7px 15px;font-weight:700;font-size:14px;box-shadow:0 6px 14px rgba(90,34,50,.28);animation:pop .5s ease both}
+.wel .vals span:nth-child(1){animation-delay:2s}.wel .vals span:nth-child(2){animation-delay:2.15s}.wel .vals span:nth-child(3){animation-delay:2.3s}.wel .vals span:nth-child(4){animation-delay:2.45s}
+.wel .bless{font-weight:700;color:#7a3446;animation:rise .7s ease 2.6s both}
+.wel .rule{height:2px;width:180px;margin:12px auto;background:linear-gradient(90deg,transparent,#b8894f,transparent)}
+.wel .sig{font-size:15px;color:#76646a;animation:rise .7s ease 2.9s both}
+.wel .sig b{display:block;font-size:30px;color:#5a2232;font-family:'David','Frank Ruhl Libre','Times New Roman',serif;font-style:italic;margin-top:2px}
+.wel .acts{justify-content:center;margin-top:18px;animation:rise .6s ease 3.1s both}
+.wel .xw{position:absolute;top:14px;left:16px;z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:rgba(90,34,50,.1);color:#5a2232;font-size:18px;cursor:pointer}
+.wel .xw:hover{background:rgba(90,34,50,.2)}
+@media (max-width:600px){.wel h1{font-size:34px}.wel .cardw{padding:24px 20px}.wel .msg{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.wel *,.wel{animation:none!important}.wel .cf,.wel .sp,.wel .truck,.wel .cloud{display:none}}
+/* ---- דוחות נוספים ---- */
+.rep .pbar{height:16px;background:#efe5e7;border-radius:8px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rep .pbar i{display:block;height:100%;background:linear-gradient(90deg,#7a3446,#b8894f)}
+.rep .box2{border:1px solid #d9c9ce;border-radius:8px;padding:8px 10px;margin:6px 0}
+.pcard .hand{font-size:13px;color:var(--mut)}.pcard .hand.late{color:var(--bad);font-weight:700}
 </style>
 </head>
 <body>
@@ -270,6 +328,7 @@ mark{background:#f1dfc0;color:inherit;border-radius:3px;padding:0 1px}
 <div id="lb" class="lb" hidden></div>
 <div id="toast" class="toast" hidden></div>
 <div id="tour" class="tour" hidden></div>
+<div id="wel" class="wel" hidden role="dialog" aria-label="מכתב הערכה"></div>
 <div id="printArea"></div>
 <script>
 'use strict';
@@ -582,6 +641,7 @@ function render() {
     <button class="fab" data-act="fab" title="הוספה מהירה" aria-label="הוספה מהירה">+</button>
     <div class="fabm" id="fabm" hidden><button data-act="newP">🏗️ פרויקט חדש</button><button data-act="vAdd">📅 ביקור חדש</button><button data-act="dAdd">⚠️ ליקוי חדש</button><button data-act="tAdd">✅ משימה חדשה</button><button data-act="cAdd">👤 איש קשר חדש</button></div>`;
   hydrate();
+  if (!PREF.welcomed && !welShown) { welShown = true; showWelcome(); }
 }
 
 /* ---------- חיפוש בכל המערכת ---------- */
@@ -673,6 +733,104 @@ function tourShow() {
   tb.style.top = top + 'px'; tb.style.left = left + 'px';
 }
 function tourEnd() { $('#tour').hidden = true; $('#tour').innerHTML = ''; if (!PREF.toured) { PREF.toured = true; applyPrefs(); render(); } }
+/* ---------- מכתב הערכה – נפתח בכניסה הראשונה ---------- */
+const WEL_CRANE = `<svg class="crane" viewBox="0 0 300 220" aria-hidden="true"><g fill="none" stroke="#ead6ae" stroke-width="4"><path d="M62 220V40M50 220V40M50 60l12 14M62 74 50 88M50 102l12 14M62 116l-12 14M50 144l12 14M62 158l-12 14M50 186l12 14"/></g>
+  <g class="jib"><path d="M20 40h270" stroke="#ead6ae" stroke-width="6"/><path d="M56 40 56 6 290 40M56 6 20 40" stroke="#ead6ae" stroke-width="2.5" fill="none"/><rect x="14" y="40" width="26" height="16" fill="#ead6ae"/>
+  <g class="hook"><path d="M230 40v80" stroke="#ead6ae" stroke-width="2"/><rect x="200" y="120" width="60" height="30" rx="3" fill="#b8894f"/><text x="230" y="141" text-anchor="middle" font-size="17" font-weight="700" fill="#3a1520">תודה!</text></g></g></svg>`;
+const WEL_TRUCK = `<svg class="truck" viewBox="0 0 170 80" aria-hidden="true"><rect x="40" y="18" width="92" height="40" rx="5" fill="#b8894f"/><path d="M48 18 70 4h44l18 14z" fill="#d9b77e"/><path d="M6 34h34v24H6z" fill="#ead6ae"/><path d="M10 38h18v10H10z" fill="#7a3446"/><rect x="2" y="54" width="140" height="8" rx="3" fill="#5a2232"/>
+  <circle class="wh" cx="26" cy="66" r="11" fill="#2a0f17" stroke="#ead6ae" stroke-width="3" stroke-dasharray="6 4"/><circle class="wh" cx="112" cy="66" r="11" fill="#2a0f17" stroke="#ead6ae" stroke-width="3" stroke-dasharray="6 4"/></svg>`;
+function welcomeHtml() {
+  const R = (a, b) => a + Math.random() * (b - a), C = ['#b8894f', '#ead6ae', '#c45a73', '#f6ecdc', '#d9b77e', '#9a4258'];
+  let fx = '';
+  for (let i = 0; i < 48; i++) fx += `<i class="cf" style="left:${R(0, 100).toFixed(1)}%;width:${R(6, 12) | 0}px;background:${C[i % C.length]};animation-duration:${R(4.5, 9).toFixed(1)}s;animation-delay:${R(0, 6).toFixed(1)}s"></i>`;
+  for (let i = 0; i < 20; i++) fx += `<span class="sp" style="left:${R(0, 100).toFixed(1)}%;font-size:${R(10, 24) | 0}px;animation-duration:${R(7, 14).toFixed(1)}s;animation-delay:${R(0, 8).toFixed(1)}s">✦</span>`;
+  fx += `<div class="cloud" style="animation-duration:38s;top:7%"></div><div class="cloud" style="animation-duration:52s;animation-delay:-20s;top:16%;transform:scale(.7)"></div>`;
+  fx += `<div class="city">${[22, 38, 30, 55, 26, 70, 44, 34, 62, 28, 48, 36].map((h, i) => `<i style="width:${R(4, 8).toFixed(1)}%;height:${h}%;animation-delay:${(i * 0.12).toFixed(2)}s"></i>`).join('')}</div>`;
+  const name = esc(S && S.owner && S.owner.name || 'אהרן ניימן');
+  return `<div class="fx">${fx}${WEL_CRANE}${WEL_TRUCK}</div>
+  <div class="cardw"><button class="xw" data-act="welClose" title="סגירה" aria-label="סגירה">✕</button>
+    ${logoSvg('wlogo')}
+    <div class="kicker">✦ מכתב הוקרה ✦</div>
+    <h1>בהערכה רבה</h1>
+    <div class="to">לכבוד ${name} היקר,</div>
+    <div class="msg">
+      <p>על <b>עבודה מסורה מכל הלב</b>, על עין חדה שלא מוותרת על שום פרט, ועל אחריות ונאמנות אמיתית בכל פרויקט ופרויקט.</p>
+      <p>בזכות המקצועיות והיושרה שלך, משפחות נכנסות לבתים בטוחים ובנויים כהלכה. זו לא רק עבודה – זו שליחות.</p>
+      <p>המערכת הזו נבנתה <b>במיוחד בשבילך</b>, כדי שכל הפרויקטים, הביקורים והליקויים יהיו מסודרים במקום אחד, ותוכל להמשיך לעשות את מה שאתה עושה הכי טוב.</p>
+    </div>
+    <div class="vals"><span>🛡️ אחריות</span><span>🎯 דיוק</span><span>🤝 אמינות</span><span>💎 מצוינות</span></div>
+    <div class="bless">יהי רצון שתזכה להמשיך לבנות ולהצליח, מתוך בריאות, שמחה וסייעתא דשמיא.</div>
+    <div class="rule"></div>
+    <div class="sig">בהוקרה ובברכה<b>ישעיה גליק</b></div>
+    <div class="acts"><button class="btn pri" data-act="welClose">🚀 בוא נתחיל</button><button class="btn" data-act="welTour">🧭 סיור קצר במערכת</button></div>
+  </div>`;
+}
+let welShown = false;
+function showWelcome() { const w = $('#wel'); w.classList.remove('out'); w.innerHTML = welcomeHtml(); w.hidden = false; }
+function welClose(then) {
+  const w = $('#wel'); if (w.hidden) return;
+  PREF.welcomed = true; applyPrefs(); w.classList.add('out');
+  setTimeout(() => { w.hidden = true; w.innerHTML = ''; w.classList.remove('out'); if (then) then(); }, 450);
+}
+
+/* ---------- דוח התקדמות ללקוח ---------- */
+async function printClient(p, o) {
+  const pr = progress(p), nv = nextVisit(p), od = openDefects(p), fixed = p.defects.length - od.length;
+  const ci = p.stages.findIndex(s => !s.done);
+  const done = p.visits.filter(v => v.done).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  const paid = p.payments.reduce((s, x) => s + (+x.amount || 0), 0);
+  await printHtml(`<div class="rep" dir="rtl"><div class="hd">${lockupHtml(S.owner.name, S.owner.title)}<div style="text-align:left"><h1>דוח התקדמות פרויקט</h1><div>${esc(p.name)}</div><div>${fmtD(today())}</div>${S.owner.phone ? `<div>${esc(S.owner.phone)}</div>` : ''}</div></div>
+    <table><tr><th>פרויקט</th><td>${esc(p.name)}</td><th>כתובת</th><td>${esc(p.address) || ''}</td></tr>
+      <tr><th>לקוח</th><td>${esc(p.client) || ''}</td><th>קבלן מבצע</th><td>${esc(p.contractor) || ''}</td></tr>
+      <tr><th>תחילת עבודה</th><td>${fmtD(p.start)}</td><th>מסירה משוערת</th><td>${fmtD(p.end)}</td></tr></table>
+    <h2>התקדמות כללית: ${pr}% · שלב נוכחי: ${esc(curStage(p))}</h2><div class="pbar"><i style="width:${pr}%"></i></div>
+    <h2>שלבי הבנייה</h2><table><tr><th>#</th><th>שלב</th><th>מצב</th></tr>${p.stages.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}</td><td>${s.done ? '✓ הושלם' + (s.date ? ' – ' + fmtD(s.date) : '') : i === ci ? '<b>בביצוע</b>' : 'טרם התחיל'}</td></tr>`).join('')}</table>
+    <h2>ביקורי פיקוח אחרונים</h2>${done.length ? `<table><tr><th>תאריך</th><th>מטרת הביקור</th><th>ממצאים</th></tr>${done.map(v => `<tr><td>${fmtD(v.date)}</td><td>${esc(v.purpose) || ''}</td><td class="pre">${esc(v.notes) || ''}</td></tr>`).join('')}</table>` : '<p>עוד לא נרשמו ביקורים שבוצעו.</p>'}
+    ${nv ? `<div class="box2"><b>הביקור הבא:</b> ${dayName(nv.date)}, ${fmtD(nv.date)}${nv.time ? ' · ' + esc(nv.time) : ''}${nv.purpose ? ' – ' + esc(nv.purpose) : ''}</div>` : ''}
+    <h2>ליקויים</h2><div class="box2">${od.length} ליקויים פתוחים · ${fixed} ליקויים תוקנו</div>
+    ${o.defs && od.length ? `<table><tr><th>#</th><th>הליקוי</th><th>מיקום</th><th>לתקן עד</th></tr>${od.map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.text)}</td><td>${esc(d.where) || ''}</td><td>${fmtD(d.due)}</td></tr>`).join('')}</table>` : ''}
+    ${o.fee ? `<h2>שכר טרחה</h2><table><tr><th>סוכם</th><td>${money(p.fee.total)}</td><th>שולם</th><td>${money(paid)}</td><th>יתרה</th><td><b>${money((+p.fee.total || 0) - paid)}</b></td></tr></table>` : ''}
+    <div class="sign"><div>חתימת המפקח: ____________________</div><div>תאריך: ${fmtD(today())}</div></div><div class="ft">${esc(S.owner.name)} · ${SLOGAN}</div></div>`);
+}
+
+/* ---------- תוכנית השבוע להדפסה ---------- */
+async function printWeek() {
+  const t = today(), end = addDays(t, 6), days = [...Array(7)].map((_, i) => addDays(t, i));
+  const vs = allOf('visits').filter(o => !o.x.done && o.x.date >= t && o.x.date <= end);
+  const ts = allOf('tasks').filter(o => !o.x.done && o.x.due && o.x.due <= end);
+  const ds = allOf('defects').filter(o => o.x.status !== 'fixed' && o.x.due && o.x.due <= end);
+  if (!vs.length && !ts.length && !ds.length) return toast('אין ביקורים או משימות לשבוע הקרוב 👍');
+  const row = (ty, tm, p, txt, who) => `<tr><td>${ty}</td><td>${tm}</td><td>${esc(p.name)}${p.address ? `<div>${esc(p.address)}</div>` : ''}</td><td>${txt}</td><td>${esc(who || '')}</td><td style="width:40px">☐</td></tr>`;
+  const head = '<tr><th>סוג</th><th>שעה</th><th>פרויקט</th><th>פרטים</th><th>באחריות</th><th>בוצע</th></tr>';
+  const lateRows = ts.filter(o => o.x.due < t).map(o => row('✅ משימה', fmtD(o.x.due), o.p, esc(o.x.text), o.x.who)).concat(ds.filter(o => o.x.due < t).map(o => row('⚠️ ליקוי', fmtD(o.x.due), o.p, esc(o.x.text) + (o.x.where ? ' – ' + esc(o.x.where) : ''), o.x.who)));
+  const blocks = days.map(d => {
+    const rows = vs.filter(o => o.x.date === d).sort((a, b) => (a.x.time || '').localeCompare(b.x.time || '')).map(o => row('📅 ביקור', esc(o.x.time || ''), o.p, esc(o.x.purpose || ''), ''))
+      .concat(ts.filter(o => o.x.due === d).map(o => row('✅ משימה', '', o.p, esc(o.x.text), o.x.who)))
+      .concat(ds.filter(o => o.x.due === d).map(o => row('⚠️ ליקוי', '', o.p, esc(o.x.text) + (o.x.where ? ' – ' + esc(o.x.where) : ''), o.x.who)));
+    if (!rows.length) return new Date(d + 'T12:00:00').getDay() === 6 ? '' : `<h2>${dayName(d)}, ${fmtD(d)}</h2><p>אין דברים מתוכננים.</p>`;
+    return `<h2>${dayName(d)}, ${fmtD(d)}${d === t ? ' (היום)' : ''}</h2><table>${head}${rows.join('')}</table>`;
+  }).join('');
+  await printHtml(`<div class="rep" dir="rtl"><div class="hd">${lockupHtml(S.owner.name, S.owner.title)}<div style="text-align:left"><h1>תוכנית השבוע</h1><div>${fmtD(t)} – ${fmtD(end)}</div></div></div>
+    ${lateRows.length ? `<h2>⏰ באיחור – לטפל קודם</h2><table>${head}${lateRows.join('')}</table>` : ''}${blocks}
+    <div class="ft">${esc(S.owner.name)} · ${SLOGAN}</div></div>`);
+}
+
+/* ---------- נשאר לגבות ---------- */
+const balOf = p => (+p.fee.total || 0) - p.payments.reduce((s, x) => s + (+x.amount || 0), 0);
+function collectHtml() {
+  const rows = S.projects.map(p => ({ p, bal: balOf(p) })).filter(o => o.bal > 0).sort((a, b) => b.bal - a.bal);
+  if (!rows.length) return '';
+  const sum = rows.reduce((s, o) => s + o.bal, 0);
+  return `<div class="card" id="collectCard"><h2>💰 נשאר לגבות <span class="tag">${money(sum)}</span></h2><div class="list">${rows.slice(0, 6).map(({ p, bal }) => { const last = p.payments.map(x => x.date).filter(Boolean).sort().pop();
+    return `<div class="row click" data-act="openP" data-id="${p.id}" data-tab="fee"><span class="ic">💵</span><div class="grow"><div>${esc(p.name)}</div><div class="small">${last ? 'תשלום אחרון: ' + fmtD(last) : 'עוד לא התקבל תשלום'}</div></div><b>${money(bal)}</b></div>`; }).join('')}</div></div>`;
+}
+const daysTo = iso => Math.round((new Date(iso + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5);
+function handHtml(p) {
+  if (!p.end || p.status === 'done') return '';
+  const n = daysTo(p.end);
+  return `<div class="hand${n < 0 ? ' late' : ''}">🔑 ${n > 0 ? `מסירה בעוד ${n} ימים` : n === 0 ? 'המסירה היום!' : `מועד המסירה עבר לפני ${-n} ימים`}</div>`;
+}
+
 function hydrate() {
   $$('img[data-fid]').forEach(async im => { const u = await fileUrl(im.dataset.fid); if (u) im.src = u; });
   const dz = $('#drop');
@@ -690,7 +848,7 @@ function pcardHtml(p) {
   return `<div class="pcard ${p.status}" data-act="openP" data-id="${p.id}">
     <div class="meta"><span class="tag ${p.status === 'active' ? '' : p.status}">${p.status === 'active' ? esc(curStage(p)) : STATUS[p.status]}</span>${p.sample ? '<span class="sub">🧪 דוגמה</span>' : ''}</div>
     <h3>${esc(p.name)}</h3>
-    <div class="sub">${p.address ? '📍 ' + esc(p.address) : ''}${p.client ? ' · 👤 ' + esc(p.client) : ''}</div>${p.contractor ? `<div class="sub">👷 ${esc(p.contractor)}</div>` : ''}
+    <div class="sub">${p.address ? '📍 ' + esc(p.address) : ''}${p.client ? ' · 👤 ' + esc(p.client) : ''}</div>${p.contractor ? `<div class="sub">👷 ${esc(p.contractor)}</div>` : ''}${handHtml(p)}
     <div class="prog">📈 <div class="bar"><i style="width:${pr}%"></i></div>${pr}%</div>
     <div class="meta"><span>📅 ${nv ? 'ביקור הבא: ' + fmtD(nv.date) : 'אין ביקור מתוכנן'}</span><span class="${od ? 'late' : ''}">${od ? '⚠️ ' + od + ' ליקויים פתוחים' : '✨ אין ליקויים פתוחים'}</span></div>
   </div>`;
@@ -725,7 +883,7 @@ VIEWS.home = () => {
     <div class="grid2">
       <div>${S.projects.length ? `<div class="card"><h2>🏗️ הפרויקטים הפעילים <button class="link" data-act="go" data-v="projects">לכל הפרויקטים ←</button></h2>${act.length ? `<div class="pgrid">${act.map(pcardHtml).join('')}</div>` : '<div class="empty">אין כרגע פרויקטים פעילים.</div>'}</div>`
         : `<div class="card empty"><div class="big">🏗️</div><h2 style="justify-content:center">עוד אין פרויקטים</h2><p>מתחילים בהוספת הפרויקט הראשון.</p><div class="acts" style="justify-content:center"><button class="btn pri" data-act="newP">🏗️ פרויקט חדש</button><button class="btn" data-act="loadSample">👀 לראות דוגמה</button></div></div>`}</div>
-      <div class="card" id="todayCard"><h2>🗓️ היום ומחר</h2>${items.length ? `<div class="list">${items.slice(0, 10).map(i => `<div class="row click" data-act="openP" data-id="${i.p.id}" data-tab="${i.tab}"><span class="ic">${i.ic}</span><div class="grow"><div>${esc(i.txt)}</div><div class="small ${i.late ? 'late' : ''}">${esc(i.sub)}</div></div></div>`).join('')}</div>${items.length > 10 ? `<div class="sub">ועוד ${items.length - 10}…</div>` : ''}` : '<div class="empty">אין משהו מיוחד להיום ולמחר 👍</div>'}</div>
+      <div><div class="card" id="todayCard"><h2>🗓️ היום ומחר</h2>${items.length ? `<div class="list">${items.slice(0, 10).map(i => `<div class="row click" data-act="openP" data-id="${i.p.id}" data-tab="${i.tab}"><span class="ic">${i.ic}</span><div class="grow"><div>${esc(i.txt)}</div><div class="small ${i.late ? 'late' : ''}">${esc(i.sub)}</div></div></div>`).join('')}</div>${items.length > 10 ? `<div class="sub">ועוד ${items.length - 10}…</div>` : ''}` : '<div class="empty">אין משהו מיוחד להיום ולמחר 👍</div>'}</div>${collectHtml()}</div>
     </div>`;
 };
 VIEWS.projects = () => {
@@ -747,7 +905,7 @@ VIEWS.project = () => {
   return `<div class="top"><div><button class="link" data-act="go" data-v="projects">→ כל הפרויקטים</button><h1>${esc(p.name)}</h1>
       <div class="sub">${p.address ? '📍 ' + esc(p.address) : ''}${p.client ? ' · 👤 לקוח: ' + esc(p.client) : ''}${p.contractor ? ' · 👷 קבלן: ' + esc(p.contractor) : ''}</div></div>
       <div class="acts"><select data-chg="pStatus" style="width:auto">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}"${p.status === k ? ' selected' : ''}>${SICON[k]} ${l}</option>`).join('')}</select>
-        <button class="btn" data-act="editP">✏️ עריכת פרטים</button><button class="btn danger" data-act="delP" title="מחיקת הפרויקט">🗑️</button></div></div>
+        <button class="btn" data-act="pReport">🖨️ דוח ללקוח</button><button class="btn" data-act="editP">✏️ עריכת פרטים</button><button class="btn danger" data-act="delP" title="מחיקת הפרויקט">🗑️</button></div></div>
     <div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span>🧱 שלב נוכחי: <span class="tag">${esc(curStage(p))}</span></span><div class="prog" style="flex:1;min-width:200px"><div class="bar"><i style="width:${pr}%"></i></div><b>${pr}%</b></div></div>
     <div class="ptabs">${PTABS.map(([k, l]) => `<button class="${ui.ptab === k ? 'on' : ''}" data-act="ptab" data-t="${k}">${l}${cnt[k] ? ` (${cnt[k]})` : ''}</button>`).join('')}</div>
     ${(PT[ui.ptab] || PT.overview)(p)}`;
@@ -863,7 +1021,7 @@ VIEWS.visits = () => {
   const all = allOf('visits');
   const list = all.filter(o => ui.vfilter === 'next' ? !o.x.done : o.x.done).sort(byVisitDate);
   if (ui.vfilter === 'next') list.reverse();
-  return `<div class="top"><div><h1>📅 ביקורים</h1><div class="sub">כל הביקורים בכל הפרויקטים</div></div><button class="btn pri" data-act="vAdd">📅 ביקור חדש</button></div>
+  return `<div class="top"><div><h1>📅 ביקורים</h1><div class="sub">כל הביקורים בכל הפרויקטים</div></div><div class="acts"><button class="btn" data-act="wPrint">🖨️ תוכנית השבוע</button><button class="btn pri" data-act="vAdd">📅 ביקור חדש</button></div></div>
     <div class="chips"><button class="${ui.vfilter === 'next' ? 'on' : ''}" data-act="vfilter" data-k="next">🗓️ מתוכננים (${all.filter(o => !o.x.done).length})</button><button class="${ui.vfilter === 'past' ? 'on' : ''}" data-act="vfilter" data-k="past">✔️ בוצעו (${all.filter(o => o.x.done).length})</button><button class="${ui.vfilter === 'cal' ? 'on' : ''}" data-act="vfilter" data-k="cal">📆 לוח חודשי</button></div>
     ${ui.vfilter === 'cal' ? `<div class="card">${calHtml()}</div>` : `<div class="card">${list.length ? `<div class="list">${visitRows(list, true)}</div>` : `<div class="empty">${S.projects.length ? 'אין ביקורים להצגה.' : 'קודם מוסיפים פרויקט.'}</div>`}</div>`}`;
 };
@@ -904,7 +1062,7 @@ VIEWS.settings = () => `<div class="top"><div><h1>⚙️ הגדרות וגיבו
     <div class="card"><h2>👤 פרטים</h2><dl class="dl"><dt>🏷️ שם</dt><dd>${esc(S.owner.name)}</dd><dt>💼 תיאור</dt><dd>${esc(S.owner.title)}</dd><dt>📞 טלפון</dt><dd>${esc(S.owner.phone) || '—'}</dd><dt>✉️ מייל</dt><dd>${esc(S.owner.email) || '—'}</dd></dl>
       <p class="sub">הפרטים האלה מופיעים בראש דוחות הביקור.</p><div class="acts"><button class="btn" data-act="ownerEdit">✏️ עריכה</button></div></div>
     <div class="card"><h2>🎨 תצוגה ונוחות</h2><p>אפשר להגדיל את הכתב ולעבור למצב לילה (רקע כהה שנעים לעיניים בערב). הבחירה נשמרת במחשב הזה.</p>${dispHtml()}</div>
-    <div class="card"><h2>ℹ️ מידע</h2><p class="sub">🏗️ ${S.projects.length} פרויקטים · 📁 ${allOf('files').length} קבצים · 📅 ${allOf('visits').length} ביקורים</p></div>
+    <div class="card"><h2>ℹ️ מידע</h2><p class="sub">🏗️ ${S.projects.length} פרויקטים · 📁 ${allOf('files').length} קבצים · 📅 ${allOf('visits').length} ביקורים</p><div class="acts"><button class="btn sm" data-act="welcome">💌 להציג שוב את מכתב ההערכה</button></div></div>
   </div></div>`;
 
 /* ---------- טפסי ישויות ---------- */
@@ -1057,6 +1215,11 @@ const ACT = {
   tourEnd: () => tourEnd(),
   tourSkip: () => { PREF.toured = true; applyPrefs(); render(); },
   gqClear: () => { ui.gq = ''; render(); },
+  welClose: () => welClose(),
+  welTour: () => welClose(() => tourStart()),
+  welcome: () => showWelcome(),
+  pReport: () => { const p = cur(); openForm('🖨️ דוח התקדמות ללקוח', [{ k: 'defs', l: 'לכלול את רשימת הליקויים הפתוחים', t: 'check' }, { k: 'fee', l: 'לכלול סיכום שכר טרחה ותשלומים', t: 'check' }], { defs: true, fee: false }, o => { setTimeout(() => printClient(p, o), 80); }); },
+  wPrint: () => printWeek(),
   lbClose: () => lbClose(),
   lbPrev: () => lbStep(-1),
   lbNext: () => lbStep(1),
@@ -1182,6 +1345,7 @@ document.addEventListener('input', e => {
   const n = $(`[data-inp="${t.dataset.inp}"]`); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
 });
 document.addEventListener('keydown', e => {
+  if (!$('#wel').hidden) { if (e.key === 'Escape') welClose(); return; }
   if (!$('#tour').hidden) { if (e.key === 'Escape') tourEnd(); else if (e.key === 'ArrowLeft' && TI < TS.length - 1) { TI++; tourShow(); } else if (e.key === 'ArrowRight' && TI > 0) { TI--; tourShow(); } return; }
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
   if (e.key === '/' && !typing && $('#modal').hidden && $('#gq')) { e.preventDefault(); $('#gq').focus(); return; }
