@@ -6532,7 +6532,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202611301639';
+const P18_BUILD = '202611301748';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -7242,6 +7242,37 @@ if (typeof adMain === 'function') {
   document.head.append(st);
 })();
 /* ---------- סוף שלב 21 ---------- */
+/* ---------- שלב 25: "יורד מ…" ישירות ברשימת הקבועות, בלי להיכנס לעריכה ---------- */
+const _renderRecListP25 = renderRecList;
+renderRecList = function () {
+  _renderRecListP25();
+  const box = $('#recList'), f = ui.recFilters; if (!box || !f) return;
+  const C = crdList(), B = crdBanks(); if (!C.length && !B.length) return;
+  const q = f.q.trim(), list = S.recurring.filter(r => (f.type === 'all' || r.type === f.type) && (f.cat === 'all' || r.category === f.cat) && (!q || (r.note || '').includes(q)));
+  box.querySelectorAll('tbody tr').forEach((tr, k) => {
+    const r = list[k]; if (!r || !tr.cells[0]) return;
+    tr.cells[0].querySelectorAll('.crd-tag').forEach(x => x.remove());
+    const sel = r.card ? 'c:' + r.card : r.bank ? 'b:' + r.bank : '';
+    const opt = (v, t) => `<option value="${v}"${v === sel ? ' selected' : ''}>${t}</option>`;
+    const cards = r.type === 'expense' && C.length ? `<optgroup label="כרטיסי אשראי">${C.map(c => opt('c:' + c.id, '💳 ' + esc(c.name))).join('')}</optgroup>` : '';
+    const banks = B.length ? `<optgroup label="חשבונות בנק">${B.map(b => opt('b:' + b.id, '🏦 ' + esc(b.name))).join('')}</optgroup>` : '';
+    if (!cards && !banks) return;
+    tr.cells[0].insertAdjacentHTML('beforeend', ` <select class="p25-src${sel ? ' on' : ''}" data-id="${esc(r.id)}" title="מאיפה החיוב יורד – אפשר לשנות כאן" aria-label="יורד מ">${opt('', '❔ יורד מ…')}${cards}${banks}</select>`);
+  });
+};
+document.addEventListener('change', e => {
+  const s = e.target; if (!s || !s.classList || !s.classList.contains('p25-src')) return;
+  const r = S.recurring.find(x => x.id === s.dataset.id); if (!r) return;
+  const [k, id] = s.value.split(':');
+  if (k === 'c' && crdFind(id) && r.type === 'expense') { r.card = id; delete r.bank; } else if (k === 'b' && crdBankFind(id)) { r.bank = id; delete r.card; } else { delete r.card; delete r.bank; }
+  save(); render(); const n = crdSrcName(r); toast(n ? '✔️ נשמר: ' + hcName(r) + ' – יורד מ' + n.replace(/^\S+\s/, '') : '✔️ נשמר: ' + hcName(r) + ' – בלי מקור חיוב');
+});
+(() => { const st = document.createElement('style'); st.id = 'p25Css'; st.textContent = `
+.p25-src{font:inherit;font-size:.82em;padding:2px 6px;margin-inline-start:6px;border:1px dashed #c9d6f5;border-radius:8px;background:#fff;color:#8a94a6;max-width:170px;cursor:pointer;vertical-align:middle}
+.p25-src.on{border-style:solid;background:#eef4ff;color:#28407a;font-weight:600}
+.p25-src:hover{border-color:#6b8de0}
+@media print{.p25-src{border:0;background:none;appearance:none}}`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 25 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
