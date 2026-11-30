@@ -217,7 +217,7 @@ tbody tr:hover{background:var(--primary-soft)}
 .seg{background:var(--bg);border:0;padding:4px;border-radius:13px}
 .seg button{border-radius:10px;font-weight:600;color:var(--muted)}
 .seg button.on{background:var(--card);color:var(--primary);box-shadow:0 2px 8px rgba(20,24,60,.1)}
-/* מדריך למשתמש – כרטיס בדשבורד */
+/* מדריך למשתמש – כרטיס בלוח המחוונים */
 .guide-card{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,var(--primary-soft),var(--card) 60%);border:1px solid var(--border)}
 .guide-ico{flex:0 0 auto;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-size:30px;background:linear-gradient(135deg,var(--primary),var(--primary-2));box-shadow:0 6px 16px rgba(79,70,229,.28)}
 .guide-body{flex:1 1 320px;min-width:0}
@@ -225,7 +225,7 @@ tbody tr:hover{background:var(--primary-soft)}
 .guide-body .sub{margin:0 0 12px}
 .guide-card .btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 .guide-card .guide-dl{padding:8px 11px}
-/* צפייה במדריך בתוך האתר: חלון מעל הדשבורד (מתחת למסך הנעילה) */
+/* צפייה במדריך בתוך האתר: חלון מעל לוח המחוונים (מתחת למסך הנעילה) */
 .gv{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;background:rgba(15,12,40,.95);color:#fff}
 .gv[hidden]{display:none}
 .gv-head{display:flex;align-items:center;gap:10px;padding:10px 16px;background:linear-gradient(135deg,#1e1b4b,#312e81)}
@@ -841,7 +841,7 @@ tr.pl-late td{background:rgba(224,49,49,.07)}
 .fm-quick{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 .fm-quick button{font-size:12.5px;padding:4px 10px}
 @media print{.late-rec{display:none!important}}
-/* שלב 1: תזכורות בדשבורד, צעדים ראשונים, טיפ השבוע, רישום מהיר ומה חדש */
+/* שלב 1: תזכורות בלוח המחוונים, צעדים ראשונים, טיפ השבוע, רישום מהיר ומה חדש */
 .nudge{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--border);border-inline-start:4px solid var(--primary);border-radius:14px;padding:12px 14px;margin-bottom:12px}
 .nudge.warn{border-inline-start-color:var(--warn);background:var(--warn-soft)}
 .nudge.good{border-inline-start-color:var(--inc)}
@@ -1004,7 +1004,7 @@ tr.pl-late td{background:rgba(224,49,49,.07)}
 html.clean .acc:not(.acc-open){padding-top:16px;padding-bottom:16px;margin-bottom:10px}
 html.clean .acc:not(.acc-open):hover{background:var(--primary-soft)}
 .clean-tg{display:flex;gap:8px;align-items:flex-start;margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);line-height:1.6;cursor:pointer}
-/* דשבורד רגוע יותר */
+/* לוח מחוונים רגוע יותר */
 html.clean .forecast>p.sub:first-of-type,html.clean .forecast .fc-pend{display:none}
 html.clean .stats{margin-bottom:18px}
 html.clean .forecast{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding-top:18px;padding-bottom:18px}
@@ -1282,7 +1282,7 @@ try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change
     <div class="logo"><span class="logo-ico">₪</span>כספי הבית</div>
     <div class="nav-group">תזרים חודשי</div>
     <button data-tab="simple">⚡ מבט מהיר</button>
-    <button data-tab="dash">📊 דשבורד</button>
+    <button data-tab="dash">📊 לוח מחוונים</button>
     <button data-tab="tx">📝 עסקאות</button>
     <button data-tab="rec">🔁 הוצאות והכנסות קבועות</button>
     <button data-tab="budget">💼 תקציב</button>
@@ -1669,7 +1669,7 @@ function topbar(title, extra = '') {
   const t = today();
   return `<div class="topbar"><div><h1>${title}</h1><div class="dates">${hebDate(t)} · ${gregDate(t)}</div></div>${extra}</div>`;
 }
-// בדשבורד אפשר לעבור בין תצוגה חודשית לשנתית. במסכים אחרים הניווט תמיד לפי חודש
+// בלוח המחוונים אפשר לעבור בין תצוגה חודשית לשנתית. במסכים אחרים הניווט תמיד לפי חודש
 function monthNav(withPeriod) {
   const year = withPeriod && ui.period === 'year', step = year ? 12 : 1;
   return `<div class="inline">${withPeriod ? `<div class="seg"><button data-action="period" data-v="month" class="${year ? '' : 'on'}">חודשי</button><button data-action="period" data-v="year" class="${year ? 'on' : ''}">שנתי</button></div>` : ''}
@@ -1678,7 +1678,7 @@ function monthNav(withPeriod) {
     <button class="btn sm" data-action="monthNext" data-step="${step}" aria-label="${year ? 'שנה הבאה' : 'חודש הבא'}">‹</button></div></div>`;
 }
 
-/* ---------- דשבורד ---------- */
+/* ---------- לוח מחוונים ---------- */
 function cmpText(cur, prev, goodWhenUp, label = 'חודש קודם') {
   if (!prev) return `אין נתונים מ${label}`;
   const diff = (cur - prev) / Math.abs(prev) * 100, up = diff >= 0, good = up === goodWhenUp;
@@ -1721,7 +1721,7 @@ VIEWS.dash = () => {
   const signed = v => `${v >= 0 ? '+' : '−'}${money(Math.abs(v))}`;
   const recent = S.transactions.filter(t => t.date.startsWith(m)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
   const empty = !S.transactions.length, dupCount = duplicatePairs(S.transactions).length;
-  return topbar('דשבורד', monthNav(true)) +
+  return topbar('לוח מחוונים', monthNav(true)) +
   (empty ? `<div class="card welcome"><h2>ברוכים הבאים 👋</h2><p class="sub">התחילו בייבוא קובץ אקסל של הכנסות והוצאות, בהוספת עסקה או בהגדרת הוצאות קבועות (שכר דירה, ועד בית, שכר לימוד).</p>
     <div class="actions"><button class="btn primary" data-action="goImport">ייבוא קובץ אקסל</button><button class="btn" data-tab="tx">הוספת עסקה</button><button class="btn" data-tab="rec">הוספת קבועה</button></div></div>` : '') +
   (dupCount ? `<div class="dup-alert"><div class="dup-head"><b>⚠️ ${dupCount} חשדות לכפילות</b><span class="sub" style="margin:0">ייתכן שעסקאות נרשמו פעמיים, למשל גם כקבועה וגם מייבוא מהבנק</span>
@@ -2484,10 +2484,10 @@ VIEWS.settings = () => topbar('הגדרות וגיבוי') + lookCard() + `<sect
       <label class="btn" style="flex-direction:row;color:var(--text)">שחזור מגיבוי<input type="file" id="restoreFile" accept=".json" hidden></label>
       <button class="btn" data-action="exportXlsx">📊 ייצוא לאקסל (כל הנתונים)</button>
       <button class="btn danger" data-action="clearAll">מחיקת כל הנתונים</button></div></section>
-  <section class="card"><h2>מדריך למשתמש</h2><p class="sub">מצגת עם צילומי מסך של כל חלקי התוכנה. הכרטיס מוצג בדשבורד; משם אפשר להסתיר אותו.</p>
+  <section class="card"><h2>מדריך למשתמש</h2><p class="sub">מצגת עם צילומי מסך של כל חלקי התוכנה. הכרטיס מוצג בלוח המחוונים; משם אפשר להסתיר אותו.</p>
     <div class="actions"><button type="button" class="btn primary" data-action="guideOpen">👁 צפייה במדריך</button><button type="button" class="btn vid-btn" data-action="vidOpen">🎬 סרטוני הדרכה</button>
       <a class="btn" data-action="guidePdf" href="${GUIDE_PDF()}" download="מדריך-למשתמש-כספי-הבית.pdf" rel="noopener">⬇️ הורדת המדריך כ-PDF</a>
-      <button class="btn" data-action="guideShow">הצגת הכרטיס בדשבורד</button></div></section>`;
+      <button class="btn" data-action="guideShow">הצגת הכרטיס בלוח המחוונים</button></div></section>`;
 BIND.settings = () => {
   $('#mPct').addEventListener('change', e => { S.settings.maaserPct = Number(e.target.value); save(); toast('נשמר'); });
   $('#mCat').addEventListener('change', e => { S.settings.maaserCategory = e.target.value; save(); toast('נשמר'); });
@@ -3049,7 +3049,7 @@ const ACTIONS = {
   dupToggle: () => { ui.dupOpen = !ui.dupOpen; renderTxList(); },
   dupShow: () => { ui.tab = 'tx'; ui.dupOpen = true; render(); },
   guideClose: () => { ui.guideClosed = true; render(); toast('המדריך מוסתר. אפשר לפתוח אותו שוב בהגדרות וגיבוי'); },
-  guideShow: () => { ui.guideClosed = false; ui.tab = 'dash'; render(); toast('המדריך חזר לדשבורד'); },
+  guideShow: () => { ui.guideClosed = false; ui.tab = 'dash'; render(); toast('המדריך חזר ללוח המחוונים'); },
   guidePdf: el => guidePdfClick(el),
   guideOpen: () => gvOpen(),
   guideHide: () => gvClose(),
@@ -3273,7 +3273,7 @@ function backupSettingsHtml(dirName) {
   return `<p class="sub" id="srvBackups" style="margin-top:14px">בודק את מצב הגיבויים…</p><div class="grid-form" style="margin-top:14px">
     <label>תזכורת וגיבוי אוטומטי<select id="bFreq">${[['daily', 'כל יום'], ['weekly', 'כל שבוע'], ['monthly', 'כל חודש'], ['off', 'כבוי']].map(([v, n]) => `<option value="${v}"${(S.settings.backupFreq || 'weekly') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
     <div><div class="sub" style="margin:0 0 4px">תיקיית גיבוי</div>${canPickFolder() ? `<div class="inline"><b id="bDir">${dirName ? esc(dirName) : 'לא נבחרה (הגיבוי יורד לתיקיית ההורדות)'}</b><button type="button" class="btn sm" data-action="pickBackupDir">בחירת תיקייה</button></div>` : '<span class="sub">הדפדפן הזה לא תומך בבחירת תיקייה, ולכן הגיבוי יורד לתיקיית ההורדות. בכרום או באדג׳ אפשר לבחור תיקייה.</span>'}</div></div>
-    <p class="sub" style="margin-top:8px">${S.settings.lastBackup ? `הגיבוי האחרון: <b>${gregDate(S.settings.lastBackup)}</b>. ` : ''}כשהגיע הזמן לגיבוי ונבחרה תיקייה, הגיבוי נשמר בה אוטומטית בפתיחת התוכנה. אם הדפדפן מבקש אישור, מופיע בדשבורד כפתור "גיבוי עכשיו". מומלץ לבחור תיקייה בדיסק אחר, בדיסק און קי או בתיקייה שמסונכרנת לענן.</p>`;
+    <p class="sub" style="margin-top:8px">${S.settings.lastBackup ? `הגיבוי האחרון: <b>${gregDate(S.settings.lastBackup)}</b>. ` : ''}כשהגיע הזמן לגיבוי ונבחרה תיקייה, הגיבוי נשמר בה אוטומטית בפתיחת התוכנה. אם הדפדפן מבקש אישור, מופיע בלוח המחוונים כפתור "גיבוי עכשיו". מומלץ לבחור תיקייה בדיסק אחר, בדיסק און קי או בתיקייה שמסונכרנת לענן.</p>`;
 }
 
 /* ---------- 3. תחזית לסוף החודש ---------- */
@@ -4176,7 +4176,7 @@ function render() {
 
 /* ---------- מדריך למשתמש: צפייה בתוך האתר + הורדת PDF ----------
    השקופיות הן תמונות בתיקייה assets שליד הקובץ. מדיניות האבטחה מתירה תמונות רק מהאתר עצמו ('self'),
-   כך ששום דבר לא נטען מבחוץ. החלון נפתח מעל הדשבורד ומתחת למסך הנעילה. */
+   כך ששום דבר לא נטען מבחוץ. החלון נפתח מעל לוח המחוונים ומתחת למסך הנעילה. */
 const GUIDE = {
   n: 35, pdf: 'מדריך-למשתמש-כספי-הבית.pdf',
   img: k => 'assets/' + (k < 10 ? '0' : '') + k + '.jpg'
@@ -4245,8 +4245,8 @@ function gvClose() {
   } catch (e) {}
 })();
 
-/* ---------- שלב 1: תזכורות חכמות בדשבורד, רישום מהיר, הצעת קטגוריה, מה חדש וטיפ השבוע ----------
-   כל הודעה בדשבורד אפשר להסתיר ב־✕. ההסתרה נשמרת בנתונים (S.settings.nudges) לפי מפתח: יום, חודש או פריט */
+/* ---------- שלב 1: תזכורות חכמות בלוח המחוונים, רישום מהיר, הצעת קטגוריה, מה חדש וטיפ השבוע ----------
+   כל הודעה בלוח המחוונים אפשר להסתיר ב־✕. ההסתרה נשמרת בנתונים (S.settings.nudges) לפי מפתח: יום, חודש או פריט */
 const nuStore = () => S.settings.nudges || (S.settings.nudges = {});
 function nuHidden(k) { return !!nuStore()[k]; }
 function nuHide(keys) {
@@ -4354,7 +4354,7 @@ const TIPS_K = [
   'אפשר לפצל עסקה אחת לכמה קטגוריות, למשל קנייה בסופר שחלקה מזון וחלקה ניקיון: כפתור הפיצול ליד העסקה ברשימה.',
   'כללי קטגוריות: מגדירים פעם אחת שמילה בהערה (למשל "רמי לוי") שייכת לקטגוריה, ומאז כל עסקה כזו מסודרת לבד, גם בייבוא מהבנק.',
   'הוצאה קבועה שמגיעה רק בחלק מהשנה, כמו שכר לימוד, מגדירים עם "שנת לימודים (ספטמבר–יוני)" בבורר החודשים.',
-  'בכרטיס התחזית בדשבורד רואים כמה צפוי להישאר בסוף החודש, אחרי כל הקבועות שעוד לא ירדו.',
+  'בכרטיס התחזית בלוח המחוונים רואים כמה צפוי להישאר בסוף החודש, אחרי כל הקבועות שעוד לא ירדו.',
   'מרכז הדוחות מפיק כל דוח גם כקובץ PDF להדפסה וגם כקובץ אקסל.',
   'לחיצה על כותרת עמודה בטבלת העסקאות ממיינת לפיה. לחיצה נוספת הופכת את הסדר.',
   'אפשר לסנן עסקאות גם לפי חודש עברי ושנה עברית, בבורר התקופה שבמסך העסקאות.',
@@ -4365,10 +4365,10 @@ const TIPS_K = [
   'ב־🎨 התאמת מראה בוחרים ערכת צבעים, מצב כהה, גודל טקסט וגופן. הבחירה נשמרת בדפדפן הזה.',
   'הכפתור + בפינת המסך פותח רישום מהיר: סכום, הערה ושמירה, בלי לעזוב את המסך.',
   'כשמקלידים הערה שכבר הופיעה בעבר, הקטגוריה מוצעת לבד לפי העסקאות הקודמות.',
-  'לחיצה על חודש בטבלת "סיכום לפי חודשים" מציגה את הדשבורד של אותו חודש.',
+  'לחיצה על חודש בטבלת "סיכום לפי חודשים" מציגה את לוח המחוונים של אותו חודש.',
   'בפילוח ההוצאות של החודש מופיע ליד כל קטגוריה אם היא מעל הממוצע של 3 החודשים הקודמים.',
   'שווי נקי = כל הנכסים (חשבונות, חסכונות, דירה) פחות כל ההתחייבויות. מעדכנים אותו במסך הנכסים.',
-  'מדריך למשתמש עם צילומי מסך נמצא בכרטיס המדריך בדשבורד, ואפשר להוריד אותו כ־PDF.'
+  'מדריך למשתמש עם צילומי מסך נמצא בכרטיס המדריך בלוח המחוונים, ואפשר להוריד אותו כ־PDF.'
 ];
 function tipCard() {
   if (S.settings.noTips) return '';
@@ -4378,7 +4378,7 @@ function tipCard() {
     <button type="button" class="nu-x" data-action="nuHide" data-k="${k}" title="הסתרת הטיפ" aria-label="הסתרת הטיפ">✕</button></div>`;
 }
 
-// הדשבורד: גיבוי, תזכורות (עד 3), צעדים ראשונים, תחזית, ואחרי הכרטיסים הראשיים הטיפ
+// לוח המחוונים: גיבוי, תזכורות (עד 3), צעדים ראשונים, תחזית, ואחרי הכרטיסים הראשיים הטיפ
 function dashP1(h) {
   const fs = firstStepsCard();
   if (fs) h = h.replace(/<div class="card welcome">[\s\S]*?<\/div><\/div>/, '');
@@ -4485,7 +4485,7 @@ const WN_VER = '2026-11-26b';
 const WN_ITEMS = [
   ['➕', 'רישום מהיר', 'הכפתור + פותח חלון קטן: סכום, הערה ושמירה, בלי לעזוב את המסך.'],
   ['💡', 'הצעת קטגוריה', 'כשמקלידים הערה שכבר הופיעה בעבר, הקטגוריה מוצעת לבד.'],
-  ['🔔', 'תזכורות בדשבורד', 'חיוב קבוע גדול שמתקרב, שבוע עם הוצאות חריגות, וסיכום החודש שעבר בתחילת כל חודש.'],
+  ['🔔', 'תזכורות בלוח המחוונים', 'חיוב קבוע גדול שמתקרב, שבוע עם הוצאות חריגות, וסיכום החודש שעבר בתחילת כל חודש.'],
   ['📊', 'השוואה לממוצע', 'בפילוח של החודש מופיע ליד כל קטגוריה אם היא מעל הממוצע של 3 החודשים הקודמים.'],
   ['🕯️', 'תזכורת לפני שבת', 'ביום שישי ובמוצאי שבת: תזכורת קצרה לרשום את הקניות לשבת.'],
   ['🚀', 'צעדים ראשונים וטיפ השבוע', 'רשימת התחלה למשתמשים חדשים, וטיפ שימושי אחד בכל שבוע.']
@@ -4592,7 +4592,7 @@ function lateRecCard(inDash) {
     <button type="button" class="nu-x" data-action="lateRecHide" title="הסתרה" aria-label="הסתרת ההודעה">✕</button></div>`;
 }
 
-// הדשבורד: הודעת "מתחילת השנה", ו"צפוי עוד" בכרטיסי ההכנסות וההוצאות
+// לוח המחוונים: הודעת "מתחילת השנה", ו"צפוי עוד" בכרטיסי ההכנסות וההוצאות
 const _dashViewFix = VIEWS.dash;
 VIEWS.dash = () => {
   let h = _dashViewFix();
@@ -4643,7 +4643,7 @@ Object.assign(ACTIONS, {
 /* ---------- תיקון: עסקה שבהערה שלה כתוב חודש אחר מהתאריך ----------
    משתמש רשם "משכורת ינואר" בלי לשנות את שדה התאריך (שנשאר על היום), ולכן כל ההכנסות נרשמו בחודש הנוכחי.
    1. ברישום חדש (טופס העסקה והרישום המהיר): שאלה "לרשום בינואר?", והתאריך מתוקן לפני השמירה
-   2. עסקאות שכבר נרשמו כך: הודעה בדשבורד ובמסך העסקאות עם כפתור להעברה לחודש שכתוב בהערה */
+   2. עסקאות שכבר נרשמו כך: הודעה בלוח המחוונים ובמסך העסקאות עם כפתור להעברה לחודש שכתוב בהערה */
 const NM_NAMES = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 const NM_RE = new RegExp(`(?:^|[^\\u0590-\\u05FF])[ולבהמש]?(${NM_NAMES.join('|')}|מרס)(?![\\u0590-\\u05FF])(?:\\s*['׳]?(\\d{2,4}))?`);
 // החודש שכתוב בהערה (1-12) ושנה אם נכתבה, או null
@@ -4981,10 +4981,10 @@ Object.assign(ACTIONS, {
   }
 });
 
-/* ---------- שלב 2: כפתורי הדפסה (ומצגת בדשבורד) בכותרת של כל מסך ---------- */
+/* ---------- שלב 2: כפתורי הדפסה (ומצגת בלוח המחוונים) בכותרת של כל מסך ---------- */
 const _topbarP2 = topbar;
 topbar = function (title, extra = '') {
-  const pres = title === 'דשבורד' && typeof pmOpen === 'function'
+  const pres = title === 'לוח מחוונים' && typeof pmOpen === 'function'
     ? '<button type="button" class="btn sm" data-action="pmOpen" title="סיכום החודש במסך מלא, לשיחה המשותפת">🖥️ מצגת החודש</button>' : '';
   return _topbarP2(title, extra + `<div class="tb-tools no-print">${pres}<button type="button" class="btn sm" data-action="printScreen" title="הדפסת המסך על דף A4, או שמירה כ־PDF">🖨️ הדפסה</button></div>`);
 };
@@ -5131,7 +5131,7 @@ function smallDebtsSection() {
     return `<tr${late ? ' class="pl-late"' : ''}><td>${d.dir === 'lent' ? '⬅️ חייבים לנו' : '➡️ אנחנו חייבים'}</td><td><b>${esc(d.who)}</b>${d.note ? `<div class="sub" style="margin:0">${esc(d.note)}</div>` : ''}</td><td class="amount">${money(l)}${l < d.amount ? `<div class="sub" style="margin:0">מתוך ${money(d.amount)}</div>` : ''}</td>
       <td>${gregDate(d.date)}</td><td>${d.due ? `${gregDate(d.due)}${late ? ' <b class="neg">עבר המועד</b>' : ''}` : '—'}</td>
       <td class="actions">${l > 0 ? `<button type="button" class="btn sm" data-action="sdPay" data-id="${d.id}" data-all="1">הוחזר</button><button type="button" class="btn sm" data-action="sdPay" data-id="${d.id}">החזר חלקי</button>` : '✓ הוחזר'}<button type="button" class="btn sm danger" data-action="sdDel" data-id="${d.id}">מחיקה</button></td></tr>`; };
-  return `<section class="card"><h2>🤝 חובות קטנים</h2><p class="sub">הלוואות קטנות בין אנשים: "הלוויתי לשכן ₪500", "חייב לגמ״ח ₪2,000". כשמגיע המועד מופיעה תזכורת בדשבורד. זה מעקב בלבד, לא נרשם כהוצאה או הכנסה.</p>
+  return `<section class="card"><h2>🤝 חובות קטנים</h2><p class="sub">הלוואות קטנות בין אנשים: "הלוויתי לשכן ₪500", "חייב לגמ״ח ₪2,000". כשמגיע המועד מופיעה תזכורת בלוח המחוונים. זה מעקב בלבד, לא נרשם כהוצאה או הכנסה.</p>
     <div class="pl-kpis"><div><small>חייבים לנו</small><b class="pos">${money(toUs)}</b></div><div><small>אנחנו חייבים</small><b class="neg">${money(onUs)}</b></div></div>
     <form id="sdForm" class="grid-form" style="margin-top:12px"><label>סוג<select name="dir"><option value="lent">הלוויתי ל... (חייבים לי)</option><option value="owe">לוויתי מ... (אני חייב)</option></select></label>
       <label>למי / ממי<input name="who" required maxlength="50" placeholder="למשל: השכן, גמ״ח יד אליעזר"></label>
@@ -5161,7 +5161,7 @@ function eventsSection() {
 
 VIEWS.plan = () => topbar('תכנון וחיסכון') + goalsSection() + eventsSection() + holSection() + chSection() + smallDebtsSection();
 
-// תזכורות בדשבורד: חוב שהגיע מועדו, אירוע קרוב שעוד לא הופרש לו
+// תזכורות בלוח המחוונים: חוב שהגיע מועדו, אירוע קרוב שעוד לא הופרש לו
 function planNudge() {
   const P = S.plan; if (!P) return '';
   const t = today(), soon = plAdd(t, 3), L = [];
@@ -5373,7 +5373,7 @@ function speakNow() {
 const _topbarP4 = topbar;
 topbar = function (title, extra = '') {
   let h = _topbarP4(title, extra);
-  if (title === 'דשבורד') h = h.replace('<div class="tb-tools no-print">', '<div class="tb-tools no-print"><button type="button" class="btn sm" data-action="speak" title="הקראה בקול של סיכום החודש">🔊 הקראה</button>' + (typeof dashArrangeBtn === 'function' ? dashArrangeBtn() : ''));
+  if (title === 'לוח מחוונים') h = h.replace('<div class="tb-tools no-print">', '<div class="tb-tools no-print"><button type="button" class="btn sm" data-action="speak" title="הקראה בקול של סיכום החודש">🔊 הקראה</button>' + (typeof dashArrangeBtn === 'function' ? dashArrangeBtn() : ''));
   return h;
 };
 
@@ -5465,7 +5465,7 @@ Object.assign(ACTIONS, {
   speak: () => speakNow()
 });
 
-/* ---------- שלב 4 (כספי הבית): מצב פשוט, דשבורד שאפשר לסדר, לוח שנה עברי ---------- */
+/* ---------- שלב 4 (כספי הבית): מצב פשוט, לוח מחוונים שאפשר לסדר, לוח שנה עברי ---------- */
 
 // 46. מצב פשוט: שלושה כפתורים גדולים. התפריט נשאר גלוי, ואפשר לחזור לתוכנה המלאה בכל רגע
 const SIMPLE_KEY = 'kaspei_quick_start';
@@ -5488,10 +5488,10 @@ VIEWS.simple = () => {
     <label class="sm-start"><input type="checkbox" id="smStart"${simpleStart() ? ' checked' : ''}> לפתוח תמיד במבט מהיר (במחשב הזה)</label></div>`;
 };
 document.addEventListener('change', e => {
-  if (e.target && e.target.id === 'smStart') { try { localStorage.setItem(SIMPLE_KEY, e.target.checked ? '1' : '0'); } catch (x) {} toast(e.target.checked ? 'התוכנה תיפתח במבט מהיר' : 'התוכנה תיפתח בדשבורד'); }
+  if (e.target && e.target.id === 'smStart') { try { localStorage.setItem(SIMPLE_KEY, e.target.checked ? '1' : '0'); } catch (x) {} toast(e.target.checked ? 'התוכנה תיפתח במבט מהיר' : 'התוכנה תיפתח בלוח המחוונים'); }
 });
 
-// 65. דשבורד שאפשר לסדר: הזזה למעלה ולמטה והסתרה של כרטיסים
+// 65. לוח מחוונים שאפשר לסדר: הזזה למעלה ולמטה והסתרה של כרטיסים
 function dashKey(el) {
   const cls = [...el.classList].filter(c => !['card', 'no-print'].includes(c)).join('.');
   const h = el.querySelector('h2'), txt = h ? h.textContent.replace(/\d+|ינואר|פברואר|מרץ|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר|[·:,()'"״׳]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24) : '';
@@ -5522,10 +5522,10 @@ function dashApply() {
     v.querySelector('.topbar').after(bar);
   } else {
     hidden.forEach(b => b.hidden = true);
-    if (hidden.length) { const bar = document.createElement('div'); bar.className = 'dash-hidden-bar no-print'; bar.innerHTML = `${hidden.length === 1 ? 'כרטיס אחד מוסתר' : hidden.length + ' כרטיסים מוסתרים'} בדשבורד · <button type="button" class="linkbtn" data-action="dkEdit">להציג או לסדר</button>`; v.appendChild(bar); }
+    if (hidden.length) { const bar = document.createElement('div'); bar.className = 'dash-hidden-bar no-print'; bar.innerHTML = `${hidden.length === 1 ? 'כרטיס אחד מוסתר' : hidden.length + ' כרטיסים מוסתרים'} בלוח המחוונים · <button type="button" class="linkbtn" data-action="dkEdit">להציג או לסדר</button>`; v.appendChild(bar); }
   }
 }
-function dashArrangeBtn() { return `<button type="button" class="btn sm" data-action="${ui.dashEdit ? 'dkDone' : 'dkEdit'}" title="להזיז ולהסתיר כרטיסים בדשבורד">${ui.dashEdit ? '✅ סיום סידור' : '✏️ סידור'}</button>`; }
+function dashArrangeBtn() { return `<button type="button" class="btn sm" data-action="${ui.dashEdit ? 'dkDone' : 'dkEdit'}" title="להזיז ולהסתיר כרטיסים בלוח המחוונים">${ui.dashEdit ? '✅ סיום סידור' : '✏️ סידור'}</button>`; }
 const _renderP4k = render;
 render = function () { const r = _renderP4k.apply(this, arguments); try { dashApply(); } catch (e) {} return r; };
 function dkCurrent() { const v = document.getElementById('view'); return dashBlocks(v).map(b => b.dataset.dk); }
@@ -5566,8 +5566,8 @@ Object.assign(ACTIONS, {
   smAdd: el => { ui.qaType = el.dataset.t; qaOpen(); },
   smLeft: () => { const b = document.getElementById('smLeft'); if (b) { b.classList.remove('sm-flash'); void b.offsetWidth; b.classList.add('sm-flash'); } if (typeof speakNow === 'function' && window.speechSynthesis) speakNow(); },
   dkEdit: () => { ui.dashEdit = true; render(); },
-  dkDone: () => { ui.dashEdit = false; render(); toast('סידור הדשבורד נשמר'); },
-  dkReset: () => { if (!confirm('להחזיר את הדשבורד לסדר המקורי ולהציג את כל הכרטיסים?')) return; S.settings.dashLayout = { order: [], hidden: [] }; save(); render(); },
+  dkDone: () => { ui.dashEdit = false; render(); toast('סידור לוח המחוונים נשמר'); },
+  dkReset: () => { if (!confirm('להחזיר את לוח המחוונים לסדר המקורי ולהציג את כל הכרטיסים?')) return; S.settings.dashLayout = { order: [], hidden: [] }; save(); render(); },
   dkMove: el => {
     const b = el.closest('[data-dk]'); if (!b) return; const L = dashLayout(), cur = dkCurrent(), i = cur.indexOf(b.dataset.dk), j = i + +el.dataset.d;
     if (j < 0 || j >= cur.length) return; [cur[i], cur[j]] = [cur[j], cur[i]]; L.order = cur; save(); render();
@@ -5865,7 +5865,7 @@ Object.assign(ACTIONS, {
 
 const VID_TITLE = 'סרטוני הדרכה – כספי הבית';
 const VID_LIST = [
-  { f: 'video-1-start', poster: 'vposter-1.jpg', t: 'התחלה מהירה', d: 'בחירת סיסמה, הדשבורד, ורישום הוצאה ראשונה בכפתור +.', len: 'דקה' },
+  { f: 'video-1-start', poster: 'vposter-1.jpg', t: 'התחלה מהירה', d: 'בחירת סיסמה, לוח המחוונים, ורישום הוצאה ראשונה בכפתור +.', len: 'דקה' },
   { f: 'video-2-import', poster: 'vposter-2.jpg', t: 'ייבוא מהבנק ומכרטיס האשראי', d: 'מורידים קובץ תנועות מהבנק, גוררים לתוכנה, בודקים ומאשרים.', len: '48 שניות' },
   { f: 'video-3-recurring', poster: 'vposter-3.jpg', t: 'הוצאות קבועות ולוח שנה', d: 'מגדירים פעם אחת – ונרשם לבד כל חודש. לוח עברי ולועזי.', len: '39 שניות' },
   { f: 'video-4-plan', poster: 'vposter-4.jpg', t: 'תכנון וחיסכון', d: 'מנויים שנשכחו, ויעדי חיסכון לשמחות ולחגים.', len: '50 שניות' },
@@ -6160,11 +6160,11 @@ Object.assign(ACTIONS, {
   pmPrint: () => pmPrint(),
   pmFull: () => { const el = document.getElementById('pm'); try { if (document.fullscreenElement) document.exitFullscreen(); else if (el && el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) {} }
 });
-// כפתור "מצגת שנתית" ליד "מצגת החודש" בדשבורד
+// כפתור "מצגת שנתית" ליד "מצגת החודש" בלוח המחוונים
 const _topbarP9 = topbar;
 topbar = function (title, extra = '') {
   const h = _topbarP9(title, extra);
-  return title === 'דשבורד' ? h.replace('🖥️ מצגת החודש</button>', '🖥️ מצגת החודש</button><button type="button" class="btn sm" data-action="pmOpen" data-mode="year" title="סיכום השנה במסך מלא">📅 מצגת שנתית</button>') : h;
+  return title === 'לוח מחוונים' ? h.replace('🖥️ מצגת החודש</button>', '🖥️ מצגת החודש</button><button type="button" class="btn sm" data-action="pmOpen" data-mode="year" title="סיכום השנה במסך מלא">📅 מצגת שנתית</button>') : h;
 };
 
 /* ---------- שלב 9: לוח השנה – הזזת קבועות, קבוצות חיובים ותזכורות ----------
@@ -6252,7 +6252,7 @@ function hcEditOpen(ids, gname) {
       <label>יום החיוב בכל חודש<select name="day">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${+r0.day === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></label>
       <label>${isG ? 'שם הקבוצה' : 'קבוצה (רשות) – למשל "אשראי כאל"'}<input name="group" maxlength="30" list="hcGroupList" value="${esc(isG ? gname : (r0.group || ''))}" placeholder="בלי קבוצה"><datalist id="hcGroupList">${hcGroupsOf().map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
       <label>🔔 תזכורת<select name="remind">${HC_REMIND.map(([v, l]) => `<option value="${v}"${v === rem ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
-      <p class="sub" style="margin:0">התזכורת מופיעה בדשבורד ובמבט מהיר${isG ? ', פעם אחת לכל הקבוצה' : ''}.</p>
+      <p class="sub" style="margin:0">התזכורת מופיעה בלוח המחוונים ובמבט מהיר${isG ? ', פעם אחת לכל הקבוצה' : ''}.</p>
     </form>
     <div class="lk-foot"><button type="button" class="btn" data-action="hcDlgClose">ביטול</button><button type="button" class="btn primary" data-action="hcSave" data-ids="${rs.map(r => r.id).join(',')}">שמירה</button></div>`;
   document.body.append(back, el);
@@ -6341,7 +6341,7 @@ Object.assign(ACTIONS, {
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('shDlg')) { e.preventDefault(); shareClose(); } });
-// כרטיס קטן בסוף הדשבורד (אפשר להסתיר ל-30 יום)
+// כרטיס קטן בסוף לוח המחוונים (אפשר להסתיר ל-30 יום)
 const SHARE_HIDE_KEY = 'kaspei_share_hide';
 function shareCardHidden() { try { const d = localStorage.getItem(SHARE_HIDE_KEY); return d && d > today(); } catch (e) { return false; } }
 const _dashP10 = VIEWS.dash;
@@ -6364,7 +6364,7 @@ pmPrint = function () { _pmPrintP11(); document.querySelectorAll('#pmPrint .pp-b
    שכבה שרצה אחרי כל ציור מסך, בלי לשנות את המסכים עצמם. אפשר לכבות בהגדרות.
    - בראש המסך: כפתור ראשי אחד + תפריט "⋯ עוד"
    - הודעות, טיפים והמלצות – בתיבה סגורה אחת "עדכונים והמלצות"
-   - דשבורד: המספרים הראשיים למעלה, ונתונים נוספים מאחורי "עוד נתונים"
+   - לוח מחוונים: המספרים הראשיים למעלה, ונתונים נוספים מאחורי "עוד נתונים"
    - הגדרות: כל כרטיס נפתח בלחיצה על הכותרת */
 const CLEAN_APP = (() => { try { return SHARE_IS_DIRA ? 'dira' : 'kaspei'; } catch (e) { return 'kaspei'; } })();
 const CLEAN_KEY = CLEAN_APP + '_clean', CLEAN_ST = CLEAN_APP + '_clean_state';
@@ -6532,7 +6532,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202611301040';
+const P18_BUILD = '202611301639';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -6999,7 +6999,7 @@ function crdVarSaveIn(box) {
   return n;
 }
 
-// כרטיס "תזכורות" בדשבורד ובמבט מהיר: גם החיובים של כרטיסי האשראי, וגם חיובים משתנים למילוי
+// כרטיס "תזכורות" בלוח המחוונים ובמבט מהיר: גם החיובים של כרטיסי האשראי, וגם חיובים משתנים למילוי
 const _hcRemListP21 = hcRemList;
 hcRemList = function () {
   const L = _hcRemListP21();
