@@ -6532,7 +6532,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202611290754';
+const P18_BUILD = '202611300722';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -6885,6 +6885,198 @@ if (VIEWS.maaser) {
 }
 ACTIONS.recCatFixGive = () => { let k = 0; recCatDrift(true).forEach(x => { k += recCatFix(x.r.id); }); save(); render(); toast(`עודכנו ${k} תשלומים מחודשים קודמים – הם נספרים עכשיו במעשרות`); };
 /* ---------- סוף שלב 20 ---------- */
+/* ---------- שלב 21: כרטיסי אשראי – שיוך חיובים קבועים לכרטיס, והתראה לפני יום החיוב ----------
+   S.settings.cards = [{ id, name, day, remind }] · בכל קבועה: card = מזהה הכרטיס.
+   remind = כמה ימים לפני יום החיוב להתריע ('' = בלי התראה, 0 = ביום עצמו) */
+const CRD_REMIND = [['', 'בלי התראה'], ['0', 'ביום החיוב עצמו'], ['1', 'יום לפני'], ['2', 'יומיים לפני'], ['3', '3 ימים לפני'], ['5', '5 ימים לפני'], ['7', 'שבוע לפני']];
+const crdList = () => { S.settings.cards = Array.isArray(S.settings.cards) ? S.settings.cards : []; return S.settings.cards; };
+const crdFind = id => crdList().find(c => c.id === id);
+const crdIso = (y, m, d) => { const last = new Date(y, m, 0).getDate(); return `${y}-${pad(m)}-${pad(Math.min(d, last))}`; };
+// יום החיוב הבא של הכרטיס (היום או אחריו)
+function crdNext(c) {
+  const t = today(), [y, m] = t.split('-').map(Number), a = crdIso(y, m, +c.day);
+  return a >= t ? a : (m === 12 ? crdIso(y + 1, 1, +c.day) : crdIso(y, m + 1, +c.day));
+}
+const crdDaysTo = iso => { const [y, m, d] = iso.split('-').map(Number), [y0, m0, d0] = today().split('-').map(Number); return Math.round((new Date(y, m - 1, d, 12) - new Date(y0, m0 - 1, d0, 12)) / 864e5); };
+// החיובים הקבועים של הכרטיס שפעילים בחודש של תאריך החיוב
+function crdItems(c, iso) {
+  const ym = iso.slice(0, 7), mo = +iso.slice(5, 7);
+  return (S.recurring || []).filter(r => r.card === c.id && r.type === 'expense' && r.active && !(r.endMonth && r.endMonth < ym) && !(r.startMonth && r.startMonth > ym) && (!Array.isArray(r.months) || r.months.includes(mo)));
+}
+// כרטיסים שהגיע זמן ההתראה שלהם ועוד לא סומנו "טופל"
+function crdDue() {
+  const done = S.settings.remDone || [];
+  return crdList().filter(c => c.remind !== '' && c.remind != null).map(c => {
+    const iso = crdNext(c), i = crdDaysTo(iso), list = crdItems(c, iso);
+    return { c, iso, i, list, sum: list.reduce((a, r) => a + r.amount, 0), key: 'card:' + c.id + '|' + iso };
+  }).filter(x => x.i <= +x.c.remind && x.list.length && !done.includes(x.key));
+}
+const crdWhen = x => x.i === 0 ? 'היום' : x.i === 1 ? 'מחר' : `בעוד ${x.i} ימים (${gregDate(x.iso).slice(0, 5)})`;
+
+// כרטיס "תזכורות" בדשבורד ובמבט מהיר: גם החיובים של כרטיסי האשראי
+const _hcRemListP21 = hcRemList;
+hcRemList = function () {
+  const L = _hcRemListP21();
+  crdDue().forEach(x => L.push({ key: x.key, iso: x.iso, i: x.i, name: '💳 כרטיס ' + x.c.name, sum: x.sum, n: x.list.length, inc: false }));
+  return L.sort((a, b) => a.i - b.i);
+};
+
+// מסך הקבועות: בחירת כרטיס בטופס, ניהול הכרטיסים, ותגית הכרטיס ברשימה
+function crdSelect(sel) {
+  const L = crdList();
+  return `<label>💳 כרטיס אשראי<select name="card"><option value="">בלי כרטיס</option>${L.map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.name)} (חיוב ב־${c.day})</option>`).join('')}</select>${L.length ? '' : '<span class="sub crd-hint">מוסיפים כרטיס בחלק "כרטיסי האשראי שלי" למטה</span>'}</label>`;
+}
+function crdSection() {
+  const L = crdList(), ed = ui.editCard ? crdFind(ui.editCard) : null, rem = ed && ed.remind != null ? String(ed.remind) : '3';
+  const rows = L.map(c => {
+    const iso = crdNext(c), list = crdItems(c, iso), sum = list.reduce((a, r) => a + r.amount, 0);
+    const remTxt = (CRD_REMIND.find(([v]) => v === String(c.remind ?? '')) || CRD_REMIND[0])[1];
+    return `<tr><td><b>💳 ${esc(c.name)}</b></td><td>${c.day} בחודש</td><td>${remTxt}</td><td>${list.length ? `${list.length} · <span class="sub">${list.map(r => esc(hcName(r))).join(', ')}</span>` : '—'}</td>
+      <td class="amount neg">${money(sum)}<span class="heb">ב־${gregDate(iso).slice(0, 5)}</span></td>
+      <td class="actions"><button type="button" class="btn sm" data-action="crdEdit" data-id="${c.id}">עריכה</button><button type="button" class="btn sm danger" data-action="crdDel" data-id="${c.id}">מחיקה</button></td></tr>`;
+  }).join('');
+  return `<section class="card crd-card" id="crdSec"><h2>💳 כרטיסי האשראי שלי</h2>
+    <p class="sub">מגדירים כל כרטיס עם יום החיוב שלו בבנק, ומשייכים אליו הוצאות קבועות (בטופס למעלה). כמה ימים לפני יום החיוב מופיעה התראה עם הסכום שצפוי לרדת מהכרטיס.</p>
+    ${L.length ? `<div class="table-wrap"><table><thead><tr><th>כרטיס</th><th>יום חיוב</th><th>התראה</th><th>חיובים קבועים</th><th>צפוי בחיוב הבא</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">עוד לא הוגדרו כרטיסים</p>'}
+    <form id="crdForm" class="grid-form" style="margin-top:14px">
+      <label>שם הכרטיס<input name="name" maxlength="30" required value="${ed ? esc(ed.name) : ''}" placeholder="למשל: כאל, ישראכרט, מקס"></label>
+      <label>יום החיוב בבנק<select name="day">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${(ed ? +ed.day : 10) === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></label>
+      <label>🔔 התראה<select name="remind">${CRD_REMIND.map(([v, l]) => `<option value="${v}"${v === rem ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <div class="actions"><button class="btn primary">${ed ? 'שמירת הכרטיס' : 'הוספת כרטיס'}</button>${ed ? '<button type="button" class="btn" data-action="crdCancel">ביטול</button>' : ''}</div>
+    </form></section>`;
+}
+const _recP21 = VIEWS.rec;
+VIEWS.rec = (...a) => {
+  let h = _recP21(...a);
+  const ed = ui.editRec ? S.recurring.find(r => r.id === ui.editRec) : null;
+  h = h.replace('<label class="wide">תיאור', crdSelect(ed && ed.card) + '<label class="wide">תיאור');
+  const i = h.indexOf('<section class="card"><h2>הקבועות שלי');
+  return i < 0 ? h + crdSection() : h.slice(0, i) + crdSection() + h.slice(i);
+};
+const _renderRecListP21 = renderRecList;
+renderRecList = function () {
+  _renderRecListP21();
+  const box = $('#recList'), f = ui.recFilters; if (!box || !f) return;
+  const q = f.q.trim(), list = S.recurring.filter(r => (f.type === 'all' || r.type === f.type) && (f.cat === 'all' || r.category === f.cat) && (!q || (r.note || '').includes(q)));
+  box.querySelectorAll('tbody tr').forEach((tr, k) => { const c = list[k] && list[k].card && crdFind(list[k].card); if (c && tr.cells[0]) tr.cells[0].insertAdjacentHTML('beforeend', ` <span class="tag crd-tag" title="יורד מכרטיס ${esc(c.name)}, יום חיוב ${c.day}">💳 ${esc(c.name)}</span>`); });
+};
+const _bindRecP21 = BIND.rec;
+BIND.rec = (...a) => {
+  _bindRecP21(...a);
+  const f = $('#crdForm'); if (!f) return;
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = f.elements.name.value.trim(), day = +f.elements.day.value, remind = f.elements.remind.value;
+    if (!name) return toast('יש לכתוב שם לכרטיס');
+    if (crdList().some(c => c.id !== ui.editCard && c.name === name)) return toast('כבר יש כרטיס בשם הזה');
+    const c = ui.editCard && crdFind(ui.editCard);
+    if (c) Object.assign(c, { name, day, remind }); else crdList().push({ id: uid(), name, day, remind });
+    ui.editCard = null; save(); render(); toast(c ? 'הכרטיס עודכן' : `הכרטיס "${name}" נוסף – עכשיו אפשר לשייך אליו הוצאות קבועות`);
+  });
+};
+// שמירת הכרטיס שנבחר בטופס הקבועה (אחרי שהטופס המקורי שמר את הקבועה)
+document.addEventListener('submit', e => {
+  if (!e.target || e.target.id !== 'recForm' || !e.target.elements.card) return;
+  const card = e.target.elements.card.value, type = e.target.elements.type.value, edit = ui.editRec, n0 = S.recurring.length;
+  setTimeout(() => {
+    const r = edit ? (ui.editRec ? null : S.recurring.find(x => x.id === edit)) : (S.recurring.length > n0 ? S.recurring[S.recurring.length - 1] : null);
+    if (!r) return;
+    const want = type === 'expense' && card && crdFind(card) ? card : '';
+    if ((r.card || '') === want) return;
+    if (want) r.card = want; else delete r.card;
+    save(); render();
+  }, 0);
+}, true);
+Object.assign(ACTIONS, {
+  crdEdit: el => { ui.editCard = el.dataset.id; render(); setTimeout(() => { const s = $('#crdSec'); if (s) s.scrollIntoView({ block: 'center' }); $('#crdForm [name=name]')?.focus(); }, 0); },
+  crdCancel: () => { ui.editCard = null; render(); },
+  crdDel: el => {
+    const c = crdFind(el.dataset.id); if (!c) return;
+    const n = S.recurring.filter(r => r.card === c.id).length;
+    if (!confirm(`למחוק את הכרטיס "${c.name}"?${n ? `\n\n${n} הוצאות קבועות משויכות אליו. הן לא יימחקו – רק השיוך לכרטיס יוסר.` : ''}`)) return;
+    S.recurring.forEach(r => { if (r.card === c.id) delete r.card; });
+    S.settings.cards = crdList().filter(x => x.id !== c.id); if (ui.editCard === c.id) ui.editCard = null;
+    save(); render(); toast('הכרטיס נמחק');
+  },
+  crdPopDone: el => { const L = S.settings.remDone = (S.settings.remDone || []).filter(k => k.slice(-10) >= plAdd(today(), -40)); if (!L.includes(el.dataset.k)) L.push(el.dataset.k); save(); el.closest('.crd-pr')?.remove(); if (!document.querySelector('#crdPop .crd-pr')) crdPopClose(); render(); },
+  crdPopGo: () => { crdPopClose(); document.querySelector('aside [data-tab="rec"]')?.click(); setTimeout(() => $('#crdSec')?.scrollIntoView({ block: 'start' }), 100); },
+  crdPopClose: () => crdPopClose()
+});
+
+// חלון התראה בכניסה לתוכנה – פעם ביום, כשיש כרטיס שיום החיוב שלו מתקרב
+function crdPopClose() { ['crdPop', 'crdPopBack'].forEach(id => document.getElementById(id)?.remove()); }
+function crdPopShow(L) {
+  crdPopClose();
+  const back = document.createElement('div'); back.className = 'lk-back'; back.id = 'crdPopBack'; back.dataset.action = 'crdPopClose';
+  const el = document.createElement('div'); el.className = 'qa crd-pop'; el.id = 'crdPop';
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'התראה על חיוב כרטיס אשראי');
+  el.innerHTML = `<div class="lk-head"><b>🔔 חיוב כרטיס אשראי מתקרב</b><button type="button" data-action="crdPopClose" aria-label="סגירה" title="סגירה (Esc)">✕</button></div>
+    <div class="qa-body">${L.map(x => `<div class="crd-pr"><div><b>💳 ${esc(x.c.name)}</b> – ${crdWhen(x)} צפוי לרדת <b class="neg">${money(x.sum)}</b>
+      <div class="sub">${x.list.map(r => `${esc(hcName(r))} ${money(r.amount)}`).join(' · ')}</div></div>
+      <button type="button" class="btn sm" data-action="crdPopDone" data-k="${esc(x.key)}">✓ טופל</button></div>`).join('')}
+      <p class="sub" style="margin:0">כדאי לוודא שיש מספיק כסף בחשבון ביום החיוב. ההתראה מופיעה גם בכרטיס "תזכורות" בלוח הבקרה ובמבט מהיר.</p></div>
+    <div class="lk-foot"><button type="button" class="btn" data-action="crdPopGo">לכרטיסים שלי</button><button type="button" class="btn primary" data-action="crdPopClose">הבנתי</button></div>`;
+  document.body.append(back, el);
+  setTimeout(() => el.querySelector('.btn.primary')?.focus(), 50);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('crdPop')) { e.preventDefault(); crdPopClose(); } });
+function crdPopTry(tries) {
+  const lock = document.getElementById('lock');
+  if (typeof S === 'undefined' || !S || !S.settings || (lock && !lock.hidden) || document.getElementById('wn') || document.getElementById('qa') || document.getElementById('adBox') || document.getElementById('p18Bar') || document.getElementById('pwSetup')) {
+    if (tries < 400) setTimeout(() => crdPopTry(tries + 1), 1500); return;
+  }
+  if (S.settings.cardPopDay === today()) return;
+  const L = crdDue(); if (!L.length) return;
+  S.settings.cardPopDay = today(); save();
+  crdPopShow(L);
+}
+setTimeout(() => crdPopTry(0), 1200);
+// הפרסומת מחכה שחלון ההתראה ייסגר
+if (typeof adMain === 'function') {
+  const _adMainP21 = adMain;
+  adMain = function (...a) { if (document.getElementById('crdPop')) return void setTimeout(() => adMain(...a), 1500); return _adMainP21.apply(this, a); };
+}
+(() => {
+  const st = document.createElement('style'); st.id = 'crdCss';
+  st.textContent = `.crd-tag{background:#eef4ff;color:#28407a;border-color:#c9d6f5}
+    .crd-hint{display:block;font-size:12px;margin-top:4px}
+    .crd-pop{max-width:520px}
+    .crd-pr{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:10px 12px;border:1px solid var(--line,#e3e6ee);border-radius:12px;background:#f7f9ff;margin-bottom:10px}
+    .crd-pr .sub{margin-top:4px;font-size:12.5px}
+    .crd-pr .btn{white-space:nowrap;flex:none}
+    @media print{.crd-pop,#crdPopBack{display:none!important}}`;
+  document.head.append(st);
+})();
+/* ---------- סוף שלב 21 ---------- */
+/* ---------- שלב 22: לשונית נפרדת "ייבוא מקובץ" ----------
+   הכרטיס "ייבוא הכנסות והוצאות מקובץ" עובר ממסך ההגדרות ללשונית משלו. כל הקוד של הייבוא נשאר כמו שהוא:
+   הלשונית מציגה את מסך ההגדרות כשרק כרטיס הייבוא גלוי, כדי שכל החיבורים של הייבוא ימשיכו לעבוד */
+function impSplit(h) {
+  const a = h.indexOf('<section class="card" id="importCard">'); if (a < 0) return null;
+  const re = /<\/?section\b/g; re.lastIndex = a; let d = 0, m;
+  while ((m = re.exec(h))) { d += m[0][1] === '/' ? -1 : 1; if (!d) { const b = h.indexOf('>', m.index) + 1; return [h.slice(0, a), h.slice(a, b), h.slice(b)]; } }
+  return null;
+}
+let impViewOn = false;
+const _settingsP22 = VIEWS.settings;
+VIEWS.settings = (...a) => {
+  const h = _settingsP22(...a); if (impViewOn) return h;
+  const p = impSplit(h); if (!p) return h;
+  return p[0] + `<section class="card imp-moved"><h2>📥 ייבוא הכנסות והוצאות מקובץ</h2><p class="sub">הייבוא מקובץ אקסל או CSV (מהבנק, מכרטיס האשראי או ממערכת אחרת) עבר ללשונית נפרדת בתפריט: <b>"📥 ייבוא מקובץ"</b>.</p><div class="actions"><button type="button" class="btn primary" data-tab="imp">📥 לייבוא מקובץ</button></div></section><div style="display:none">${p[1]}</div>` + p[2];
+};
+VIEWS.imp = (...a) => {
+  impViewOn = true; let h; try { h = VIEWS.settings(...a); } finally { impViewOn = false; }
+  const p = impSplit(h); if (!p) return topbar('ייבוא מקובץ') + '<p class="empty">הייבוא לא נמצא</p>';
+  return topbar('ייבוא מקובץ') + p[1] + `<div class="imp-rest" style="display:none" aria-hidden="true">${p[0]}${p[2]}</div>`;
+};
+BIND.imp = (...a) => BIND.settings(...a);
+ACTIONS.goImport = () => { ui.tab = 'imp'; render(); window.scrollTo(0, 0); const f = $('#csvFile'); if (f) f.click(); };
+(() => {
+  const rec = document.querySelector('aside [data-tab="rec"]'); if (!rec || document.querySelector('aside [data-tab="imp"]')) return;
+  const b = document.createElement('button'); b.dataset.tab = 'imp'; b.textContent = '📥 ייבוא מקובץ';
+  rec.after(b);
+})();
+/* ---------- סוף שלב 22 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
