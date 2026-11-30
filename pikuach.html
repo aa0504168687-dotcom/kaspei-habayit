@@ -6,154 +6,262 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>פיקוח בנייה – אהרן ניימן</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231f3a4a'/%3E%3Cpath d='M20 78V46l30-22 30 22v32H60V58H40v20z' fill='%23e07a2f'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='12' fill='%236b2a3b'/%3E%3Cg fill='%23eadfcc'%3E%3Cpath d='M17 12h22l46 78H63z'/%3E%3Cpath d='M62 12h20v29L68 57l-9-15h3z'/%3E%3Cpath d='M15 51h27v9H15zM19 60h4v21h-4zM27 60h4v21h-4zM35 60h4v21h-4zM13 81h32v9H13z'/%3E%3C/g%3E%3C/svg%3E">
 <style>
-:root{--pri:#1f3a4a;--pri2:#2c5266;--acc:#e07a2f;--acc2:#c9661f;--bg:#f4f6f7;--card:#fff;--line:#e2e7ea;--txt:#1d2a33;--mut:#66747e;--ok:#2f8f5b;--bad:#c8463d;--warn:#d99a1e;--r:14px}
+:root{--pri:#5a2232;--pri2:#7a3446;--pri3:#8f3d52;--head:#5a2232;--acc:#b8894f;--acc2:#96703c;--gold:#ead6ae;--bg:#f5f1ec;--card:#fff;--card2:#faf6f4;--line:#ece2e2;--txt:#24161b;--mut:#76646a;--ok:#1f9467;--bad:#c93a3a;--warn:#d99512;--r:18px;--inp:#fff;--inpb:#dccdd1;--soft:#f4e9eb;--hov:#faf4f5;--sh:0 1px 2px rgba(70,20,35,.05),0 8px 24px rgba(70,20,35,.08);--sh2:0 16px 38px rgba(70,20,35,.18)}
+body.dark{--head:#f3e4e8;--bg:#170f12;--card:#22171b;--card2:#2a1d22;--line:#3a2a30;--txt:#f0e8ea;--mut:#b9a6ad;--inp:#2a1d22;--inpb:#4a3640;--soft:#33232a;--hov:#2d2025;--pri3:#e6b3bf;--sh:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.3)}
+html.z1 #app,html.z1 #modal{zoom:1.12}html.z2 #app,html.z2 #modal{zoom:1.25}
 *{box-sizing:border-box}
-body{margin:0;font-family:"Segoe UI","Rubik",Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:15px;line-height:1.45}
-button{font:inherit}
+body{margin:0;font-family:"Segoe UI","Rubik",Arial,sans-serif;background:var(--bg);background-image:radial-gradient(circle at 100% 0,rgba(122,52,70,.08),transparent 40%),radial-gradient(circle at 0 100%,rgba(184,137,79,.06),transparent 40%);background-attachment:fixed;color:var(--txt);font-size:15px;line-height:1.5;transition:background-color .25s}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #e3c99a;outline-offset:2px}
 .layout{display:flex;min-height:100vh}
-.side{width:232px;flex:none;background:var(--pri);color:#fff;display:flex;flex-direction:column;padding:18px 12px;position:sticky;top:0;height:100vh}
-.side .brand{font-weight:700;font-size:17px;padding:4px 10px 16px;border-bottom:1px solid rgba(255,255,255,.14);margin-bottom:10px}
-.side .brand small{display:block;font-weight:400;opacity:.7;font-size:13px;margin-top:2px}
-.nav button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;color:#dfe8ec;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:right;margin-bottom:2px}
-.nav button:hover{background:rgba(255,255,255,.08)}
-.nav button.on{background:rgba(255,255,255,.17);color:#fff;font-weight:600}
-.nav .cnt{margin-inline-start:auto;background:var(--acc);color:#fff;border-radius:20px;font-size:12px;padding:1px 8px}
-.side .foot{margin-top:auto;font-size:12px;opacity:.6;padding:10px;display:flex;flex-direction:column;gap:8px}
-.side .foot button{background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:8px;padding:7px;cursor:pointer}
-.main{flex:1;padding:26px 30px 60px;min-width:0;max-width:1400px}
+/* ---- סרגל צד ---- */
+.side{width:250px;flex:none;background:linear-gradient(180deg,#61263a 0%,#36101c 100%);color:#fff;display:flex;flex-direction:column;padding:18px 12px;position:sticky;top:0;height:100vh;box-shadow:-6px 0 24px rgba(50,12,24,.12);overflow-y:auto}
+.brand{display:flex;gap:11px;align-items:center;padding:4px 8px 14px}
+.brand .lg{width:64px;height:64px;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+.brand b{display:block;font-size:19px;letter-spacing:.3px;color:#fff}
+.brand small{display:block;font-size:12.5px;color:#e8d3d9}
+.slogan{font-size:12px;text-wrap:balance;color:var(--gold);padding:0 10px 14px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,.12);font-weight:600;letter-spacing:.2px}
+.nav button{display:flex;gap:11px;align-items:center;width:100%;background:none;border:0;color:#f3e4e8;padding:11px 13px;border-radius:12px;cursor:pointer;text-align:right;margin-bottom:3px;transition:background .15s,color .15s}
+.nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav button.on{background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.16));color:#fff;font-weight:700;box-shadow:inset -4px 0 0 var(--acc)}
+.nav .ni{width:24px;text-align:center;font-size:17px}
+.nav .cnt{margin-inline-start:auto;background:var(--acc);color:#fff;border-radius:20px;font-size:12px;padding:1px 8px;font-weight:700}
+.side .foot{margin-top:auto;font-size:12px;color:#d2b7be;padding:12px 10px 4px;display:flex;flex-direction:column;gap:8px;border-top:1px solid rgba(255,255,255,.1)}
+.side .foot button{background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:9px;padding:8px;cursor:pointer}
+.side .foot button:hover{background:rgba(255,255,255,.18)}
+/* ---- אזור ראשי ---- */
+.main{flex:1;padding:18px 30px 90px;min-width:0;max-width:1440px}
+.main.enter>*{animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.ubar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}
+.gsearch{position:relative;flex:1;max-width:440px}
+.gsearch input{padding-inline-start:38px;border-radius:30px;background:var(--card);box-shadow:var(--sh);border-color:transparent;height:42px}
+.gsearch::before{content:"🔍";position:absolute;inset-inline-start:13px;top:10px;font-size:15px;opacity:.6}
+.disp{display:flex;gap:6px;align-items:center}
+.disp button{background:var(--card);border:1px solid var(--line);border-radius:30px;min-width:40px;height:40px;padding:0 12px;cursor:pointer;box-shadow:var(--sh);font-weight:700}
+.disp button:hover{border-color:var(--pri3)}
+.disp .lbl{font-size:12px;color:var(--mut);margin-inline-end:2px}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
-h1{margin:0;font-size:26px}
+h1{margin:0;font-size:27px;color:var(--head);letter-spacing:-.2px}
 .sub{color:var(--mut);font-size:14px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.btn{background:#fff;border:1px solid #cfd8dd;color:var(--txt);border-radius:10px;padding:9px 16px;cursor:pointer;white-space:nowrap}
-.btn:hover{border-color:var(--pri2)}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-.btn.pri:hover{background:var(--acc2)}
-.btn.sm{padding:5px 10px;font-size:13px;border-radius:8px}
-.btn.ghost{background:none;border-color:transparent;color:var(--mut)}
+.btn{background:var(--card);border:1px solid var(--inpb);color:var(--txt);border-radius:12px;padding:9px 17px;cursor:pointer;white-space:nowrap;transition:transform .12s,box-shadow .15s,border-color .15s,background .15s}
+.btn:hover{border-color:var(--pri3);transform:translateY(-1px)}
+.btn.pri{background:linear-gradient(135deg,#9a4258,#5a2232);border-color:transparent;color:#fff;font-weight:700;box-shadow:0 6px 16px rgba(90,34,50,.3)}
+.btn.pri:hover{box-shadow:0 9px 22px rgba(90,34,50,.42)}
+.btn.sm{padding:5px 11px;font-size:13px;border-radius:9px}
+.btn.ghost{background:none;border-color:transparent;color:var(--mut);box-shadow:none}
 .btn.danger{color:var(--bad)}
 .btn.wide{width:100%;margin-top:8px}
-.link{background:none;border:0;color:var(--pri2);cursor:pointer;padding:0;font-size:14px}
+.btn.light{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
+.link{background:none;border:0;color:var(--pri3);cursor:pointer;padding:0;font-size:14px;font-weight:600}
 .link:hover{text-decoration:underline}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
-.kpi{background:var(--card);border-radius:var(--r);padding:16px 18px;box-shadow:0 1px 3px rgba(20,40,50,.07);cursor:pointer;border:1px solid transparent}
-.kpi:hover{border-color:#d5dee2}
-.kpi b{font-size:30px;display:block;color:var(--pri);line-height:1.1}
+/* ---- כרזה ראשית ---- */
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:26px 30px;margin-bottom:20px;color:#fff;background:linear-gradient(120deg,#5a2232 0%,#6d2b3b 55%,#8a3a4f 100%);box-shadow:var(--sh2);display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;min-height:150px}
+.hero h1{color:#fff;font-size:30px}
+.hero .when{color:#efdfe3;font-size:15px;margin-top:2px}
+.hero .sl{display:inline-block;margin-top:12px;background:rgba(241,189,90,.16);color:var(--gold);border:1px solid rgba(241,189,90,.35);padding:4px 14px;border-radius:30px;font-weight:700;font-size:14px}
+.hero .art{position:absolute;inset-inline-end:0;bottom:0;height:100%;opacity:.16;pointer-events:none}
+.hero>div{position:relative;z-index:1}
+/* ---- מדדים ---- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.kpi{background:var(--card);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);cursor:pointer;border:1px solid transparent;display:flex;gap:14px;align-items:center;transition:transform .15s,box-shadow .15s}
+.kpi:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
+.kpi i{font-style:normal;width:50px;height:50px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none;background:#f5e8eb}
+.kpi.k2 i{background:#efe7da}.kpi.k3 i{background:#fdeceb}.kpi.k4 i{background:#f6ecd9}
+body.dark .kpi i{background:var(--soft)}
+.kpi b{font-size:30px;display:block;color:var(--head);line-height:1.1}
 .kpi span{color:var(--mut);font-size:14px}
 .kpi.alert b{color:var(--bad)}
 .grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px;align-items:start}
-.card{background:var(--card);border-radius:var(--r);padding:18px 20px;box-shadow:0 1px 3px rgba(20,40,50,.07);margin-bottom:18px}
-.card h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.card{background:var(--card);border-radius:var(--r);padding:20px 22px;box-shadow:var(--sh);margin-bottom:18px;border:1px solid var(--line)}
+body:not(.dark) .card{border-color:transparent}
+.card h2{font-size:17.5px;margin:0 0 14px;display:flex;align-items:center;gap:8px;justify-content:space-between;color:var(--head)}
 .card h2 .acts{font-size:14px;font-weight:400}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
-.pcard{background:var(--card);border-radius:var(--r);padding:16px 18px;box-shadow:0 1px 3px rgba(20,40,50,.07);cursor:pointer;border-top:4px solid var(--pri2);display:flex;flex-direction:column;gap:6px}
-.pcard:hover{box-shadow:0 4px 14px rgba(20,40,50,.12)}
-.pcard.hold{border-top-color:var(--warn)}
-.pcard.done{border-top-color:var(--ok);opacity:.85}
-.pcard h3{margin:0;font-size:16px}
+/* ---- כרטיסי פרויקט ---- */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.pcard{position:relative;background:var(--card);border-radius:var(--r);padding:18px 20px 16px;box-shadow:var(--sh);cursor:pointer;display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);overflow:hidden;transition:transform .15s,box-shadow .15s}
+.pcard::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:linear-gradient(90deg,#9a4a5e,#7a3446)}
+.pcard.hold::before{background:linear-gradient(90deg,#f1bd5a,#e09b17)}
+.pcard.done::before{background:linear-gradient(90deg,#4fc08d,#1f9467)}
+.pcard:hover{transform:translateY(-3px);box-shadow:var(--sh2)}
+.pcard.done{opacity:.85}
+.pcard h3{margin:2px 0 0;font-size:17px;color:var(--head)}
 .pcard .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);gap:6px;flex-wrap:wrap}
-.tag{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;background:#e6eff3;color:var(--pri2);font-weight:600}
-.tag.hold{background:#fbf0d9;color:#9a6a08}
-.tag.done{background:#e1f3e9;color:var(--ok)}
-.tag.bad{background:#fbe5e3;color:var(--bad)}
-.bar{height:8px;background:#e8edf0;border-radius:6px;overflow:hidden;flex:1}
-.bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.tag{display:inline-block;padding:3px 11px;border-radius:20px;font-size:12px;background:#f5e8eb;color:#7a3446;font-weight:700}
+.tag.hold{background:#fcf0d6;color:#946208}
+.tag.done{background:#ddf3e8;color:var(--ok)}
+.tag.bad{background:#fde3e1;color:var(--bad)}
+body.dark .tag{background:#4a2330;color:#f0c4ce}body.dark .tag.hold{background:#3d3115;color:#f1cf86}body.dark .tag.done{background:#163a2c;color:#7fd6ad}body.dark .tag.bad{background:#41201e;color:#f39b93}
+.bar{height:9px;background:var(--soft);border-radius:8px;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#9a4258,#5a2232);border-radius:8px;transition:width .5s}
 .prog{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
-.list .row{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+/* ---- רשימות וטבלאות ---- */
+.list .row{display:flex;gap:10px;align-items:center;padding:11px 6px;border-bottom:1px solid var(--line);border-radius:10px}
 .list .row:last-child{border-bottom:0}
 .list .row .grow{flex:1;min-width:0}
 .list .row .small{font-size:13px;color:var(--mut)}
 .list .row.click{cursor:pointer}
-.list .row.click:hover{background:#f7f9fa}
-.ic{font-size:18px;width:26px;text-align:center;flex:none}
-.late{color:var(--bad);font-weight:600}
-.ptabs{display:flex;gap:2px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--line)}
-.ptabs button{background:none;border:0;padding:10px 14px;cursor:pointer;color:var(--mut);border-bottom:3px solid transparent;margin-bottom:-1px}
-.ptabs button.on{color:var(--pri);border-bottom-color:var(--acc);font-weight:600}
+.list .row.click:hover{background:var(--hov)}
+.ic{font-size:18px;width:34px;height:34px;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:center;flex:none}
+.late{color:var(--bad);font-weight:700}
+.ptabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 18px;background:var(--card);padding:6px;border-radius:16px;box-shadow:var(--sh)}
+.ptabs button{background:none;border:0;padding:9px 15px;cursor:pointer;color:var(--mut);border-radius:11px;font-weight:600;transition:background .15s}
+.ptabs button:hover{background:var(--hov)}
+.ptabs button.on{color:#fff;background:linear-gradient(135deg,#7a3446,#5a2232)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
-.chips button{background:#fff;border:1px solid #d5dee2;border-radius:20px;padding:5px 13px;cursor:pointer;font-size:14px}
+.chips button{background:var(--card);border:1px solid var(--inpb);border-radius:20px;padding:6px 14px;cursor:pointer;font-size:14px}
 .chips button.on{background:var(--pri);border-color:var(--pri);color:#fff}
-.search{max-width:320px}
+body.dark .chips button.on{background:var(--pri3);border-color:var(--pri3);color:#170f12}
+.search{max-width:330px}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
-table.t th{text-align:right;color:var(--mut);font-weight:600;padding:8px;border-bottom:2px solid var(--line);white-space:nowrap}
-table.t td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{text-align:right;color:var(--mut);font-weight:700;padding:9px 8px;border-bottom:2px solid var(--line);white-space:nowrap;font-size:13px}
+table.t td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t tbody tr:hover td{background:var(--hov)}
 table.t tr.fixed td{opacity:.55}
 .tbl{overflow-x:auto}
-.ib{background:none;border:0;cursor:pointer;font-size:16px;padding:2px 5px;border-radius:6px}
-.ib:hover{background:#eef2f4}
-.ph{width:46px;height:46px;object-fit:cover;border-radius:6px;cursor:pointer;margin:0 0 0 4px;vertical-align:middle;background:#eef2f4}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-.tile{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-.tile .th{height:118px;background:#eef2f4;display:flex;align-items:center;justify-content:center;font-size:44px;cursor:pointer}
+.ib{background:none;border:0;cursor:pointer;font-size:16px;padding:3px 6px;border-radius:8px}
+.ib:hover{background:var(--soft)}
+.ph{width:48px;height:48px;object-fit:cover;border-radius:9px;cursor:pointer;margin:0 0 0 4px;vertical-align:middle;background:var(--soft);transition:transform .15s}
+.ph:hover{transform:scale(1.08)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s,transform .15s}
+.tile:hover{box-shadow:var(--sh2);transform:translateY(-2px)}
+.tile .th{height:120px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:46px;cursor:pointer}
 .tile .th img{width:100%;height:100%;object-fit:cover}
-.tile .nm{padding:7px 9px 0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .meta{padding:0 9px;font-size:12px;color:var(--mut)}
+.tile .nm{padding:8px 10px 0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .meta{padding:0 10px;font-size:12px;color:var(--mut)}
 .tile .ta{display:flex;justify-content:space-around;padding:4px;border-top:1px solid var(--line);margin-top:6px}
-.drop{border:2px dashed #c5d0d6;border-radius:12px;padding:18px;text-align:center;color:var(--mut);margin-bottom:14px}
-.drop.over{border-color:var(--acc);background:#fff6ef}
-.modal{position:fixed;inset:0;background:rgba(15,30,40,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
-.modal[hidden],.lb[hidden],.toast[hidden]{display:none}
-.modal .box{background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:22px 24px}
-.modal h2{margin:0 0 14px;font-size:20px}
-.f{display:block;margin-bottom:12px}
-.f>span{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.drop{border:2px dashed var(--inpb);border-radius:14px;padding:20px;text-align:center;color:var(--mut);margin-bottom:14px;background:var(--card2)}
+.drop.over{border-color:var(--acc);background:#fbf3ec}
+/* ---- חלונות ---- */
+.modal{position:fixed;inset:0;background:rgba(40,10,20,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal[hidden],.lb[hidden],.toast[hidden],.tour[hidden],.fabm[hidden]{display:none}
+.modal .box{background:var(--card);border-radius:22px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:24px 26px;box-shadow:0 30px 70px rgba(0,0,0,.3);border-top:5px solid var(--acc);animation:pop .2s ease}
+.modal h2{margin:0 0 16px;font-size:21px;color:var(--head)}
+.f{display:block;margin-bottom:13px}
+.f>span{display:block;font-size:13px;color:var(--mut);margin-bottom:5px;font-weight:600}
 .f.chk{display:flex;gap:8px;align-items:center}
 .f.chk input{width:auto}
-input,select,textarea{font:inherit;padding:9px 10px;border:1px solid #cfd8dd;border-radius:9px;width:100%;background:#fff;color:var(--txt)}
-input:focus,select:focus,textarea:focus{outline:2px solid #f3c49d;border-color:var(--acc)}
-.modal .acts{margin-top:16px}
-.lb{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:60;display:flex;align-items:center;justify-content:center}
-.lb img{max-width:92vw;max-height:86vh;border-radius:6px}
-.lb .x{position:absolute;top:14px;left:18px;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:50%;width:42px;height:42px;font-size:20px;cursor:pointer}
-.lb .nv{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:50%;width:52px;height:52px;font-size:30px;cursor:pointer}
+input,select,textarea{font:inherit;padding:10px 12px;border:1px solid var(--inpb);border-radius:11px;width:100%;background:var(--inp);color:var(--txt);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 4px rgba(184,137,79,.18)}
+input[type=checkbox]{width:20px!important;height:20px;accent-color:var(--acc);cursor:pointer;padding:0}
+.modal .acts{margin-top:18px}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:60;display:flex;align-items:center;justify-content:center}
+.lb img{max-width:92vw;max-height:86vh;border-radius:8px;animation:pop .2s}
+.lb .x{position:absolute;top:14px;left:18px;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer}
+.lb .nv{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:50%;width:54px;height:54px;font-size:30px;cursor:pointer}
 .lb .prev{right:18px}.lb .next{left:18px}
 .lb .cap{position:absolute;bottom:14px;color:#ddd;font-size:14px}
-.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--pri);color:#fff;padding:11px 20px;border-radius:10px;z-index:70;box-shadow:0 4px 18px rgba(0,0,0,.2)}
-.lock{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1f3a4a,#2c5266);padding:16px}
-.lock .box{background:#fff;padding:30px;border-radius:18px;width:400px;max-width:100%}
-.lock h1{font-size:24px;margin-bottom:4px}
-.lock .logo{font-size:42px}
-.note{font-size:13px;color:var(--mut);background:#f6f8f9;border-radius:9px;padding:9px 11px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#5a2232;color:#fff;padding:12px 22px;border-radius:14px;z-index:90;box-shadow:0 10px 30px rgba(0,0,0,.25);font-weight:600;animation:pop .2s}
+/* ---- כניסה ---- */
+.lock{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#36101c 0%,#1d4767 60%,#8a3a4f 100%);padding:16px;position:relative;overflow:hidden}
+.lock .art{position:absolute;bottom:0;left:0;width:100%;height:46%;opacity:.12;pointer-events:none}
+.lock .box{position:relative;background:var(--card);padding:32px;border-radius:24px;width:430px;max-width:100%;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:pop .3s}
+.lock h1{font-size:24px;margin:14px 0 4px}
+.lockup{display:flex;gap:12px;align-items:center}
+.lockup .lg{width:84px;height:84px;flex:none;filter:drop-shadow(0 6px 12px rgba(70,20,35,.25))}
+.lockup b{display:block;font-size:25px;color:var(--head);letter-spacing:.3px}
+.lockup small{display:block;color:var(--mut);font-size:13.5px}
+.lockup .sl2{color:var(--acc2);border-top:2px solid var(--pri);padding-top:3px;margin-top:3px;font-weight:700;font-size:13.5px}
+.note{font-size:13px;color:var(--mut);background:var(--card2);border-radius:11px;padding:10px 12px;border:1px solid var(--line)}
 .err{color:var(--bad);font-size:14px;min-height:20px}
-.banner{background:#fff6ef;border:1px solid #f1cfb3;border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.empty{color:var(--mut);text-align:center;padding:26px}
-.dl{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:14px}
+.banner{background:linear-gradient(90deg,#fbf3ec,#fdf9f4);border:1px solid #e8d6b8;border-radius:16px;padding:12px 18px;margin-bottom:16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner.info{background:linear-gradient(90deg,#f7eef0,#fcf8f9);border-color:#e7cfd5}
+body.dark .banner{background:#2a2317;border-color:#4d3b1f}body.dark .banner.info{background:#2a1a20;border-color:#4d3039}
+.empty{color:var(--mut);text-align:center;padding:28px}
+.empty .big{font-size:52px;margin-bottom:6px}
+.dl{display:grid;grid-template-columns:130px 1fr;gap:7px 12px;font-size:14px}
 .dl dt{color:var(--mut)}
 .dl dd{margin:0}
 .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.mini div{background:#f6f8f9;border-radius:10px;padding:10px;text-align:center;cursor:pointer}
-.mini b{display:block;font-size:22px;color:var(--pri)}
+.mini div{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;cursor:pointer;transition:transform .15s}
+.mini div:hover{transform:translateY(-2px)}
+.mini b{display:block;font-size:24px;color:var(--head)}
 .pre{white-space:pre-wrap}
 .stg .row .grow.done{text-decoration:line-through;color:var(--mut)}
+/* ---- הוספה מהירה ---- */
+.fab{position:fixed;bottom:26px;left:26px;width:62px;height:62px;border-radius:50%;border:0;background:linear-gradient(135deg,#9a4258,#5a2232);color:#fff;font-size:32px;line-height:1;cursor:pointer;box-shadow:0 12px 28px rgba(90,34,50,.45);z-index:40;transition:transform .2s}
+.fab:hover{transform:scale(1.07) rotate(90deg)}
+.fabm{position:fixed;bottom:98px;left:26px;background:var(--card);border-radius:18px;box-shadow:var(--sh2);padding:8px;z-index:41;min-width:210px;border:1px solid var(--line);animation:pop .15s}
+.fabm button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;padding:11px 13px;border-radius:11px;cursor:pointer;text-align:right;font-weight:600}
+.fabm button:hover{background:var(--hov)}
+/* ---- סיור מודרך ---- */
+.tour{position:fixed;inset:0;z-index:80}
+.tour .hl{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(30,8,15,.62),0 0 0 4px var(--acc);transition:all .3s ease;pointer-events:none}
+.tour .tb{position:fixed;background:var(--card);color:var(--txt);border-radius:18px;padding:18px 20px;width:340px;max-width:calc(100vw - 24px);box-shadow:0 20px 50px rgba(0,0,0,.35);border-top:5px solid var(--acc);transition:all .3s ease}
+.tour .tb h3{margin:0 0 6px;color:var(--head);font-size:18px}
+.tour .tb p{margin:0 0 14px;font-size:15px}
+.tour .tb .row2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tour .dots{font-size:12px;color:var(--mut)}
+/* ---- הדרכה ---- */
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.vid{background:var(--card2);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.vid video{width:100%;display:block;background:#170f12;aspect-ratio:16/10}
+.vid div{padding:10px 14px}
+.vid b{display:block;color:var(--head)}
+.tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.tips div{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:14px}
+.tips b{display:block;margin-bottom:3px;color:var(--head)}
+kbd{background:var(--soft);border:1px solid var(--inpb);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-family:inherit;font-size:13px}
+.sgroup{margin-bottom:6px;font-weight:700;color:var(--mut);font-size:13px;margin-top:10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .dh{text-align:center;font-weight:700;color:var(--mut);font-size:13px;padding:4px 0}
+.cal .d{min-height:96px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:6px;cursor:pointer;transition:background .15s}
+.cal .d:hover{background:var(--hov)}
+.cal .d.today{border-color:var(--acc);box-shadow:0 0 0 3px rgba(184,137,79,.2)}
+.cal .d.out{visibility:hidden}
+.cal .d.sat{background:transparent;cursor:default}
+.cal .n{font-weight:700;font-size:13px;color:var(--mut)}
+.cal .cv{display:block;width:100%;text-align:right;border:0;background:#f5e8eb;color:#5a2232;border-radius:7px;padding:2px 6px;margin-top:4px;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .cv.done{background:#ddf3e8;color:#1f9467}.cal .cv.late{background:#fde3e1;color:#d2453b}
+body.dark .cal .cv{background:#4a2330;color:#f0c4ce}body.dark .cal .cv.done{background:#163a2c;color:#7fd6ad}body.dark .cal .cv.late{background:#41201e;color:#f39b93}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px}
+.calh b{font-size:19px;color:var(--head)}
+.chk{display:inline-block;font-size:12px;border-radius:20px;padding:1px 9px;margin-inline-start:4px;background:var(--soft)}
+@media (max-width:860px){.cal .d{min-height:64px;padding:4px}.cal .cv{font-size:10px;padding:1px 3px}}
+mark{background:#f1dfc0;color:inherit;border-radius:3px;padding:0 1px}
 #printArea{display:none}
 @media print{
- body.printing{background:#fff}
- body.printing #app,body.printing #modal,body.printing #lb,body.printing #toast{display:none!important}
+ body.printing{background:#fff;zoom:1!important}
+ body.printing #app,body.printing #modal,body.printing #lb,body.printing #toast,body.printing .fab,body.printing .fabm,body.printing #tour{display:none!important}
  body.printing #printArea{display:block}
  @page{size:A4;margin:14mm}
 }
 .rep{font-size:13px;color:#111}
-.rep h1{font-size:22px;color:#1f3a4a;margin:0}
-.rep .hd{display:flex;justify-content:space-between;border-bottom:3px solid #1f3a4a;padding-bottom:8px;margin-bottom:14px}
+.rep h1{font-size:22px;color:#5a2232;margin:0}
+.rep .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #5a2232;padding-bottom:10px;margin-bottom:14px}
+.rep .hd .lockup b{color:#5a2232}
+.rep .hd .lockup small{color:#555}
 .rep table{width:100%;border-collapse:collapse;margin-bottom:14px}
-.rep th,.rep td{border:1px solid #c9d2d7;padding:6px 8px;text-align:right;vertical-align:top}
-.rep th{background:#eef3f5}
-.rep h2{font-size:15px;color:#1f3a4a;margin:16px 0 6px}
+.rep th,.rep td{border:1px solid #d9c9ce;padding:6px 8px;text-align:right;vertical-align:top}
+.rep th{background:#f6edef}
+.rep h2{font-size:15px;color:#5a2232;margin:16px 0 6px}
 .rep img{width:110px;height:85px;object-fit:cover;margin:2px;border-radius:4px}
 .rep .sign{margin-top:40px;display:flex;justify-content:space-between}
+.rep .ft{margin-top:24px;border-top:2px solid #f08a24;padding-top:6px;text-align:center;color:#7a3446;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:860px){
  .layout{flex-direction:column}
  .side{width:auto;height:auto;position:sticky;top:0;z-index:20;flex-direction:row;overflow-x:auto;padding:6px}
- .side .brand,.side .foot{display:none}
+ .brand,.slogan,.side .foot{display:none}
  .nav{display:flex}
  .nav button{white-space:nowrap;margin:0}
+ .nav button.on{box-shadow:inset 0 -3px 0 var(--acc)}
  .kpis{grid-template-columns:repeat(2,1fr)}
  .grid2{grid-template-columns:1fr}
- .main{padding:16px}
- .mini{grid-template-columns:repeat(3,1fr)}
+ .main{padding:14px}
+ .hero{padding:20px}
+ .hero h1{font-size:24px}
+ .fab{bottom:18px;left:18px}
+ .fabm{left:18px;bottom:88px}
 }
+.hero .hlogo{width:118px;height:118px;flex:none;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35));border-radius:10px;outline:3px solid rgba(234,214,174,.55);outline-offset:4px}
+.hero .hl{display:flex;gap:22px;align-items:center}
+@media (max-width:860px){.hero .hlogo{width:76px;height:76px}}
 </style>
 </head>
 <body>
@@ -161,6 +269,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f3c49d;border-color:v
 <div id="modal" class="modal" hidden></div>
 <div id="lb" class="lb" hidden></div>
 <div id="toast" class="toast" hidden></div>
+<div id="tour" class="tour" hidden></div>
 <div id="printArea"></div>
 <script>
 'use strict';
@@ -177,6 +286,63 @@ const WEEKDAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמיש�
 const dayName = iso => 'יום ' + WEEKDAYS[new Date(iso + 'T12:00:00').getDay()];
 const money = n => '₪' + Math.round(+n || 0).toLocaleString('he-IL');
 const TE = new TextEncoder(), TD = new TextDecoder();
+
+/* ---------- לוגו וסלוגן ---------- */
+const SLOGAN = 'פיקוח אישי — תוצאות מושלמות';
+let _lg = 0;
+function logoSvg(cls = 'lg') {
+  const u = 'lg' + (++_lg);
+  return `<svg class="${cls}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a3a4f"/><stop offset=".55" stop-color="#6b2a3b"/><stop offset="1" stop-color="#4a1726"/></linearGradient>
+    <linearGradient id="${u}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6ecdc"/><stop offset="1" stop-color="#d9c4a2"/></linearGradient></defs>
+    <rect x="2" y="2" width="96" height="96" rx="7" fill="url(#${u}a)"/>
+    <rect x="6" y="6" width="88" height="88" rx="4" fill="none" stroke="#ead6ae" stroke-opacity=".28" stroke-width="1.2"/>
+    <g fill="url(#${u}b)">
+      <path d="M17 12h22l46 78H63z"/>
+      <path d="M62 12h20v29L68 57l-9-15h3z"/>
+      <path d="M15 55h27v5H15z"/><path d="M17 51h23l2 4H15z"/>
+      <path d="M19 60h4v21h-4zM25 60h4v21h-4zM31 60h4v21h-4zM37 60h3v21h-3z"/>
+      <path d="M16 81h26v4H16z"/><path d="M13 85h32v5H13z"/>
+    </g></svg>`;
+}
+const lockupHtml = (name, title) => `<div class="lockup">${logoSvg()}<div><b>${esc(name || 'אהרן ניימן')}</b><small>${esc(title || 'פיקוח בנייה וליווי פרויקטים')}</small><div class="sl2">${SLOGAN}</div></div></div>`;
+// קו רקיע עם עגורן – קישוט לכרזה ולמסכי הכניסה
+const SKYLINE = `<svg class="art" viewBox="0 0 600 200" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><g fill="#fff">
+  <path d="M0 200v-60h40v-30h36v90h14v-120h50v120h12v-70h44v70h10v-96l34-24 34 24v96h16v-56h40v56h14v-130h60v130h12v-84h46v84h20v-48h52v48z"/>
+  <path d="M478 200V40h8v160z"/><path d="M390 40h190v8H390z"/><path d="M482 20l-6 20h12z"/><path d="M560 48h3v46h-3z"/><path d="M553 94h17v10h-17z"/></g></svg>`;
+
+/* ---------- העדפות תצוגה (נשמרות במחשב הזה) ---------- */
+const PREF = (() => { try { return JSON.parse(localStorage.getItem('pikuach-prefs') || '{}'); } catch (e) { return {}; } })();
+function applyPrefs() {
+  document.documentElement.classList.remove('z1', 'z2');
+  if (PREF.zoom === 1 || PREF.zoom === 2) document.documentElement.classList.add('z' + PREF.zoom);
+  document.body.classList.toggle('dark', !!PREF.dark);
+  try { localStorage.setItem('pikuach-prefs', JSON.stringify(PREF)); } catch (e) {}
+}
+
+/* ---------- תאריך עברי ---------- */
+function gem(n) {
+  const L = [[400, 'ת'], [300, 'ש'], [200, 'ר'], [100, 'ק'], [90, 'צ'], [80, 'פ'], [70, 'ע'], [60, 'ס'], [50, 'נ'], [40, 'מ'], [30, 'ל'], [20, 'כ'], [10, 'י'], [9, 'ט'], [8, 'ח'], [7, 'ז'], [6, 'ו'], [5, 'ה'], [4, 'ד'], [3, 'ג'], [2, 'ב'], [1, 'א']];
+  let s = '';
+  while (n > 0) {
+    if (n === 15) { s += 'טו'; break; } if (n === 16) { s += 'טז'; break; }
+    for (const [v, c] of L) if (n >= v) { s += c; n -= v; break; }
+  }
+  return s.length > 1 ? s.slice(0, -1) + '״' + s.slice(-1) : s + '׳';
+}
+function hebDate(d = new Date()) {
+  try {
+    const parts = new Intl.DateTimeFormat('he-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(d);
+    const g = t => (parts.find(x => x.type === t) || {}).value || '';
+    const day = parseInt(g('day'), 10), year = parseInt(g('year'), 10), month = g('month').replace(/^ב/, '');
+    if (!day || !year || !month) return '';
+    return `${gem(day)} ב${month} ${gem(year % 1000)}`;
+  } catch (e) { return ''; }
+}
+
+/* ---------- אייקונים לשדות ---------- */
+const FICON = { name: '🏷️', address: '📍', client: '👤', clientPhone: '📞', contractor: '👷', status: '🚦', start: '🟢', end: '🔑', notes: '📝', date: '📅', time: '🕘', purpose: '🎯', text: '✏️', who: '👷', due: '⏰', where: '📍', visitId: '🔎', role: '💼', phone: '📞', email: '✉️', total: '🤝', amount: '💵', note: '📝', folder: '📁', title: '💼', pid: '🏗️', pw: '🔑', pw2: '🔑' };
+const SICON = { active: '🟢', hold: '⏸️', done: '🏁' };
 
 /* ---------- אחסון בדפדפן (IndexedDB) ---------- */
 let _db = null;
@@ -225,8 +391,8 @@ const DEF_FOLDERS = ['תוכניות', 'היתרים ואישורים', 'תמו�
 const ROLES = ['לקוח', 'קבלן ראשי', 'קבלן משנה', 'אדריכל', 'מהנדס קונסטרוקציה', 'יועץ חשמל', 'יועץ אינסטלציה', 'מודד', 'ספק', 'עירייה / רשות'];
 const STATUS = { active: 'פעיל', hold: 'בהמתנה', done: 'הסתיים' };
 let S = null;
-let ui = { view: 'home', pid: null, ptab: 'overview', q: '', pfilter: 'active', folder: 'all', who: '', dfilter: 'open', vfilter: 'next', tdone: false };
-const blank = () => ({ app: APP, v: 1, owner: { name: 'אהרן ניימן', title: 'פיקוח בנייה' }, projects: [], settings: { lastBackup: '' } });
+let ui = { calOff: 0, gq: '', view: 'home', pid: null, ptab: 'overview', q: '', pfilter: 'active', folder: 'all', who: '', dfilter: 'open', vfilter: 'next', tdone: false };
+const blank = () => ({ app: APP, v: 1, owner: { name: 'אהרן ניימן', title: 'פיקוח בנייה וליווי פרויקטים' }, projects: [], settings: { lastBackup: '' } });
 function fixP(p) {
   p.stages ??= []; p.tasks ??= []; p.visits ??= []; p.defects ??= []; p.contacts ??= []; p.files ??= [];
   p.folders ??= DEF_FOLDERS.slice(); p.fee ??= { total: 0, notes: '' }; p.payments ??= []; p.status ??= 'active';
@@ -242,6 +408,7 @@ async function loadState() {
   S = JSON.parse(TD.decode(await decBuf(DEK, o)));
   S.projects ??= []; S.projects.forEach(fixP); S.settings ??= {}; S.owner ??= blank().owner;
 }
+window.addEventListener('resize', () => { if (!$('#tour').hidden) tourShow(); });
 window.addEventListener('beforeunload', () => { if (saveTimer) saveNow(); });
 
 /* ---------- קבצים (מוצפנים) ---------- */
@@ -288,10 +455,82 @@ function whoList() {
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 3200); }
 const projLink = p => `<button class="link" data-act="openP" data-id="${p.id}">${esc(p.name)}</button>`;
 
+/* ---------- רשימות בדיקה לפי שלב ---------- */
+const CHECKS = {
+  'חפירה ויסודות': ['סימון ומדידה לפי תוכנית מודד', 'עומק החפירה לפי התוכנית', 'ניקיון תחתית החפירה', 'ברזל זיון לפי תוכנית הקונסטרוקציה', 'כיסוי בטון תקין (ספייסרים)', 'אישור מהנדס לפני יציקה'],
+  'שלד': ['טפסות יציבות ומפולסות', 'ברזל לפי התוכנית – קוטר ומרווחים', 'חפיפות ועיגונים', 'שרוולים ומעברים לצנרת', 'אישור מהנדס לפני יציקה', 'לקיחת קוביות בטון לבדיקה'],
+  'בנייה וקירות': ['אנכיות ומישוריות הקירות', 'חגורות ועמודונים', 'פתחים ומשקופים לפי התוכנית', 'קשירה לשלד'],
+  'אינסטלציה וחשמל': ['בדיקת לחץ לצנרת המים', 'שיפועים בניקוז', 'מיקום נקודות לפי התוכנית', 'הארקה ולוח חשמל', 'צנרת חשמל הושלמה לפני טיח'],
+  'טיח': ['רשת בחיבור בין חומרים שונים', 'פינות ומגיני פינות', 'מישוריות הטיח', 'אשפרה (הרטבה)'],
+  'ריצוף וחיפוי': ['איטום חדרים רטובים לפני ריצוף', 'בדיקת הצפה', 'פילוס ושיפועים', 'מישקים אחידים', 'אריחים חלולים (בדיקת נקישה)'],
+  'גמר': ['צבע אחיד ונקי', 'דלתות וחלונות נסגרים היטב', 'אביזרי חשמל ואינסטלציה', 'ניקיון כללי'],
+  'מסירה': ['פרוטוקול מסירה', 'תוכניות עדות (AS MADE)', 'אישורי מתקנים ובדיקות', 'מפתחות ותעודות אחריות'],
+  'כללי': ['בטיחות באתר – גידור ומעקות', 'שילוט האתר', 'יומן עבודה מעודכן', 'עבודה לפי התוכנית המאושרת'],
+};
+const CHK_OPTS = [['', '— לא נבדק'], ['ok', '✅ תקין'], ['bad', '❌ לא תקין'], ['na', '➖ לא רלוונטי']];
+const CHK_TXT = { ok: '✓ תקין', bad: '✗ לא תקין', na: 'לא רלוונטי' };
+function chkSummary(v) {
+  const vals = Object.values(v.checks || {}); if (!vals.length) return '';
+  const ok = vals.filter(x => x === 'ok').length, bad = vals.filter(x => x === 'bad').length;
+  return ` · 📋 ${esc(v.checkStage || '')}: <span class="chk">✅ ${ok}</span>${bad ? `<span class="chk late">❌ ${bad}</span>` : ''}`;
+}
+function checkForm(p, v, stage) {
+  const items = CHECKS[stage] || CHECKS['כללי'], prev = v.checkStage === stage ? (v.checks || {}) : {};
+  const fields = items.map((it, i) => ({ k: 'c' + i, l: it, t: 'sel', o: CHK_OPTS }));
+  fields.push({ k: 'mkdef', l: 'לפתוח ליקוי לכל סעיף "לא תקין"', t: 'check' });
+  const vals = { mkdef: true }; items.forEach((it, i) => { vals['c' + i] = prev[it] || ''; });
+  openForm('📋 רשימת בדיקה – ' + stage, fields, vals, o => {
+    v.checkStage = stage; v.checks = {}; let n = 0;
+    items.forEach((it, i) => {
+      const r = o['c' + i]; if (r) v.checks[it] = r;
+      if (r === 'bad' && o.mkdef && !p.defects.some(d => d.visitId === v.id && d.text === it)) {
+        p.defects.push({ id: uid(), text: it, where: '', who: p.contractor || '', due: addDays(today(), 7), visitId: v.id, status: 'open', photos: [], notes: 'נמצא ברשימת בדיקה – ' + stage, created: today() }); n++;
+      }
+    });
+    setTimeout(() => toast(n ? `📋 נשמר. נפתחו ${n} ליקויים חדשים` : '📋 רשימת הבדיקה נשמרה'), 60);
+  });
+}
+
+/* ---------- לוח שנה חודשי ---------- */
+function calHtml() {
+  const b = new Date(); b.setDate(1); b.setMonth(b.getMonth() + (ui.calOff || 0));
+  const y = b.getFullYear(), m = b.getMonth(), first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), t = today();
+  const by = {}; allOf('visits').forEach(o => { (by[o.x.date] ??= []).push(o); });
+  Object.values(by).forEach(a => a.sort((p, q) => (p.x.time || '').localeCompare(q.x.time || '')));
+  let cells = '';
+  for (let i = 0; i < first; i++) cells += '<div class="d out"></div>';
+  for (let d = 1; d <= days; d++) {
+    const iso = y + '-' + pad(m + 1) + '-' + pad(d), sat = new Date(y, m, d).getDay() === 6;
+    cells += `<div class="d${iso === t ? ' today' : ''}${sat ? ' sat' : ''}"${sat ? '' : ` data-act="vAddOn" data-date="${iso}" title="לחיצה – קביעת ביקור ביום הזה"`}><div class="n">${d}</div>${(by[iso] || []).map(({ p, x }) => `<button class="cv${x.done ? ' done' : (iso < t ? ' late' : '')}" data-act="openP" data-id="${p.id}" data-tab="visits" title="${esc(p.name + (x.purpose ? ' – ' + x.purpose : ''))}">${x.time ? esc(x.time) + ' ' : ''}${esc(p.name)}</button>`).join('')}</div>`;
+  }
+  const hd = hebDate(new Date(y, m, 15));
+  return `<div class="calh"><button class="btn sm" data-act="calM" data-d="-1">→ חודש קודם</button><b>📆 ${b.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' })}${hd ? ` <span class="sub">(${hd.split(' ').slice(1).join(' ')})</span>` : ''}</b><span class="acts">${ui.calOff ? '<button class="btn sm" data-act="calM" data-d="0">היום</button>' : ''}<button class="btn sm" data-act="calM" data-d="1">חודש הבא ←</button></span></div>
+    <div class="cal">${WEEKDAYS.map(w => `<div class="dh">${w}</div>`).join('')}${cells}</div>
+    <p class="sub" style="margin-top:10px">💡 לוחצים על יום ריק כדי לקבוע בו ביקור. 🟦 מתוכנן · 🟩 בוצע · 🟥 עבר ולא סומן</p>`;
+}
+
+/* ---------- הדפסה כללית ---------- */
+async function printHtml(html) {
+  $('#printArea').innerHTML = html;
+  await Promise.all($$('#printArea img').map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; })));
+  document.body.classList.add('printing'); window.print();
+}
+async function printDefects(projects, who) {
+  const groups = projects.map(p => ({ p, ds: openDefects(p).filter(d => !who || (who === '-' ? !d.who : d.who === who)).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')) })).filter(g => g.ds.length);
+  if (!groups.length) return toast('אין ליקויים פתוחים להדפסה');
+  const urls = {}; for (const g of groups) for (const d of g.ds) for (const f of d.photos) urls[f] = await fileUrl(f);
+  const total = groups.reduce((n, g) => n + g.ds.length, 0);
+  await printHtml(`<div class="rep" dir="rtl"><div class="hd">${lockupHtml(S.owner.name, S.owner.title)}<div style="text-align:left"><h1>דוח ליקויים פתוחים</h1><div>${fmtD(today())}</div>${S.owner.phone ? `<div>${esc(S.owner.phone)}</div>` : ''}${S.owner.email ? `<div>${esc(S.owner.email)}</div>` : ''}</div></div>
+    <p><b>לכבוד:</b> ${who && who !== '-' ? esc(who) : '____________________'}<br>להלן ${total} ליקויים פתוחים שיש לתקן עד התאריכים הרשומים. נא לעדכן כשהתיקון הושלם.</p>
+    ${groups.map(({ p, ds }) => `<h2>${esc(p.name)}${p.address ? ' – ' + esc(p.address) : ''}</h2><table><tr><th>#</th><th>הליקוי</th><th>מיקום</th><th>באחריות</th><th>לתקן עד</th><th>תמונות</th></tr>
+      ${ds.map((d, i) => `<tr><td>${i + 1}</td><td><b>${esc(d.text)}</b>${d.notes ? `<div>${esc(d.notes)}</div>` : ''}</td><td>${esc(d.where) || ''}</td><td>${esc(d.who) || ''}</td><td>${fmtD(d.due)}${d.due && d.due < today() ? ' <b>(באיחור)</b>' : ''}</td><td>${d.photos.map(f => urls[f] ? `<img src="${urls[f]}" alt="">` : '').join('')}</td></tr>`).join('')}</table>`).join('')}
+    <div class="sign"><div>חתימת המפקח: ____________________</div><div>אישור הקבלן: ____________________</div></div><div class="ft">${esc(S.owner.name)} · ${SLOGAN}</div></div>`);
+}
+
 /* ---------- טפסים ---------- */
 function fieldHtml(f, v) {
   v = v ?? (f.d ?? '');
-  const lab = `<span>${esc(f.l)}${f.req ? ' *' : ''}</span>`;
+  const lab = `<span>${FICON[f.k] ? FICON[f.k] + ' ' : ''}${esc(f.l)}${f.req ? ' *' : ''}</span>`;
   if (f.t === 'area') return `<label class="f">${lab}<textarea name="${f.k}" rows="${f.rows || 3}">${esc(v)}</textarea></label>`;
   if (f.t === 'sel') return `<label class="f">${lab}<select name="${f.k}">${f.o.map(o => { const [val, txt] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}"${String(val) === String(v) ? ' selected' : ''}>${esc(txt)}</option>`; }).join('')}</select></label>`;
   if (f.t === 'check') return `<label class="f chk"><input type="checkbox" name="${f.k}"${v ? ' checked' : ''}> ${esc(f.l)}</label>`;
@@ -304,7 +543,7 @@ function openForm(title, fields, vals, onSave) {
   m.innerHTML = `<form class="box" id="mform" autocomplete="off"><h2>${esc(title)}</h2>${fields.map(f => fieldHtml(f, vals[f.k])).join('')}
     <datalist id="whoDL">${whoList().map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     <datalist id="roleDL">${ROLES.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-    <div class="acts"><button class="btn pri" type="submit">שמירה</button><button class="btn" type="button" data-act="closeModal">ביטול</button></div></form>`;
+    <div class="acts"><button class="btn pri" type="submit">💾 שמירה</button><button class="btn" type="button" data-act="closeModal">✖️ ביטול</button></div></form>`;
   m.hidden = false;
   const fm = $('#mform'), first = fm.querySelector('input:not([type=checkbox]),textarea,select');
   if (first) first.focus();
@@ -321,20 +560,119 @@ function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''
 function delConfirm(what) { return confirm(`למחוק ${what}? אי אפשר לבטל את זה.`); }
 
 /* ---------- שלד המסך ---------- */
-const NAV = [['home', '🏠', 'ראשי'], ['projects', '🏗️', 'פרויקטים'], ['visits', '📅', 'ביקורים'], ['defects', '⚠️', 'ליקויים'], ['tasks', '✅', 'משימות'], ['contacts', '👥', 'אנשי קשר'], ['settings', '⚙️', 'הגדרות וגיבוי']];
+const NAV = [['home', '🏠', 'ראשי'], ['projects', '🏗️', 'פרויקטים'], ['visits', '📅', 'ביקורים'], ['defects', '⚠️', 'ליקויים'], ['tasks', '✅', 'משימות'], ['contacts', '👥', 'אנשי קשר'], ['help', '🎓', 'הדרכה וסרטונים'], ['settings', '⚙️', 'הגדרות וגיבוי']];
+const dispHtml = () => `<div class="disp"><span class="lbl">🔠 גודל כתב</span><button data-act="zoom" data-d="-1" title="כתב קטן יותר">א−</button><button data-act="zoom" data-d="1" title="כתב גדול יותר">א+</button>
+  <button data-act="dark" title="החלפה בין רקע בהיר לכהה">${PREF.dark ? '☀️ מצב יום' : '🌙 מצב לילה'}</button></div>`;
+let lastKey = '';
 function render() {
   const t = today();
   const nDef = allOf('defects').filter(o => o.x.status !== 'fixed').length;
   const nLate = allOf('tasks').filter(o => !o.x.done && o.x.due && o.x.due < t).length;
-  const view = VIEWS[ui.view] || VIEWS.home;
+  const searching = !!ui.gq.trim();
+  const view = searching ? searchView : (VIEWS[ui.view] || VIEWS.home);
+  const key = (searching ? 'search' : ui.view) + '|' + ui.pid + '|' + ui.ptab;
+  const animate = key !== lastKey; lastKey = key;
   $('#app').innerHTML = `<div class="layout">
-    <aside class="side"><div class="brand">${esc(S.owner.name)}<small>${esc(S.owner.title)}</small></div>
-      <nav class="nav">${NAV.map(([k, ic, l]) => `<button data-act="go" data-v="${k}" class="${ui.view === k || (k === 'projects' && ui.view === 'project') ? 'on' : ''}">${ic} ${l}${k === 'defects' && nDef ? `<span class="cnt">${nDef}</span>` : ''}${k === 'tasks' && nLate ? `<span class="cnt">${nLate}</span>` : ''}</button>`).join('')}</nav>
-      <div class="foot">${HASPW ? '<button data-act="lockNow">🔒 נעילה</button>' : ''}<span>באדיבות ישעיה גליק – בטוח בשבילך</span></div>
+    <aside class="side"><div class="brand">${logoSvg()}<div><b>${esc(S.owner.name)}</b><small>${esc(S.owner.title)}</small></div></div><div class="slogan">✨ ${SLOGAN}</div>
+      <nav class="nav">${NAV.map(([k, ic, l]) => `<button data-act="go" data-v="${k}" class="${!searching && (ui.view === k || (k === 'projects' && ui.view === 'project')) ? 'on' : ''}"><span class="ni">${ic}</span>${l}${k === 'defects' && nDef ? `<span class="cnt">${nDef}</span>` : ''}${k === 'tasks' && nLate ? `<span class="cnt">${nLate}</span>` : ''}</button>`).join('')}</nav>
+      <div class="foot">${HASPW ? '<button data-act="lockNow">🔒 נעילה</button>' : ''}<span>💙 באדיבות ישעיה גליק – בטוח בשבילך</span></div>
     </aside>
-    <main class="main">${view()}</main></div>`;
+    <main class="main${animate ? ' enter' : ''}"><div class="ubar"><label class="gsearch"><input id="gq" data-inp="gq" placeholder="חיפוש בכל המערכת – פרויקט, ליקוי, איש קשר, קובץ…" title="קיצור: מקש /" value="${esc(ui.gq)}" aria-label="חיפוש בכל המערכת"></label>
+      <div class="acts">${dispHtml()}<button class="btn sm" data-act="tour" title="סיור קצר שמראה מה יש במערכת">🧭 סיור</button></div></div>${view()}</main></div>
+    <button class="fab" data-act="fab" title="הוספה מהירה" aria-label="הוספה מהירה">+</button>
+    <div class="fabm" id="fabm" hidden><button data-act="newP">🏗️ פרויקט חדש</button><button data-act="vAdd">📅 ביקור חדש</button><button data-act="dAdd">⚠️ ליקוי חדש</button><button data-act="tAdd">✅ משימה חדשה</button><button data-act="cAdd">👤 איש קשר חדש</button></div>`;
   hydrate();
 }
+
+/* ---------- חיפוש בכל המערכת ---------- */
+function hl(txt, q) {
+  const s = String(txt ?? ''), i = s.indexOf(q);
+  return i < 0 ? esc(s) : esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length));
+}
+function searchView() {
+  const q = ui.gq.trim(), has = (...a) => a.join(' ').includes(q), out = [];
+  const add = (grp, ic, txt, sub, p, tab) => out.push({ grp, ic, txt, sub, p, tab });
+  S.projects.forEach(p => {
+    if (has(p.name, p.address, p.client, p.contractor, p.notes)) add('🏗️ פרויקטים', '🏗️', p.name, [p.address, p.client].filter(Boolean).join(' · '), p, 'overview');
+    p.visits.forEach(v => { if (has(v.purpose, v.notes)) add('📅 ביקורים', '📅', v.purpose || 'ביקור', fmtD(v.date) + ' · ' + p.name, p, 'visits'); });
+    p.defects.forEach(d => { if (has(d.text, d.where, d.who, d.notes)) add('⚠️ ליקויים', d.status === 'fixed' ? '✔️' : '⚠️', d.text, [d.where, d.who, p.name].filter(Boolean).join(' · '), p, 'defects'); });
+    p.tasks.forEach(x => { if (has(x.text, x.who, x.notes)) add('✅ משימות', x.done ? '✔️' : '✅', x.text, [x.who, p.name].filter(Boolean).join(' · '), p, 'tasks'); });
+    p.contacts.forEach(c => { if (has(c.name, c.role, c.phone, c.email, c.notes)) add('👥 אנשי קשר', '👤', c.name, [c.role, c.phone, p.name].filter(Boolean).join(' · '), p, 'contacts'); });
+    p.files.forEach(f => { if (has(f.name, f.note, f.folder)) add('📁 קבצים', fIcon(f), f.name, [f.folder, p.name].filter(Boolean).join(' · '), p, 'files'); });
+  });
+  const groups = [...new Set(out.map(o => o.grp))];
+  return `<div class="top"><div><h1>🔍 תוצאות חיפוש</h1><div class="sub">נמצאו ${out.length} תוצאות עבור "${esc(q)}"</div></div><button class="btn" data-act="gqClear">✖️ ניקוי החיפוש</button></div>
+    <div class="card">${out.length ? groups.map(g => `<div class="sgroup">${g}</div><div class="list">${out.filter(o => o.grp === g).slice(0, 30).map(o => `<div class="row click" data-act="openP" data-id="${o.p.id}" data-tab="${o.tab}"><span class="ic">${o.ic}</span><div class="grow"><div>${hl(o.txt, q)}</div><div class="small">${hl(o.sub, q)}</div></div><span class="small">פתיחה ←</span></div>`).join('')}</div>`).join('')
+      : '<div class="empty"><div class="big">🔎</div>לא נמצא שום דבר. אפשר לנסות מילה אחרת.</div>'}</div>`;
+}
+
+/* ---------- הדרכה וסרטונים ---------- */
+const MEDIA = 'pikuach-media/';
+const VIDEOS = [
+  ['01-start.mp4', '🚀 היכרות ראשונה', 'המסך הראשי, נתוני דוגמה, סיור במערכת'],
+  ['02-project.mp4', '🏗️ פתיחת פרויקט ושלבי בנייה', 'פרויקט חדש, סימון שלבים, אחוז התקדמות'],
+  ['03-visit.mp4', '📅 ביקור באתר וליקויים', 'קביעת ביקור, רישום ליקוי, סימון "תוקן"'],
+  ['04-report.mp4', '🖨️ דוח ביקור להדפסה', 'דוח מסודר עם לוגו, ליקויים ותמונות'],
+  ['05-files.mp4', '📁 קבצים, משימות ושכר טרחה', 'תיקיות קבצים, משימות לפי אחראי, מעקב תשלומים'],
+  ['06-comfort.mp4', '🎨 נוחות: חיפוש, כתב גדול ומצב לילה', 'חיפוש בכל המערכת, הגדלת כתב, מצב לילה, הוספה מהירה'],
+  ['07-pro.mp4', '📆 לוח חודשי, רשימות בדיקה ודוח לקבלן', 'כלים מקצועיים לעבודה מסודרת באתר'],
+];
+const helpView = () => `<div class="top"><div><h1>🎓 הדרכה וסרטונים</h1><div class="sub">כל מה שצריך כדי להתחיל לעבוד – בכמה דקות</div></div><button class="btn pri" data-act="tour">🧭 סיור מודרך במסך</button></div>
+  <div class="card"><h2>🎬 סרטוני הדגמה</h2><div class="vids">${VIDEOS.map(([f, t, d]) => `<div class="vid"><video controls preload="metadata" src="${MEDIA + f}"></video><div><b>${t}</b><span class="sub">${d}</span></div></div>`).join('')}</div>
+    <p class="sub" style="margin-top:12px">📊 יש גם <a class="link" href="${MEDIA}pikuach-demo.pptx" download>מצגת הדגמה להורדה</a> שמציגה את כל האפשרויות.</p></div>
+  <div class="grid2"><div class="card"><h2>💡 טיפים לעבודה נוחה</h2><div class="tips">
+    <div><b>➕ הוספה מהירה</b>הכפתור הכתום העגול בפינה מוסיף פרויקט, ביקור, ליקוי, משימה או איש קשר – מכל מסך.</div>
+    <div><b>🔍 חיפוש בכל המערכת</b>מקלידים בשורת החיפוש למעלה ומקבלים תוצאות מכל הפרויקטים יחד.</div>
+    <div><b>🔠 כתב גדול</b>הכפתורים "א+" ו"א−" מגדילים ומקטינים את כל המסך.</div>
+    <div><b>🌙 מצב לילה</b>רקע כהה שנעים לעיניים בשעות הערב.</div>
+    <div><b>📷 תמונות לליקוי</b>לוחצים על 📷 ליד הליקוי. התמונות נכנסות גם לדוח הביקור.</div>
+    <div><b>🖨️ דוח ביקור</b>בכל ביקור יש כפתור "דוח ביקור". בחלון ההדפסה אפשר לבחור "שמירה כ-PDF".</div>
+    <div><b>💾 גיבוי שבועי</b>הנתונים שמורים רק במחשב הזה. פעם בשבוע: הגדרות וגיבוי ← שמירת גיבוי.</div>
+    <div><b>📆 לוח חודשי</b>במסך "ביקורים" ← "לוח חודשי". לוחצים על יום ריק כדי לקבוע בו ביקור.</div>
+    <div><b>✅ רשימת בדיקה</b>בכל ביקור – רשימת בדיקה מוכנה לפי שלב הבנייה. סעיף "לא תקין" הופך לליקוי.</div>
+    <div><b>🖨️ דוח לקבלן</b>במסך "ליקויים" – דוח מסודר של כל הליקויים הפתוחים לקבלן מסוים, עם תמונות.</div>
+    <div><b>➕ ביקור המשך</b>אחרי שביקור סומן "בוצע", כפתור אחד קובע ביקור המשך בעוד שבוע.</div>
+    <div><b>📋 לוחצים על המספרים</b>כל מספר בראש המסך הראשי פותח את הרשימה המלאה שלו.</div></div></div>
+  <div class="card"><h2>⌨️ קיצורי מקלדת</h2><div class="list">
+    <div class="row"><span class="ic">🔍</span><div class="grow">מעבר לשורת החיפוש</div><kbd>/</kbd></div>
+    <div class="row"><span class="ic">✖️</span><div class="grow">סגירת חלון או תמונה</div><kbd>Esc</kbd></div>
+    <div class="row"><span class="ic">🖼️</span><div class="grow">מעבר בין תמונות</div><span><kbd>→</kbd> <kbd>←</kbd></span></div>
+    <div class="row"><span class="ic">🧭</span><div class="grow">מעבר בין שלבי הסיור</div><span><kbd>→</kbd> <kbd>←</kbd></span></div></div></div></div>`;
+
+/* ---------- סיור מודרך ---------- */
+const TOUR = [
+  ['.brand', '🛡️', 'הלוגו והשם שלך', 'המערכת ממותגת בשם שלך. הלוגו והסלוגן מופיעים גם בראש כל דוח ביקור שמדפיסים.'],
+  ['.nav', '🧭', 'התפריט', 'מכאן עוברים בין המסכים: פרויקטים, ביקורים, ליקויים, משימות ואנשי קשר – מכל הפרויקטים יחד.'],
+  ['.hero', '👋', 'המסך הראשי', 'ברכה לפי שעה, התאריך הלועזי והעברי, וכפתור לפתיחת פרויקט חדש.'],
+  ['.kpis', '📊', 'במבט אחד', 'כמה פרויקטים פעילים, ביקורים השבוע, ליקויים פתוחים ומשימות באיחור. לוחצים על מספר כדי לראות את הרשימה.'],
+  ['#todayCard', '🗓️', 'היום ומחר', 'כל מה שמחכה לך היום ומחר: ביקורים, משימות וליקויים שצריך לתקן. מה שבאיחור מופיע באדום.'],
+  ['.gsearch', '🔍', 'חיפוש בכל המערכת', 'מקלידים שם של לקוח, קבלן, ליקוי או קובץ – והתוצאות מגיעות מכל הפרויקטים.'],
+  ['.ubar .disp', '🎨', 'נוחות לעיניים', 'הגדלת כתב ומצב לילה. הבחירה נשמרת במחשב.'],
+  ['.fab', '➕', 'הוספה מהירה', 'הכפתור הכתום זמין בכל מסך: פרויקט, ביקור, ליקוי, משימה או איש קשר בלחיצה אחת.'],
+  ['[data-v=help]', '🎓', 'הדרכה וסרטונים', 'כאן יש סרטוני הדגמה קצרים, טיפים וקיצורי מקלדת.'],
+  ['[data-v=settings]', '💾', 'גיבוי וסיסמה', 'הנתונים שמורים רק במחשב הזה. כאן שומרים גיבוי שבועי ומגדירים סיסמה.'],
+];
+let TS = [], TI = 0;
+function tourStart() {
+  ui.view = 'home'; ui.pid = null; ui.gq = ''; render(); scrollTo(0, 0);
+  TS = TOUR.filter(([sel]) => { const e = $(sel); return e && e.getClientRects().length; });
+  if (!TS.length) return;
+  TI = 0; $('#tour').hidden = false; tourShow();
+}
+function tourShow() {
+  const [sel, ic, title, text] = TS[TI], e = $(sel); if (!e) return tourEnd();
+  e.scrollIntoView({ block: 'nearest' });
+  const r = e.getBoundingClientRect(), pad = 6, W = innerWidth, H = innerHeight, last = TI === TS.length - 1;
+  $('#tour').innerHTML = `<div class="hl" style="top:${r.top - pad}px;left:${r.left - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div>
+    <div class="tb" id="tb" role="dialog" aria-label="${esc(title)}"><button class="ib" data-act="tourEnd" style="position:absolute;top:8px;left:8px" title="סגירת הסיור">✕</button><h3>${ic} ${esc(title)}</h3><p>${esc(text)}</p>
+      <div class="row2"><span class="dots">${TI + 1} מתוך ${TS.length}</span><div class="acts">${TI ? '<button class="btn sm" data-act="tourPrev">→ הקודם</button>' : ''}<button class="btn sm pri" data-act="${last ? 'tourEnd' : 'tourNext'}">${last ? '✔️ סיום' : 'הבא ←'}</button></div></div></div>`;
+  const tb = $('#tb'), bh = tb.offsetHeight, bw = tb.offsetWidth;
+  let top, left;
+  if (r.height > H * 0.5) { top = Math.max(12, Math.min(r.top + 30, H - bh - 12)); left = r.left > bw + 30 ? r.left - bw - 20 : Math.min(r.right + 20, W - bw - 12); }
+  else { top = r.bottom + 16 + bh < H ? r.bottom + 16 : (r.top - 16 - bh > 0 ? r.top - 16 - bh : Math.max(12, (H - bh) / 2)); left = Math.min(Math.max(12, r.left + r.width / 2 - bw / 2), W - bw - 12); }
+  tb.style.top = top + 'px'; tb.style.left = left + 'px';
+}
+function tourEnd() { $('#tour').hidden = true; $('#tour').innerHTML = ''; if (!PREF.toured) { PREF.toured = true; applyPrefs(); render(); } }
 function hydrate() {
   $$('img[data-fid]').forEach(async im => { const u = await fileUrl(im.dataset.fid); if (u) im.src = u; });
   const dz = $('#drop');
@@ -346,15 +684,15 @@ function hydrate() {
 }
 
 /* ---------- מסכים ---------- */
-const VIEWS = {};
+const VIEWS = { help: helpView };
 function pcardHtml(p) {
   const pr = progress(p), nv = nextVisit(p), od = openDefects(p).length;
   return `<div class="pcard ${p.status}" data-act="openP" data-id="${p.id}">
-    <div class="meta"><span class="tag ${p.status === 'active' ? '' : p.status}">${p.status === 'active' ? esc(curStage(p)) : STATUS[p.status]}</span>${p.sample ? '<span class="sub">דוגמה</span>' : ''}</div>
+    <div class="meta"><span class="tag ${p.status === 'active' ? '' : p.status}">${p.status === 'active' ? esc(curStage(p)) : STATUS[p.status]}</span>${p.sample ? '<span class="sub">🧪 דוגמה</span>' : ''}</div>
     <h3>${esc(p.name)}</h3>
-    <div class="sub">${esc(p.address || '')}${p.client ? ' · ' + esc(p.client) : ''}</div>
-    <div class="prog"><div class="bar"><i style="width:${pr}%"></i></div>${pr}%</div>
-    <div class="meta"><span>📅 ${nv ? 'ביקור הבא: ' + fmtD(nv.date) : 'אין ביקור מתוכנן'}</span><span class="${od ? 'late' : ''}">${od ? '⚠️ ' + od + ' ליקויים פתוחים' : 'אין ליקויים פתוחים'}</span></div>
+    <div class="sub">${p.address ? '📍 ' + esc(p.address) : ''}${p.client ? ' · 👤 ' + esc(p.client) : ''}</div>${p.contractor ? `<div class="sub">👷 ${esc(p.contractor)}</div>` : ''}
+    <div class="prog">📈 <div class="bar"><i style="width:${pr}%"></i></div>${pr}%</div>
+    <div class="meta"><span>📅 ${nv ? 'ביקור הבא: ' + fmtD(nv.date) : 'אין ביקור מתוכנן'}</span><span class="${od ? 'late' : ''}">${od ? '⚠️ ' + od + ' ליקויים פתוחים' : '✨ אין ליקויים פתוחים'}</span></div>
   </div>`;
 }
 VIEWS.home = () => {
@@ -372,43 +710,45 @@ VIEWS.home = () => {
   items.sort((a, b) => a.k.localeCompare(b.k));
   const needBk = S.projects.some(p => !p.sample) && (!S.settings.lastBackup || S.settings.lastBackup < addDays(t, -7));
   const hasSample = S.projects.some(p => p.sample);
-  return `<div class="top"><div><h1>${greet}${first ? ', ' + esc(first) : ''}</h1><div class="sub">${dayName(t)}, ${fmtD(t)}</div></div>
-      <button class="btn pri" data-act="newP">+ פרויקט חדש</button></div>
-    ${hasSample ? `<div class="banner"><span>אלה נתוני דוגמה כדי לראות איך המערכת עובדת.</span><button class="btn sm" data-act="clearSample">מחיקת נתוני הדוגמה</button></div>` : ''}
-    ${needBk ? `<div class="banner"><span>💾 ${S.settings.lastBackup ? 'עבר יותר משבוע מהגיבוי האחרון' : 'עוד לא נשמר גיבוי'}. הנתונים שמורים רק בדפדפן הזה – כדאי לשמור עותק.</span><button class="btn sm" data-act="backup">שמירת גיבוי עכשיו</button></div>` : ''}
+  const hd = hebDate();
+  return `<div class="hero"><div class="hl">${logoSvg('hlogo')}<div><h1>${greet}${first ? ', ' + esc(first) : ''} 👋</h1><div class="when">📆 ${dayName(t)}, ${fmtD(t)}${hd ? ' · ' + hd : ''}</div><span class="sl">✨ ${SLOGAN}</span></div></div>
+      <div class="acts"><button class="btn pri" data-act="newP">🏗️ פרויקט חדש</button><button class="btn light" data-act="tour">🧭 סיור מודרך</button></div>${SKYLINE}</div>
+    ${!PREF.toured ? `<div class="banner info"><span>👋 חדש כאן? סיור קצר של דקה מראה את כל מה שיש במערכת. יש גם סרטוני הדגמה במסך "הדרכה וסרטונים".</span><span class="acts"><button class="btn sm pri" data-act="tour">🧭 להתחיל סיור</button><button class="btn sm ghost" data-act="tourSkip">לא עכשיו</button></span></div>` : ''}
+    ${hasSample ? `<div class="banner"><span>🧪 אלה נתוני דוגמה כדי לראות איך המערכת עובדת.</span><button class="btn sm" data-act="clearSample">🧹 מחיקת נתוני הדוגמה</button></div>` : ''}
+    ${needBk ? `<div class="banner"><span>💾 ${S.settings.lastBackup ? 'עבר יותר משבוע מהגיבוי האחרון' : 'עוד לא נשמר גיבוי'}. הנתונים שמורים רק בדפדפן הזה – כדאי לשמור עותק.</span><button class="btn sm" data-act="backup">💾 שמירת גיבוי עכשיו</button></div>` : ''}
     <div class="kpis">
-      <div class="kpi" data-act="go" data-v="projects"><b>${act.length}</b><span>פרויקטים פעילים</span></div>
-      <div class="kpi" data-act="go" data-v="visits"><b>${visitsWeek}</b><span>ביקורים השבוע</span></div>
-      <div class="kpi ${defs ? 'alert' : ''}" data-act="go" data-v="defects"><b>${defs}</b><span>ליקויים פתוחים</span></div>
-      <div class="kpi ${late ? 'alert' : ''}" data-act="go" data-v="tasks"><b>${late}</b><span>משימות באיחור</span></div>
+      <div class="kpi k1" data-act="go" data-v="projects"><i>🏗️</i><div><b>${act.length}</b><span>פרויקטים פעילים</span></div></div>
+      <div class="kpi k2" data-act="go" data-v="visits"><i>📅</i><div><b>${visitsWeek}</b><span>ביקורים השבוע</span></div></div>
+      <div class="kpi k3 ${defs ? 'alert' : ''}" data-act="go" data-v="defects"><i>⚠️</i><div><b>${defs}</b><span>ליקויים פתוחים</span></div></div>
+      <div class="kpi k4 ${late ? 'alert' : ''}" data-act="go" data-v="tasks"><i>⏰</i><div><b>${late}</b><span>משימות באיחור</span></div></div>
     </div>
     <div class="grid2">
-      <div>${S.projects.length ? `<div class="card"><h2>הפרויקטים הפעילים <button class="link" data-act="go" data-v="projects">לכל הפרויקטים ←</button></h2>${act.length ? `<div class="pgrid">${act.map(pcardHtml).join('')}</div>` : '<div class="empty">אין כרגע פרויקטים פעילים.</div>'}</div>`
-        : `<div class="card empty"><div style="font-size:46px">🏗️</div><h2 style="justify-content:center">עוד אין פרויקטים</h2><p>מתחילים בהוספת הפרויקט הראשון.</p><div class="acts" style="justify-content:center"><button class="btn pri" data-act="newP">+ פרויקט חדש</button><button class="btn" data-act="loadSample">לראות דוגמה</button></div></div>`}</div>
-      <div class="card"><h2>היום ומחר</h2>${items.length ? `<div class="list">${items.slice(0, 10).map(i => `<div class="row click" data-act="openP" data-id="${i.p.id}" data-tab="${i.tab}"><span class="ic">${i.ic}</span><div class="grow"><div>${esc(i.txt)}</div><div class="small ${i.late ? 'late' : ''}">${esc(i.sub)}</div></div></div>`).join('')}</div>${items.length > 10 ? `<div class="sub">ועוד ${items.length - 10}…</div>` : ''}` : '<div class="empty">אין משהו מיוחד להיום ולמחר 👍</div>'}</div>
+      <div>${S.projects.length ? `<div class="card"><h2>🏗️ הפרויקטים הפעילים <button class="link" data-act="go" data-v="projects">לכל הפרויקטים ←</button></h2>${act.length ? `<div class="pgrid">${act.map(pcardHtml).join('')}</div>` : '<div class="empty">אין כרגע פרויקטים פעילים.</div>'}</div>`
+        : `<div class="card empty"><div class="big">🏗️</div><h2 style="justify-content:center">עוד אין פרויקטים</h2><p>מתחילים בהוספת הפרויקט הראשון.</p><div class="acts" style="justify-content:center"><button class="btn pri" data-act="newP">🏗️ פרויקט חדש</button><button class="btn" data-act="loadSample">👀 לראות דוגמה</button></div></div>`}</div>
+      <div class="card" id="todayCard"><h2>🗓️ היום ומחר</h2>${items.length ? `<div class="list">${items.slice(0, 10).map(i => `<div class="row click" data-act="openP" data-id="${i.p.id}" data-tab="${i.tab}"><span class="ic">${i.ic}</span><div class="grow"><div>${esc(i.txt)}</div><div class="small ${i.late ? 'late' : ''}">${esc(i.sub)}</div></div></div>`).join('')}</div>${items.length > 10 ? `<div class="sub">ועוד ${items.length - 10}…</div>` : ''}` : '<div class="empty">אין משהו מיוחד להיום ולמחר 👍</div>'}</div>
     </div>`;
 };
 VIEWS.projects = () => {
   const q = ui.q.trim();
   const list = S.projects.filter(p => (ui.pfilter === 'all' || p.status === ui.pfilter) && (!q || [p.name, p.address, p.client, p.contractor].join(' ').includes(q)));
   const cnt = k => S.projects.filter(p => k === 'all' || p.status === k).length;
-  return `<div class="top"><div><h1>פרויקטים</h1><div class="sub">${S.projects.length} פרויקטים בסך הכול</div></div><button class="btn pri" data-act="newP">+ פרויקט חדש</button></div>
+  return `<div class="top"><div><h1>🏗️ פרויקטים</h1><div class="sub">${S.projects.length} פרויקטים בסך הכול</div></div><button class="btn pri" data-act="newP">🏗️ פרויקט חדש</button></div>
     <div class="chips"><input class="search" data-inp="q" placeholder="חיפוש פרויקט, כתובת או לקוח…" value="${esc(ui.q)}">
-      ${[['all', 'הכל'], ['active', 'פעילים'], ['hold', 'בהמתנה'], ['done', 'הסתיימו']].map(([k, l]) => `<button class="${ui.pfilter === k ? 'on' : ''}" data-act="pfilter" data-k="${k}">${l} (${cnt(k)})</button>`).join('')}</div>
+      ${[['all', '📋 הכל'], ['active', '🟢 פעילים'], ['hold', '⏸️ בהמתנה'], ['done', '🏁 הסתיימו']].map(([k, l]) => `<button class="${ui.pfilter === k ? 'on' : ''}" data-act="pfilter" data-k="${k}">${l} (${cnt(k)})</button>`).join('')}</div>
     ${list.length ? `<div class="pgrid">${list.map(pcardHtml).join('')}</div>` : `<div class="card empty">${S.projects.length ? 'לא נמצאו פרויקטים.' : 'עוד אין פרויקטים. לוחצים על "+ פרויקט חדש".'}</div>`}`;
 };
 
 /* ---- מסך פרויקט ---- */
-const PTABS = [['overview', 'סקירה'], ['stages', 'שלבי בנייה'], ['visits', 'ביקורים'], ['defects', 'ליקויים'], ['tasks', 'משימות'], ['contacts', 'אנשי קשר'], ['files', 'קבצים'], ['fee', 'שכר טרחה']];
+const PTABS = [['overview', '📋 סקירה'], ['stages', '🧱 שלבי בנייה'], ['visits', '📅 ביקורים'], ['defects', '⚠️ ליקויים'], ['tasks', '✅ משימות'], ['contacts', '👥 אנשי קשר'], ['files', '📁 קבצים'], ['fee', '💰 שכר טרחה']];
 VIEWS.project = () => {
   const p = cur(); if (!p) { ui.view = 'projects'; return VIEWS.projects(); }
   const pr = progress(p);
   const cnt = { visits: p.visits.length, defects: openDefects(p).length, tasks: openTasks(p).length, contacts: p.contacts.length, files: p.files.length };
   return `<div class="top"><div><button class="link" data-act="go" data-v="projects">→ כל הפרויקטים</button><h1>${esc(p.name)}</h1>
-      <div class="sub">${esc(p.address || '')}${p.client ? ' · לקוח: ' + esc(p.client) : ''}${p.contractor ? ' · קבלן: ' + esc(p.contractor) : ''}</div></div>
-      <div class="acts"><select data-chg="pStatus" style="width:auto">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}"${p.status === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      <div class="sub">${p.address ? '📍 ' + esc(p.address) : ''}${p.client ? ' · 👤 לקוח: ' + esc(p.client) : ''}${p.contractor ? ' · 👷 קבלן: ' + esc(p.contractor) : ''}</div></div>
+      <div class="acts"><select data-chg="pStatus" style="width:auto">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}"${p.status === k ? ' selected' : ''}>${SICON[k]} ${l}</option>`).join('')}</select>
         <button class="btn" data-act="editP">✏️ עריכת פרטים</button><button class="btn danger" data-act="delP" title="מחיקת הפרויקט">🗑️</button></div></div>
-    <div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span>שלב נוכחי: <span class="tag">${esc(curStage(p))}</span></span><div class="prog" style="flex:1;min-width:200px"><div class="bar"><i style="width:${pr}%"></i></div><b>${pr}%</b></div></div>
+    <div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span>🧱 שלב נוכחי: <span class="tag">${esc(curStage(p))}</span></span><div class="prog" style="flex:1;min-width:200px"><div class="bar"><i style="width:${pr}%"></i></div><b>${pr}%</b></div></div>
     <div class="ptabs">${PTABS.map(([k, l]) => `<button class="${ui.ptab === k ? 'on' : ''}" data-act="ptab" data-t="${k}">${l}${cnt[k] ? ` (${cnt[k]})` : ''}</button>`).join('')}</div>
     ${(PT[ui.ptab] || PT.overview)(p)}`;
 };
@@ -417,21 +757,21 @@ PT.overview = p => {
   const nv = nextVisit(p), od = openDefects(p), ot = openTasks(p);
   const paid = p.payments.reduce((s, x) => s + (+x.amount || 0), 0);
   return `<div class="grid2"><div>
-    <div class="card"><h2>פרטי הפרויקט <button class="link" data-act="editP">עריכה</button></h2><dl class="dl">
-      <dt>כתובת</dt><dd>${esc(p.address) || '—'}</dd><dt>לקוח</dt><dd>${esc(p.client) || '—'}</dd><dt>טלפון הלקוח</dt><dd>${esc(p.clientPhone) || '—'}</dd>
-      <dt>קבלן מבצע</dt><dd>${esc(p.contractor) || '—'}</dd><dt>תחילת עבודה</dt><dd>${fmtD(p.start) || '—'}</dd><dt>מסירה משוערת</dt><dd>${fmtD(p.end) || '—'}</dd>
-      <dt>הערות</dt><dd class="pre">${esc(p.notes) || '—'}</dd></dl></div>
-    <div class="card"><h2>שלבי בנייה <button class="link" data-act="ptab" data-t="stages">לכל השלבים ←</button></h2><div class="list stg">${p.stages.map(s => `<div class="row"><input type="checkbox" style="width:auto" data-act="stToggle" data-id="${s.id}"${s.done ? ' checked' : ''}><div class="grow ${s.done ? 'done' : ''}">${esc(s.name)}</div><span class="small">${s.done && s.date ? fmtD(s.date) : ''}</span></div>`).join('') || '<div class="empty">אין שלבים</div>'}</div></div>
+    <div class="card"><h2>📋 פרטי הפרויקט <button class="link" data-act="editP">עריכה</button></h2><dl class="dl">
+      <dt>📍 כתובת</dt><dd>${esc(p.address) || '—'}</dd><dt>👤 לקוח</dt><dd>${esc(p.client) || '—'}</dd><dt>📞 טלפון הלקוח</dt><dd>${esc(p.clientPhone) || '—'}</dd>
+      <dt>👷 קבלן מבצע</dt><dd>${esc(p.contractor) || '—'}</dd><dt>🟢 תחילת עבודה</dt><dd>${fmtD(p.start) || '—'}</dd><dt>🔑 מסירה משוערת</dt><dd>${fmtD(p.end) || '—'}</dd>
+      <dt>📝 הערות</dt><dd class="pre">${esc(p.notes) || '—'}</dd></dl></div>
+    <div class="card"><h2>🧱 שלבי בנייה <button class="link" data-act="ptab" data-t="stages">לכל השלבים ←</button></h2><div class="list stg">${p.stages.map(s => `<div class="row"><input type="checkbox" style="width:auto" data-act="stToggle" data-id="${s.id}"${s.done ? ' checked' : ''}><div class="grow ${s.done ? 'done' : ''}">${esc(s.name)}</div><span class="small">${s.done && s.date ? fmtD(s.date) : ''}</span></div>`).join('') || '<div class="empty">אין שלבים</div>'}</div></div>
   </div><div>
-    <div class="card"><h2>במבט אחד</h2><div class="mini">
+    <div class="card"><h2>👁️ במבט אחד</h2><div class="mini">
       <div data-act="ptab" data-t="defects"><b class="${od.length ? 'late' : ''}">${od.length}</b>ליקויים פתוחים</div>
       <div data-act="ptab" data-t="tasks"><b>${ot.length}</b>משימות פתוחות</div>
       <div data-act="ptab" data-t="files"><b>${p.files.length}</b>קבצים</div></div></div>
-    <div class="card"><h2>הביקור הבא</h2>${nv ? `<div><b>${dayName(nv.date)}, ${fmtD(nv.date)}${nv.time ? ' · ' + esc(nv.time) : ''}</b><div class="sub">${esc(nv.purpose || '')}</div></div>` : '<div class="sub">אין ביקור מתוכנן.</div>'}<div class="acts" style="margin-top:10px"><button class="btn sm" data-act="vAdd">+ קביעת ביקור</button></div></div>
-    <div class="card"><h2>שכר טרחה</h2><dl class="dl"><dt>סוכם</dt><dd>${money(p.fee.total)}</dd><dt>שולם</dt><dd>${money(paid)}</dd><dt>יתרה</dt><dd><b>${money((+p.fee.total || 0) - paid)}</b></dd></dl></div>
+    <div class="card"><h2>📅 הביקור הבא</h2>${nv ? `<div><b>${dayName(nv.date)}, ${fmtD(nv.date)}${nv.time ? ' · ' + esc(nv.time) : ''}</b><div class="sub">${esc(nv.purpose || '')}</div></div>` : '<div class="sub">אין ביקור מתוכנן.</div>'}<div class="acts" style="margin-top:10px"><button class="btn sm" data-act="vAdd">📅 קביעת ביקור</button></div></div>
+    <div class="card"><h2>💰 שכר טרחה</h2><dl class="dl"><dt>🤝 סוכם</dt><dd>${money(p.fee.total)}</dd><dt>✅ שולם</dt><dd>${money(paid)}</dd><dt>⏳ יתרה</dt><dd><b>${money((+p.fee.total || 0) - paid)}</b></dd></dl></div>
   </div></div>`;
 };
-PT.stages = p => `<div class="card"><h2>שלבי בנייה <span class="acts"><button class="btn sm pri" data-act="stAdd">+ שלב</button></span></h2>
+PT.stages = p => `<div class="card"><h2>🧱 שלבי בנייה <span class="acts"><button class="btn sm pri" data-act="stAdd">🧱 שלב חדש</button></span></h2>
   <p class="sub">מסמנים ✓ כששלב הסתיים. ההתקדמות של הפרויקט מחושבת לפי השלבים שסומנו.</p>
   <div class="list stg">${p.stages.map((s, i) => `<div class="row"><input type="checkbox" style="width:auto" data-act="stToggle" data-id="${s.id}"${s.done ? ' checked' : ''}>
     <div class="grow ${s.done ? 'done' : ''}">${i + 1}. ${esc(s.name)}</div><span class="small">${s.done && s.date ? 'הסתיים ' + fmtD(s.date) : ''}</span>
@@ -441,23 +781,23 @@ function visitRows(list, withProj) {
   return list.map(({ p, x: v }) => {
     const nd = p.defects.filter(d => d.visitId === v.id).length;
     return `<div class="row"><span class="ic">${v.done ? '✔️' : '📅'}</span><div class="grow"><div><b>${dayName(v.date)}, ${fmtD(v.date)}</b>${v.time ? ' · ' + esc(v.time) : ''}${withProj ? ' · ' + projLink(p) : ''}${!v.done && v.date < today() ? ' <span class="tag bad">עבר ועוד לא סומן</span>' : ''}</div>
-      <div class="small">${esc(v.purpose || '')}${nd ? ` · ⚠️ ${nd} ליקויים` : ''}</div>${v.notes ? `<div class="small pre">${esc(v.notes)}</div>` : ''}</div>
-      <div class="acts"><button class="btn sm" data-act="vDone" data-p="${p.id}" data-id="${v.id}">${v.done ? '↩️ לא בוצע' : '✓ בוצע'}</button><button class="btn sm" data-act="dAdd" data-p="${p.id}" data-visit="${v.id}">+ ליקוי</button><button class="btn sm" data-act="vPrint" data-p="${p.id}" data-id="${v.id}">🖨️ דוח ביקור</button>
+      <div class="small">${v.purpose ? '🎯 ' + esc(v.purpose) : ''}${nd ? ` · ⚠️ ${nd} ליקויים` : ''}${chkSummary(v)}</div>${v.notes ? `<div class="small pre">${esc(v.notes)}</div>` : ''}</div>
+      <div class="acts"><button class="btn sm" data-act="vDone" data-p="${p.id}" data-id="${v.id}">${v.done ? '↩️ לא בוצע' : '✓ בוצע'}</button><button class="btn sm" data-act="dAdd" data-p="${p.id}" data-visit="${v.id}">⚠️ ליקוי חדש</button><button class="btn sm" data-act="vCheck" data-p="${p.id}" data-id="${v.id}">📋 רשימת בדיקה</button><button class="btn sm" data-act="vPrint" data-p="${p.id}" data-id="${v.id}">🖨️ דוח ביקור</button>${v.done ? `<button class="btn sm" data-act="vNext" data-p="${p.id}" data-id="${v.id}">➕ ביקור המשך</button>` : ''}
       <button class="ib" data-act="vEdit" data-p="${p.id}" data-id="${v.id}" title="עריכה">✏️</button><button class="ib" data-act="vDel" data-p="${p.id}" data-id="${v.id}" title="מחיקה">🗑️</button></div></div>`;
   }).join('');
 }
 const byVisitDate = (a, b) => (b.x.date + (b.x.time || '')).localeCompare(a.x.date + (a.x.time || ''));
 PT.visits = p => {
   const list = p.visits.map(x => ({ p, x })).sort(byVisitDate);
-  return `<div class="card"><h2>ביקורים באתר <span class="acts"><button class="btn sm pri" data-act="vAdd">+ ביקור</button></span></h2>
+  return `<div class="card"><h2>📅 ביקורים באתר <span class="acts"><button class="btn sm pri" data-act="vAdd">📅 ביקור חדש</button></span></h2>
     ${list.length ? `<div class="list">${visitRows(list, false)}</div>` : '<div class="empty">עוד אין ביקורים. לוחצים "+ ביקור" כדי לקבוע או לתעד ביקור.</div>'}</div>`;
 };
 function defectTable(list, withProj) {
   if (!list.length) return '<div class="empty">אין ליקויים להצגה.</div>';
-  return `<div class="tbl"><table class="t"><thead><tr><th>מצב</th><th>הליקוי</th>${withProj ? '<th>פרויקט</th>' : ''}<th>באחריות</th><th>לתקן עד</th><th>תמונות</th><th></th></tr></thead><tbody>
+  return `<div class="tbl"><table class="t"><thead><tr><th>🚦 מצב</th><th>⚠️ הליקוי</th>${withProj ? '<th>פרויקט</th>' : ''}<th>👷 באחריות</th><th>⏰ לתקן עד</th><th>📷 תמונות</th><th></th></tr></thead><tbody>
     ${list.map(({ p, x: d }) => { const v = p.visits.find(v => v.id === d.visitId); return `<tr class="${d.status === 'fixed' ? 'fixed' : ''}">
       <td>${d.status === 'fixed' ? `<span class="tag done">תוקן</span>${d.fixedAt ? `<div class="sub">${fmtD(d.fixedAt)}</div>` : ''}` : '<span class="tag bad">פתוח</span>'}</td>
-      <td><b>${esc(d.text)}</b>${d.where ? `<div class="sub">📍 ${esc(d.where)}</div>` : ''}${v ? `<div class="sub">נמצא בביקור ${fmtD(v.date)}</div>` : ''}${d.notes ? `<div class="sub pre">${esc(d.notes)}</div>` : ''}</td>
+      <td><b>${esc(d.text)}</b>${d.where ? `<div class="sub">📍 ${esc(d.where)}</div>` : ''}${v ? `<div class="sub">🔎 נמצא בביקור ${fmtD(v.date)}</div>` : ''}${d.notes ? `<div class="sub pre">${esc(d.notes)}</div>` : ''}</td>
       ${withProj ? `<td>${projLink(p)}</td>` : ''}<td>${esc(d.who) || '—'}</td><td>${d.status === 'fixed' ? fmtD(d.due) : dueCell(d.due)}</td>
       <td>${d.photos.map((f, i) => `<img class="ph" data-fid="${f}" data-act="phOpen" data-p="${p.id}" data-id="${d.id}" data-i="${i}" alt="">`).join('')}<button class="ib" data-act="dPhoto" data-p="${p.id}" data-id="${d.id}" title="הוספת תמונה">📷</button></td>
       <td style="white-space:nowrap"><button class="btn sm" data-act="dFix" data-p="${p.id}" data-id="${d.id}">${d.status === 'fixed' ? '↩️ פתיחה מחדש' : '✓ תוקן'}</button><button class="ib" data-act="dEdit" data-p="${p.id}" data-id="${d.id}" title="עריכה">✏️</button><button class="ib" data-act="dDel" data-p="${p.id}" data-id="${d.id}" title="מחיקה">🗑️</button></td></tr>`; }).join('')}
@@ -466,14 +806,14 @@ function defectTable(list, withProj) {
 const sortDef = (a, b) => (a.x.status === 'fixed') - (b.x.status === 'fixed') || (a.x.due || '9999').localeCompare(b.x.due || '9999');
 PT.defects = p => {
   const list = p.defects.map(x => ({ p, x })).filter(o => ui.dfilter === 'all' || o.x.status !== 'fixed').sort(sortDef);
-  return `<div class="card"><h2>ליקויים <span class="acts"><button class="btn sm pri" data-act="dAdd">+ ליקוי</button></span></h2>
-    <div class="chips"><button class="${ui.dfilter === 'open' ? 'on' : ''}" data-act="dfilter" data-k="open">פתוחים (${openDefects(p).length})</button><button class="${ui.dfilter === 'all' ? 'on' : ''}" data-act="dfilter" data-k="all">הכל (${p.defects.length})</button></div>
+  return `<div class="card"><h2>⚠️ ליקויים <span class="acts"><button class="btn sm" data-act="dReport">🖨️ דוח ליקויים לקבלן</button><button class="btn sm pri" data-act="dAdd">⚠️ ליקוי חדש</button></span></h2>
+    <div class="chips"><button class="${ui.dfilter === 'open' ? 'on' : ''}" data-act="dfilter" data-k="open">🔴 פתוחים (${openDefects(p).length})</button><button class="${ui.dfilter === 'all' ? 'on' : ''}" data-act="dfilter" data-k="all">📋 הכל (${p.defects.length})</button></div>
     ${defectTable(list, false)}</div>`;
 };
 function taskRows(list, withProj) {
   if (!list.length) return '<div class="empty">אין משימות להצגה.</div>';
   return `<div class="list">${list.map(({ p, x: t }) => `<div class="row"><input type="checkbox" style="width:auto" data-act="tDone" data-p="${p.id}" data-id="${t.id}"${t.done ? ' checked' : ''}>
-    <div class="grow ${t.done ? 'done' : ''}"><div style="${t.done ? 'text-decoration:line-through;color:var(--mut)' : ''}">${esc(t.text)}</div><div class="small">${withProj ? projLink(p) + ' · ' : ''}${t.who ? '👤 ' + esc(t.who) : 'ללא אחראי'}${t.due ? ' · ' + (t.done ? fmtD(t.due) : dueCell(t.due)) : ''}</div>${t.notes ? `<div class="small pre">${esc(t.notes)}</div>` : ''}</div>
+    <div class="grow ${t.done ? 'done' : ''}"><div style="${t.done ? 'text-decoration:line-through;color:var(--mut)' : ''}">${esc(t.text)}</div><div class="small">${withProj ? projLink(p) + ' · ' : ''}${t.who ? '👤 ' + esc(t.who) : '🙋 ללא אחראי'}${t.due ? ' · ' + (t.done ? fmtD(t.due) : dueCell(t.due)) : ''}</div>${t.notes ? `<div class="small pre">${esc(t.notes)}</div>` : ''}</div>
     <button class="ib" data-act="tEdit" data-p="${p.id}" data-id="${t.id}" title="עריכה">✏️</button><button class="ib" data-act="tDel" data-p="${p.id}" data-id="${t.id}" title="מחיקה">🗑️</button></div>`).join('')}</div>`;
 }
 const sortTask = (a, b) => (a.x.done - b.x.done) || (a.x.due || '9999').localeCompare(b.x.due || '9999');
@@ -485,26 +825,26 @@ const whoMatch = t => !ui.who || (ui.who === '-' ? !t.who : t.who === ui.who);
 PT.tasks = p => {
   const names = [...new Set(p.tasks.map(t => t.who).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
   const list = p.tasks.map(x => ({ p, x })).filter(o => (ui.tdone || !o.x.done) && whoMatch(o.x)).sort(sortTask);
-  return `<div class="card"><h2>משימות <span class="acts"><button class="btn sm pri" data-act="tAdd">+ משימה</button></span></h2>
+  return `<div class="card"><h2>✅ משימות <span class="acts"><button class="btn sm pri" data-act="tAdd">✅ משימה חדשה</button></span></h2>
     <div class="chips">${whoFilterHtml(names)}</div>${taskRows(list, false)}</div>`;
 };
 function contactRows(list, withProj) {
   if (!list.length) return '<div class="empty">אין אנשי קשר להצגה.</div>';
-  return `<div class="tbl"><table class="t"><thead><tr><th>שם</th><th>תפקיד</th>${withProj ? '<th>פרויקט</th>' : ''}<th>טלפון</th><th>מייל</th><th>הערות</th><th></th></tr></thead><tbody>
+  return `<div class="tbl"><table class="t"><thead><tr><th>👤 שם</th><th>💼 תפקיד</th>${withProj ? '<th>פרויקט</th>' : ''}<th>📞 טלפון</th><th>✉️ מייל</th><th>📝 הערות</th><th></th></tr></thead><tbody>
     ${list.map(({ p, x: c }) => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.role) || '—'}</td>${withProj ? `<td>${projLink(p)}</td>` : ''}<td dir="ltr" style="text-align:right">${esc(c.phone) || '—'}</td><td dir="ltr" style="text-align:right">${esc(c.email) || '—'}</td><td class="pre">${esc(c.notes) || ''}</td>
       <td style="white-space:nowrap"><button class="ib" data-act="cEdit" data-p="${p.id}" data-id="${c.id}" title="עריכה">✏️</button><button class="ib" data-act="cDel" data-p="${p.id}" data-id="${c.id}" title="מחיקה">🗑️</button></td></tr>`).join('')}</tbody></table></div>`;
 }
-PT.contacts = p => `<div class="card"><h2>אנשי קשר בפרויקט <span class="acts"><button class="btn sm pri" data-act="cAdd">+ איש קשר</button></span></h2>${contactRows(p.contacts.map(x => ({ p, x })), false)}</div>`;
+PT.contacts = p => `<div class="card"><h2>👥 אנשי קשר בפרויקט <span class="acts"><button class="btn sm pri" data-act="cAdd">👤 איש קשר חדש</button></span></h2>${contactRows(p.contacts.map(x => ({ p, x })), false)}</div>`;
 PT.files = p => {
   const inF = f => ui.folder === 'all' || (ui.folder === 'none' ? !f.folder || !p.folders.includes(f.folder) : f.folder === ui.folder);
   const fs = p.files.filter(inF).sort((a, b) => (b.added || '').localeCompare(a.added || '') || a.name.localeCompare(b.name, 'he'));
   const loose = p.files.filter(f => !f.folder || !p.folders.includes(f.folder)).length;
   const inFolder = ui.folder !== 'all' && ui.folder !== 'none';
-  return `<div class="card"><h2>קבצים ותיקיות <span class="acts"><button class="btn sm" data-act="fAddFolder">+ תיקייה</button>${inFolder ? `<button class="btn sm" data-act="fRenFolder">✏️ שם התיקייה</button><button class="btn sm danger" data-act="fDelFolder">🗑️ מחיקת התיקייה</button>` : ''}</span></h2>
-    <div class="chips"><button class="${ui.folder === 'all' ? 'on' : ''}" data-act="fFolder" data-k="all">הכל (${p.files.length})</button>
+  return `<div class="card"><h2>📁 קבצים ותיקיות <span class="acts"><button class="btn sm" data-act="fAddFolder">📁 תיקייה חדשה</button>${inFolder ? `<button class="btn sm" data-act="fRenFolder">✏️ שם התיקייה</button><button class="btn sm danger" data-act="fDelFolder">🗑️ מחיקת התיקייה</button>` : ''}</span></h2>
+    <div class="chips"><button class="${ui.folder === 'all' ? 'on' : ''}" data-act="fFolder" data-k="all">📋 הכל (${p.files.length})</button>
       ${p.folders.map(n => `<button class="${ui.folder === n ? 'on' : ''}" data-act="fFolder" data-k="${esc(n)}">📁 ${esc(n)} (${p.files.filter(f => f.folder === n).length})</button>`).join('')}
-      ${loose ? `<button class="${ui.folder === 'none' ? 'on' : ''}" data-act="fFolder" data-k="none">ללא תיקייה (${loose})</button>` : ''}</div>
-    <div class="drop" id="drop">גוררים לכאן קבצים מהמחשב, או <button class="btn sm pri" data-act="fUp">בחירת קבצים</button>${inFolder ? ` – הם יישמרו בתיקייה "${esc(ui.folder)}"` : ''}</div>
+      ${loose ? `<button class="${ui.folder === 'none' ? 'on' : ''}" data-act="fFolder" data-k="none">🗂️ ללא תיקייה (${loose})</button>` : ''}</div>
+    <div class="drop" id="drop">📥 גוררים לכאן קבצים מהמחשב, או <button class="btn sm pri" data-act="fUp">📤 בחירת קבצים</button>${inFolder ? ` – הם יישמרו בתיקייה "${esc(ui.folder)}"` : ''}</div>
     ${fs.length ? `<div class="tiles">${fs.map(f => `<div class="tile"><div class="th" data-act="fOpen" data-id="${f.id}" title="פתיחה">${isImg(f) ? `<img data-fid="${f.id}" alt="">` : fIcon(f)}</div>
       <div class="nm" title="${esc(f.name)}">${esc(f.name)}</div><div class="meta">${f.folder ? esc(f.folder) + ' · ' : ''}${fmtD(f.added)} · ${sizeTxt(f.size || 0)}</div>${f.note ? `<div class="meta">${esc(f.note)}</div>` : ''}
       <div class="ta"><button class="ib" data-act="fRen" data-id="${f.id}" title="שינוי שם והערה">✏️</button><button class="ib" data-act="fMove" data-id="${f.id}" title="העברה לתיקייה">📁</button><button class="ib" data-act="fDown" data-id="${f.id}" title="הורדה למחשב">⬇️</button><button class="ib" data-act="fDel" data-id="${f.id}" title="מחיקה">🗑️</button></div></div>`).join('')}</div>` : '<div class="empty">אין קבצים כאן עדיין.</div>'}</div>`;
@@ -512,9 +852,9 @@ PT.files = p => {
 PT.fee = p => {
   const paid = p.payments.reduce((s, x) => s + (+x.amount || 0), 0);
   const list = p.payments.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  return `<div class="grid2"><div class="card"><h2>תשלומים שהתקבלו <span class="acts"><button class="btn sm pri" data-act="payAdd">+ תשלום</button></span></h2>
-    ${list.length ? `<div class="tbl"><table class="t"><thead><tr><th>תאריך</th><th>סכום</th><th>הערה</th><th></th></tr></thead><tbody>${list.map(x => `<tr><td>${fmtD(x.date)}</td><td><b>${money(x.amount)}</b></td><td>${esc(x.note) || ''}</td><td style="white-space:nowrap"><button class="ib" data-act="payEdit" data-id="${x.id}" title="עריכה">✏️</button><button class="ib" data-act="payDel" data-id="${x.id}" title="מחיקה">🗑️</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">עוד לא נרשמו תשלומים.</div>'}</div>
-    <div class="card"><h2>סיכום <button class="link" data-act="feeEdit">עריכה</button></h2><dl class="dl"><dt>שכר טרחה שסוכם</dt><dd><b>${money(p.fee.total)}</b></dd><dt>שולם עד היום</dt><dd>${money(paid)}</dd><dt>נשאר לגבות</dt><dd><b class="${(+p.fee.total || 0) - paid > 0 ? 'late' : ''}">${money((+p.fee.total || 0) - paid)}</b></dd><dt>הערות</dt><dd class="pre">${esc(p.fee.notes) || '—'}</dd></dl></div></div>`;
+  return `<div class="grid2"><div class="card"><h2>💵 תשלומים שהתקבלו <span class="acts"><button class="btn sm pri" data-act="payAdd">💵 תשלום חדש</button></span></h2>
+    ${list.length ? `<div class="tbl"><table class="t"><thead><tr><th>📅 תאריך</th><th>💵 סכום</th><th>📝 הערה</th><th></th></tr></thead><tbody>${list.map(x => `<tr><td>${fmtD(x.date)}</td><td><b>${money(x.amount)}</b></td><td>${esc(x.note) || ''}</td><td style="white-space:nowrap"><button class="ib" data-act="payEdit" data-id="${x.id}" title="עריכה">✏️</button><button class="ib" data-act="payDel" data-id="${x.id}" title="מחיקה">🗑️</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">עוד לא נרשמו תשלומים.</div>'}</div>
+    <div class="card"><h2>🧾 סיכום <button class="link" data-act="feeEdit">עריכה</button></h2><dl class="dl"><dt>🤝 שכר טרחה שסוכם</dt><dd><b>${money(p.fee.total)}</b></dd><dt>✅ שולם עד היום</dt><dd>${money(paid)}</dd><dt>⏳ נשאר לגבות</dt><dd><b class="${(+p.fee.total || 0) - paid > 0 ? 'late' : ''}">${money((+p.fee.total || 0) - paid)}</b></dd><dt>📝 הערות</dt><dd class="pre">${esc(p.fee.notes) || '—'}</dd></dl></div></div>`;
 };
 
 /* ---- מסכים כלליים ---- */
@@ -523,32 +863,32 @@ VIEWS.visits = () => {
   const all = allOf('visits');
   const list = all.filter(o => ui.vfilter === 'next' ? !o.x.done : o.x.done).sort(byVisitDate);
   if (ui.vfilter === 'next') list.reverse();
-  return `<div class="top"><div><h1>ביקורים</h1><div class="sub">כל הביקורים בכל הפרויקטים</div></div><button class="btn pri" data-act="vAdd">+ ביקור</button></div>
-    <div class="chips"><button class="${ui.vfilter === 'next' ? 'on' : ''}" data-act="vfilter" data-k="next">מתוכננים (${all.filter(o => !o.x.done).length})</button><button class="${ui.vfilter === 'past' ? 'on' : ''}" data-act="vfilter" data-k="past">בוצעו (${all.filter(o => o.x.done).length})</button></div>
-    <div class="card">${list.length ? `<div class="list">${visitRows(list, true)}</div>` : `<div class="empty">${S.projects.length ? 'אין ביקורים להצגה.' : 'קודם מוסיפים פרויקט.'}</div>`}</div>`;
+  return `<div class="top"><div><h1>📅 ביקורים</h1><div class="sub">כל הביקורים בכל הפרויקטים</div></div><button class="btn pri" data-act="vAdd">📅 ביקור חדש</button></div>
+    <div class="chips"><button class="${ui.vfilter === 'next' ? 'on' : ''}" data-act="vfilter" data-k="next">🗓️ מתוכננים (${all.filter(o => !o.x.done).length})</button><button class="${ui.vfilter === 'past' ? 'on' : ''}" data-act="vfilter" data-k="past">✔️ בוצעו (${all.filter(o => o.x.done).length})</button><button class="${ui.vfilter === 'cal' ? 'on' : ''}" data-act="vfilter" data-k="cal">📆 לוח חודשי</button></div>
+    ${ui.vfilter === 'cal' ? `<div class="card">${calHtml()}</div>` : `<div class="card">${list.length ? `<div class="list">${visitRows(list, true)}</div>` : `<div class="empty">${S.projects.length ? 'אין ביקורים להצגה.' : 'קודם מוסיפים פרויקט.'}</div>`}</div>`}`;
 };
 VIEWS.defects = () => {
   const all = allOf('defects');
   const list = all.filter(o => ui.dfilter === 'all' || o.x.status !== 'fixed').sort(sortDef);
-  return `<div class="top"><div><h1>ליקויים</h1><div class="sub">כל הליקויים בכל הפרויקטים</div></div><button class="btn pri" data-act="dAdd">+ ליקוי</button></div>
-    <div class="chips"><button class="${ui.dfilter === 'open' ? 'on' : ''}" data-act="dfilter" data-k="open">פתוחים (${all.filter(o => o.x.status !== 'fixed').length})</button><button class="${ui.dfilter === 'all' ? 'on' : ''}" data-act="dfilter" data-k="all">הכל (${all.length})</button></div>
+  return `<div class="top"><div><h1>⚠️ ליקויים</h1><div class="sub">כל הליקויים בכל הפרויקטים</div></div><div class="acts"><button class="btn" data-act="dReport">🖨️ דוח ליקויים לקבלן</button><button class="btn pri" data-act="dAdd">⚠️ ליקוי חדש</button></div></div>
+    <div class="chips"><button class="${ui.dfilter === 'open' ? 'on' : ''}" data-act="dfilter" data-k="open">🔴 פתוחים (${all.filter(o => o.x.status !== 'fixed').length})</button><button class="${ui.dfilter === 'all' ? 'on' : ''}" data-act="dfilter" data-k="all">📋 הכל (${all.length})</button></div>
     <div class="card">${defectTable(list, true)}</div>`;
 };
 VIEWS.tasks = () => {
   const all = allOf('tasks');
   const names = [...new Set(all.map(o => o.x.who).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
   const list = all.filter(o => (ui.tdone || !o.x.done) && whoMatch(o.x)).sort(sortTask);
-  return `<div class="top"><div><h1>משימות</h1><div class="sub">כל המשימות בכל הפרויקטים</div></div><button class="btn pri" data-act="tAdd">+ משימה</button></div>
+  return `<div class="top"><div><h1>✅ משימות</h1><div class="sub">כל המשימות בכל הפרויקטים</div></div><button class="btn pri" data-act="tAdd">✅ משימה חדשה</button></div>
     <div class="chips">${whoFilterHtml(names)}</div><div class="card">${taskRows(list, true)}</div>`;
 };
 VIEWS.contacts = () => {
   const q = ui.q.trim();
   const list = allOf('contacts').filter(o => !q || [o.x.name, o.x.role, o.x.phone, o.x.email, o.p.name].join(' ').includes(q)).sort((a, b) => a.x.name.localeCompare(b.x.name, 'he'));
-  return `<div class="top"><div><h1>אנשי קשר</h1><div class="sub">כל אנשי הקשר מכל הפרויקטים</div></div><button class="btn pri" data-act="cAdd">+ איש קשר</button></div>
+  return `<div class="top"><div><h1>👥 אנשי קשר</h1><div class="sub">כל אנשי הקשר מכל הפרויקטים</div></div><button class="btn pri" data-act="cAdd">👤 איש קשר חדש</button></div>
     <div class="chips"><input class="search" data-inp="q" placeholder="חיפוש לפי שם, תפקיד או פרויקט…" value="${esc(ui.q)}"></div>
     <div class="card">${contactRows(list, true)}</div>`;
 };
-VIEWS.settings = () => `<div class="top"><div><h1>הגדרות וגיבוי</h1></div></div>
+VIEWS.settings = () => `<div class="top"><div><h1>⚙️ הגדרות וגיבוי</h1></div></div>
   <div class="grid2"><div>
     <div class="card"><h2>💾 גיבוי</h2>
       <p>כל הנתונים והקבצים נשמרים <b>רק בדפדפן הזה, במחשב הזה</b>. אם מוחקים את נתוני הדפדפן או עוברים למחשב אחר, הם לא יופיעו שם.</p>
@@ -561,9 +901,10 @@ VIEWS.settings = () => `<div class="top"><div><h1>הגדרות וגיבוי</h1>
       <div class="acts"><button class="btn" data-act="setPw">${HASPW ? 'החלפת סיסמה' : 'הגדרת סיסמה'}</button>${HASPW ? '<button class="btn danger" data-act="rmPw">ביטול הסיסמה</button><button class="btn" data-act="lockNow">🔒 נעילה עכשיו</button>' : ''}</div>
       <p class="note" style="margin-top:12px">אם שוכחים את הסיסמה אי אפשר לשחזר את הנתונים – רק מקובץ גיבוי.</p></div>
   </div><div>
-    <div class="card"><h2>👤 פרטים</h2><dl class="dl"><dt>שם</dt><dd>${esc(S.owner.name)}</dd><dt>תיאור</dt><dd>${esc(S.owner.title)}</dd><dt>טלפון</dt><dd>${esc(S.owner.phone) || '—'}</dd><dt>מייל</dt><dd>${esc(S.owner.email) || '—'}</dd></dl>
+    <div class="card"><h2>👤 פרטים</h2><dl class="dl"><dt>🏷️ שם</dt><dd>${esc(S.owner.name)}</dd><dt>💼 תיאור</dt><dd>${esc(S.owner.title)}</dd><dt>📞 טלפון</dt><dd>${esc(S.owner.phone) || '—'}</dd><dt>✉️ מייל</dt><dd>${esc(S.owner.email) || '—'}</dd></dl>
       <p class="sub">הפרטים האלה מופיעים בראש דוחות הביקור.</p><div class="acts"><button class="btn" data-act="ownerEdit">✏️ עריכה</button></div></div>
-    <div class="card"><h2>ℹ️ מידע</h2><p class="sub">${S.projects.length} פרויקטים · ${allOf('files').length} קבצים · ${allOf('visits').length} ביקורים</p></div>
+    <div class="card"><h2>🎨 תצוגה ונוחות</h2><p>אפשר להגדיל את הכתב ולעבור למצב לילה (רקע כהה שנעים לעיניים בערב). הבחירה נשמרת במחשב הזה.</p>${dispHtml()}</div>
+    <div class="card"><h2>ℹ️ מידע</h2><p class="sub">🏗️ ${S.projects.length} פרויקטים · 📁 ${allOf('files').length} קבצים · 📅 ${allOf('visits').length} ביקורים</p></div>
   </div></div>`;
 
 /* ---------- טפסי ישויות ---------- */
@@ -586,8 +927,8 @@ const findIn = (arr, id) => arr.find(x => x.id === id);
 
 /* ---------- פעולות ---------- */
 const ACT = {
-  go: el => { ui.view = el.dataset.v; ui.pid = null; ui.q = ''; render(); scrollTo(0, 0); },
-  openP: el => { ui.view = 'project'; ui.pid = el.dataset.id; ui.ptab = el.dataset.tab || 'overview'; ui.folder = 'all'; ui.who = ''; render(); scrollTo(0, 0); },
+  go: el => { ui.view = el.dataset.v; ui.pid = null; ui.q = ''; ui.gq = ''; render(); scrollTo(0, 0); },
+  openP: el => { ui.gq = ''; ui.view = 'project'; ui.pid = el.dataset.id; ui.ptab = el.dataset.tab || 'overview'; ui.folder = 'all'; ui.who = ''; render(); scrollTo(0, 0); },
   ptab: el => { ui.ptab = el.dataset.t; ui.who = ''; render(); },
   pfilter: el => { ui.pfilter = el.dataset.k; render(); },
   dfilter: el => { ui.dfilter = el.dataset.k; render(); },
@@ -615,6 +956,24 @@ const ACT = {
   vEdit: el => { const p = getP(el), v = findIn(p.visits, el.dataset.id); openForm('עריכת ביקור', VF, v, o => { Object.assign(v, o); }); },
   vDel: el => { const p = getP(el), v = findIn(p.visits, el.dataset.id); if (!delConfirm(`את הביקור מ-${fmtD(v.date)}`)) return; p.visits = p.visits.filter(x => x !== v); p.defects.forEach(d => { if (d.visitId === v.id) d.visitId = ''; }); save(); render(); },
   vDone: el => { const p = getP(el), v = findIn(p.visits, el.dataset.id); v.done = !v.done; save(); render(); toast(v.done ? 'הביקור סומן כבוצע' : 'הסימון בוטל'); },
+  vCheck: el => {
+    const p = getP(el), v = findIn(p.visits, el.dataset.id), cs = curStage(p);
+    openForm('📋 רשימת בדיקה – בחירת שלב', [{ k: 'stage', l: 'לאיזה שלב הבדיקה?', t: 'sel', o: Object.keys(CHECKS) }], { stage: v.checkStage || (CHECKS[cs] ? cs : 'כללי') }, o => { checkForm(p, v, o.stage); return false; });
+  },
+  vNext: el => {
+    const p = getP(el), v = findIn(p.visits, el.dataset.id), base = v.date > today() ? v.date : today();
+    openForm('➕ ביקור המשך – ' + p.name, VF, { date: addDays(base, 7), time: v.time || '09:00', purpose: 'ביקור המשך' + (v.purpose ? ' – ' + v.purpose.replace(/^ביקור המשך – /, '') : '') }, o => { p.visits.push({ id: uid(), ...o }); setTimeout(() => toast('📅 ביקור ההמשך נקבע ל-' + fmtD(o.date)), 60); });
+  },
+  vAddOn: el => withProject('ביקור חדש – ' + fmtD(el.dataset.date), () => VF, { date: el.dataset.date, time: '09:00' }, (p, o) => { p.visits.push({ id: uid(), ...o }); }),
+  calM: el => { const d = +el.dataset.d; ui.calOff = d ? (ui.calOff || 0) + d : 0; render(); },
+  dReport: () => {
+    const projs = ui.view === 'project' && cur() ? [cur()] : S.projects;
+    const ds = projs.flatMap(openDefects); if (!ds.length) return toast('אין ליקויים פתוחים 👍');
+    const names = [...new Set(ds.map(d => d.who).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
+    const o = [['', `כל הליקויים הפתוחים (${ds.length})`]].concat(names.map(n => [n, `${n} (${ds.filter(d => d.who === n).length})`]));
+    if (ds.some(d => !d.who)) o.push(['-', 'ללא אחראי']);
+    openForm('🖨️ דוח ליקויים פתוחים', [{ k: 'who', l: 'למי הדוח?', t: 'sel', o }], {}, f => { setTimeout(() => printDefects(projs, f.who), 80); });
+  },
   vPrint: el => { const p = getP(el); printVisit(p, findIn(p.visits, el.dataset.id)); },
   // ליקויים
   dAdd: el => {
@@ -689,6 +1048,15 @@ const ACT = {
     for (const p of S.projects.filter(p => p.sample)) { for (const f of p.files) await delFile(f.id); for (const d of p.defects) for (const f of d.photos) await delFile(f); }
     S.projects = S.projects.filter(p => !p.sample); save(); render(); toast('נתוני הדוגמה נמחקו');
   },
+  zoom: el => { PREF.zoom = Math.max(0, Math.min(2, (PREF.zoom || 0) + (+el.dataset.d))); applyPrefs(); toast('🔠 גודל הכתב: ' + ['רגיל', 'גדול', 'גדול מאוד'][PREF.zoom]); },
+  dark: () => { PREF.dark = !PREF.dark; applyPrefs(); render(); toast(PREF.dark ? '🌙 מצב לילה' : '☀️ מצב יום'); },
+  fab: () => { const m = $('#fabm'); m.hidden = !m.hidden; },
+  tour: () => tourStart(),
+  tourNext: () => { TI++; tourShow(); },
+  tourPrev: () => { TI--; tourShow(); },
+  tourEnd: () => tourEnd(),
+  tourSkip: () => { PREF.toured = true; applyPrefs(); render(); },
+  gqClear: () => { ui.gq = ''; render(); },
   lbClose: () => lbClose(),
   lbPrev: () => lbStep(-1),
   lbNext: () => lbStep(1),
@@ -737,15 +1105,16 @@ async function printVisit(p, v) {
   const dRows = list => list.map((d, i) => `<tr><td>${i + 1}</td><td><b>${esc(d.text)}</b>${d.notes ? `<div>${esc(d.notes)}</div>` : ''}</td><td>${esc(d.where) || ''}</td><td>${esc(d.who) || ''}</td><td>${fmtD(d.due)}</td><td>${d.status === 'fixed' ? 'תוקן' : 'פתוח'}</td><td>${d.photos.map(f => urls[f] ? `<img src="${urls[f]}" alt="">` : '').join('')}</td></tr>`).join('');
   const head = '<tr><th>#</th><th>הליקוי</th><th>מיקום</th><th>באחריות</th><th>לתקן עד</th><th>מצב</th><th>תמונות</th></tr>';
   $('#printArea').innerHTML = `<div class="rep" dir="rtl">
-    <div class="hd"><div><h1>דוח ביקור באתר</h1><div>${esc(p.name)}</div></div><div style="text-align:left"><b>${esc(S.owner.name)}</b><div>${esc(S.owner.title)}</div>${S.owner.phone ? `<div>${esc(S.owner.phone)}</div>` : ''}${S.owner.email ? `<div>${esc(S.owner.email)}</div>` : ''}</div></div>
+    <div class="hd">${lockupHtml(S.owner.name, S.owner.title)}<div style="text-align:left"><h1>דוח ביקור באתר</h1><div>${esc(p.name)}</div>${S.owner.phone ? `<div>${esc(S.owner.phone)}</div>` : ''}${S.owner.email ? `<div>${esc(S.owner.email)}</div>` : ''}</div></div>
     <table><tr><th>פרויקט</th><td>${esc(p.name)}</td><th>תאריך הביקור</th><td>${dayName(v.date)}, ${fmtD(v.date)}${v.time ? ' · ' + esc(v.time) : ''}</td></tr>
       <tr><th>כתובת</th><td>${esc(p.address) || ''}</td><th>לקוח</th><td>${esc(p.client) || ''}</td></tr>
       <tr><th>קבלן מבצע</th><td>${esc(p.contractor) || ''}</td><th>שלב נוכחי</th><td>${esc(curStage(p))} (${progress(p)}%)</td></tr>
       <tr><th>מטרת הביקור</th><td colspan="3">${esc(v.purpose) || ''}</td></tr></table>
     <h2>ממצאים והערות</h2><div class="pre" style="border:1px solid #c9d2d7;padding:8px;min-height:60px">${esc(v.notes) || '—'}</div>
+    ${Object.keys(v.checks || {}).length ? `<h2>רשימת בדיקה – ${esc(v.checkStage || '')}</h2><table><tr><th>#</th><th>סעיף</th><th>תוצאה</th></tr>${Object.entries(v.checks).map(([k, r], i) => `<tr><td>${i + 1}</td><td>${esc(k)}</td><td>${CHK_TXT[r] || ''}</td></tr>`).join('')}</table>` : ''}
     <h2>ליקויים שנמצאו בביקור</h2>${defs.length ? `<table>${head}${dRows(defs)}</table>` : '<p>לא נרשמו ליקויים בביקור זה.</p>'}
     ${openOther.length ? `<h2>ליקויים פתוחים מביקורים קודמים</h2><table>${head}${dRows(openOther)}</table>` : ''}
-    <div class="sign"><div>חתימת המפקח: ____________________</div><div>תאריך: ${fmtD(today())}</div></div></div>`;
+    <div class="sign"><div>חתימת המפקח: ____________________</div><div>תאריך: ${fmtD(today())}</div></div><div class="ft">${esc(S.owner.name)} · ${SLOGAN}</div></div>`;
   await Promise.all($$('#printArea img').map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; })));
   document.body.classList.add('printing');
   window.print();
@@ -781,7 +1150,7 @@ function loadSample() {
   const mk = (o, doneN) => fixP({ id: uid(), sample: true, created: t, stages: DEF_STAGES.map((n, i) => ({ id: uid(), name: n, done: i < doneN, date: i < doneN ? addDays(t, -90 + i * 12) : '' })), ...o });
   const a = mk({ name: 'בניין מגורים – רח׳ הרב שך 11', address: 'רח׳ הרב שך 11, בני ברק', client: 'משפחת כהן', clientPhone: '03-0000000', contractor: 'אברהם בנייה בע״מ', status: 'active', start: addDays(t, -120), end: addDays(t, 200), notes: 'פרויקט לדוגמה' }, 3);
   const va = uid();
-  a.visits = [{ id: uid(), date: t, time: '09:00', purpose: 'בדיקת ברזל לפני יציקת תקרה', notes: '', done: false }, { id: va, date: addDays(t, -7), time: '10:30', purpose: 'ביקור שבועי', notes: 'העבודה מתקדמת לפי הלו״ז. נמצאו סדקים בקיר המערבי.', done: true }];
+  a.visits = [{ id: uid(), date: t, time: '09:00', purpose: 'בדיקת ברזל לפני יציקת תקרה', notes: '', done: false }, { id: va, date: addDays(t, -7), time: '10:30', purpose: 'ביקור שבועי', notes: 'העבודה מתקדמת לפי הלו״ז. נמצאו סדקים בקיר המערבי.', done: true, checkStage: 'בנייה וקירות', checks: { 'אנכיות ומישוריות הקירות': 'bad', 'חגורות ועמודונים': 'ok', 'פתחים ומשקופים לפי התוכנית': 'ok', 'קשירה לשלד': 'ok' } }];
   a.defects = [{ id: uid(), text: 'סדקים בקיר המערבי', where: 'קומה 2, דירה 5', who: 'אברהם בנייה בע״מ', due: addDays(t, -2), visitId: va, status: 'open', photos: [], notes: '' }, { id: uid(), text: 'איטום חסר במרפסת', where: 'קומה 1', who: 'אברהם בנייה בע״מ', due: addDays(t, 5), visitId: va, status: 'open', photos: [], notes: '' }];
   a.tasks = [{ id: uid(), text: 'לבקש מהקבלן לוח זמנים מעודכן', who: 'אהרן', due: t, done: false }, { id: uid(), text: 'לבדוק תוכנית חשמל מעודכנת', who: 'יוסף – יועץ חשמל', due: addDays(t, -1), done: false }];
   a.contacts = [{ id: uid(), name: 'משה כהן', role: 'לקוח', phone: '050-0000000', email: '' }, { id: uid(), name: 'אברהם בנייה בע״מ', role: 'קבלן ראשי', phone: '03-0000001', email: '' }, { id: uid(), name: 'יוסף – יועץ חשמל', role: 'יועץ חשמל', phone: '', email: '' }];
@@ -799,7 +1168,9 @@ function loadSample() {
 
 /* ---------- אירועים ---------- */
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-act]'); if (!el) return;
+  const el = e.target.closest('[data-act]');
+  const fm = $('#fabm'); if (fm && !fm.hidden && (!el || el.dataset.act !== 'fab')) fm.hidden = true;
+  if (!el) return;
   const f = ACT[el.dataset.act]; if (!f) return;
   e.preventDefault(); e.stopPropagation();
   Promise.resolve().then(() => f(el)).catch(err => { console.error(err); toast('שגיאה: ' + err.message); });
@@ -811,20 +1182,23 @@ document.addEventListener('input', e => {
   const n = $(`[data-inp="${t.dataset.inp}"]`); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
 });
 document.addEventListener('keydown', e => {
+  if (!$('#tour').hidden) { if (e.key === 'Escape') tourEnd(); else if (e.key === 'ArrowLeft' && TI < TS.length - 1) { TI++; tourShow(); } else if (e.key === 'ArrowRight' && TI > 0) { TI--; tourShow(); } return; }
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+  if (e.key === '/' && !typing && $('#modal').hidden && $('#gq')) { e.preventDefault(); $('#gq').focus(); return; }
   if (!$('#lb').hidden) { if (e.key === 'Escape') lbClose(); else if (e.key === 'ArrowLeft') lbStep(1); else if (e.key === 'ArrowRight') lbStep(-1); return; }
   if (e.key === 'Escape' && !$('#modal').hidden) closeModal();
 });
 
 /* ---------- כניסה ---------- */
 function setupScreen() {
-  $('#app').innerHTML = `<div class="lock"><form class="box" id="setupF" autocomplete="off"><div class="logo">🏗️</div><h1>ברוכים הבאים</h1>
+  $('#app').innerHTML = `<div class="lock">${SKYLINE}<form class="box" id="setupF" autocomplete="off">${lockupHtml('אהרן ניימן')}<h1>👋 ברוכים הבאים</h1>
     <p class="sub">מערכת לניהול פרויקטים של פיקוח בנייה. הנתונים נשמרים בדפדפן הזה, במחשב הזה.</p>
-    <label class="f"><span>שם</span><input name="name" value="אהרן ניימן"></label>
-    <label class="f"><span>סיסמה לכניסה (מומלץ)</span><input type="password" name="pw" autocomplete="new-password"></label>
-    <label class="f"><span>הסיסמה שוב</span><input type="password" name="pw2" autocomplete="new-password"></label>
+    <label class="f"><span>🏷️ שם</span><input name="name" value="אהרן ניימן"></label>
+    <label class="f"><span>🔑 סיסמה לכניסה (מומלץ)</span><input type="password" name="pw" autocomplete="new-password"></label>
+    <label class="f"><span>🔑 הסיסמה שוב</span><input type="password" name="pw2" autocomplete="new-password"></label>
     <p class="note">אם שוכחים את הסיסמה אי אפשר לשחזר את הנתונים, לכן כדאי לשמור גיבוי מדי פעם.</p>
     <div class="err" id="setupErr"></div>
-    <button class="btn pri wide" type="submit">כניסה למערכת</button><button class="btn ghost wide" type="button" id="noPw">להמשיך בלי סיסמה</button></form></div>`;
+    <button class="btn pri wide" type="submit">🚪 כניסה למערכת</button><button class="btn ghost wide" type="button" id="noPw">להמשיך בלי סיסמה</button></form></div>`;
   const fm = $('#setupF'), err = $('#setupErr');
   const start = async pw => {
     await useDek(crypto.getRandomValues(new Uint8Array(32))); await writeMeta(pw);
@@ -840,9 +1214,9 @@ function setupScreen() {
   $('#noPw').onclick = () => start(null);
 }
 function lockScreen(meta) {
-  $('#app').innerHTML = `<div class="lock"><form class="box" id="lockF"><div class="logo">🔒</div><h1>כניסה</h1><p class="sub">פיקוח בנייה – ניהול פרויקטים</p>
-    <label class="f"><span>סיסמה</span><input type="password" name="pw" autocomplete="current-password" autofocus></label><div class="err" id="lockErr"></div>
-    <button class="btn pri wide" type="submit">כניסה</button></form></div>`;
+  $('#app').innerHTML = `<div class="lock">${SKYLINE}<form class="box" id="lockF">${lockupHtml('אהרן ניימן')}<h1>🔒 כניסה</h1>
+    <label class="f"><span>🔑 סיסמה</span><input type="password" name="pw" autocomplete="current-password" autofocus></label><div class="err" id="lockErr"></div>
+    <button class="btn pri wide" type="submit">🚪 כניסה</button></form></div>`;
   const fm = $('#lockF');
   fm.elements.pw.focus();
   fm.onsubmit = async e => {
@@ -854,6 +1228,7 @@ function lockScreen(meta) {
   };
 }
 (async function boot() {
+  applyPrefs();
   try {
     const meta = await dbGet('kv', 'meta');
     if (!meta) return setupScreen();
