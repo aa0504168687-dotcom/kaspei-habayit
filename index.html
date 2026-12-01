@@ -5870,7 +5870,8 @@ const VID_LIST = [
   { f: 'video-2-import', poster: 'vposter-2.jpg', t: 'ייבוא מהבנק ומכרטיס האשראי', d: 'מורידים קובץ תנועות מהבנק, גוררים לתוכנה, בודקים ומאשרים.', len: '48 שניות' },
   { f: 'video-3-recurring', poster: 'vposter-3.jpg', t: 'הוצאות קבועות ולוח שנה', d: 'מגדירים פעם אחת – ונרשם לבד כל חודש. לוח עברי ולועזי.', len: '39 שניות' },
   { f: 'video-4-plan', poster: 'vposter-4.jpg', t: 'תכנון וחיסכון', d: 'מנויים שנשכחו, ויעדי חיסכון לשמחות ולחגים.', len: '50 שניות' },
-  { f: 'video-5-simple', poster: 'vposter-5.jpg', t: 'מבט מהיר', d: 'המסך שנפתח ראשון: כמה נשאר, ורישום הכנסה או הוצאה בלחיצה.', len: '40 שניות' }
+  { f: 'video-5-simple', poster: 'vposter-5.jpg', t: 'מבט מהיר', d: 'המסך שנפתח ראשון: כמה נשאר, ורישום הכנסה או הוצאה בלחיצה.', len: '40 שניות' },
+  { f: 'video-7-phone', poster: 'vposter-7.jpg', t: 'רישום משיחת טלפון', d: 'מחברים את הקו פעם אחת, ואז רושמים הוצאה או הכנסה, ושומעים כמה נשאר – מכל טלפון.', len: 'דקה ו־47 שניות' }
 ];
 /* ---------- שלב 9: סרטוני הדרכה בתוך התוכנה ----------
    הסרטונים בתיקייה assets שליד הקובץ (כמו שקופיות המדריך), ונטענים רק מהאתר עצמו (media-src 'self').
@@ -6533,7 +6534,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612010916';
+const P18_BUILD = '202612011144';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
