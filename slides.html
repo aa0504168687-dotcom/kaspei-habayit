@@ -2,119 +2,224 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<!-- סרטוני ההדרכה בתמונות, למי שהסינון חוסם קובצי וידאו: בלי סקריפטים ובלי קבצים מבחוץ -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; script-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+<!-- מצגות הדרכה (במקום סרטונים, למי שהסינון חוסם וידאו). תמונות רק מהאתר עצמו, בלי חיבורים החוצה -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; font-src 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>סרטוני הדרכה בתמונות – כספי הבית ודירה חדשה</title>
+<title>מצגות הדרכה – כספי הבית ודירה חדשה</title>
 <link rel="icon" href="assets/icon-kaspei-192.png">
 <style>
-  :root{--ink:#1f1d3a;--dim:#5b5f7a;--bg:#f6f6fc;--line:#e6e6f2}
+  :root{--ink:#1f1d3a;--dim:#5b5f7a;--bg:#f6f6fc;--line:#e6e6f2;--acc:#f59e0b}
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
   body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
-  .wrap{max-width:1000px;margin:0 auto;padding:0 20px}
-  header{background:linear-gradient(135deg,#1e1b4b,#312e81 55%,#5b21b6);color:#fff;padding:24px 0 34px}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  header{background:linear-gradient(135deg,#1e1b4b,#312e81 55%,#5b21b6);color:#fff;padding:24px 0 38px}
   header a{color:#d9d6ff}
-  h1{font-size:34px;margin:18px 0 6px}
-  .lead{font-size:17px;color:#e2e0ff;margin:0}
-  nav.toc{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
-  nav.toc a{background:rgba(255,255,255,.14);color:#fff;text-decoration:none;border-radius:99px;padding:6px 14px;font-weight:700;font-size:15px}
-  section{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:28px 0;box-shadow:0 8px 26px rgba(49,46,129,.08);scroll-margin-top:12px}
-  h2{font-size:22px;margin:0 0 12px}
-  .len{display:inline-block;background:#ede9fe;color:#5b21b6;font-weight:700;border-radius:99px;padding:1px 10px;font-size:13px;margin-inline-start:8px;vertical-align:middle}
-  figure{margin:0 0 22px}
-  figure img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
-  figcaption{color:var(--dim);font-size:15.5px;margin-top:6px}
-  figcaption b{display:inline-block;min-width:26px;text-align:center;background:#4f46e5;color:#fff;border-radius:99px;margin-inline-end:6px;font-size:13px}
-  .top-link{color:#4338ca;font-weight:700;font-size:15px}
-  footer{padding:20px 0 40px;text-align:center;color:var(--dim);font-size:15px}
+  h1{font-size:36px;margin:18px 0 6px}
+  .lead{font-size:17.5px;color:#e2e0ff;margin:0}
+  main{padding:34px 0 10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:24px}
+  .card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 8px 26px rgba(49,46,129,.08);transition:transform .2s,box-shadow .2s}
+  .card:hover,.card:focus-visible{transform:translateY(-4px);box-shadow:0 16px 36px rgba(49,46,129,.18);outline:none}
+  .thumb{position:relative;display:block;aspect-ratio:16/10;background:#1e1b4b;overflow:hidden}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+  .card:hover .thumb img{transform:scale(1.04)}
+  .play{position:absolute;inset:0;margin:auto;width:66px;height:66px;border-radius:50%;background:rgba(30,27,75,.82);color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;padding-inline-start:4px;box-shadow:0 0 0 6px rgba(255,255,255,.25)}
+  .cnt{position:absolute;bottom:10px;inset-inline-start:10px;background:rgba(30,27,75,.85);color:#fff;font-size:13px;font-weight:700;border-radius:99px;padding:2px 11px}
+  .txt{padding:13px 17px 17px;display:flex;flex-direction:column;gap:2px}
+  .txt b{font-size:19px}
+  .txt small{font-size:15px;color:var(--dim)}
+  footer{padding:30px 0 40px;text-align:center;color:var(--dim);font-size:15px}
+  /* נגן המצגת */
+  .pl{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at top,#2a2566,#0f0c29 70%);color:#fff;display:flex;flex-direction:column;opacity:0;transition:opacity .3s}
+  .pl.on{opacity:1}
+  .pl[hidden]{display:none}
+  .pl-top{display:flex;align-items:center;gap:14px;padding:14px 20px 8px}
+  .pl-top h2{margin:0;font-size:20px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pl-top .n{color:#c7d2fe;font-size:15px;font-weight:600;white-space:nowrap}
+  .ib{background:rgba(255,255,255,.12);border:0;color:#fff;width:42px;height:42px;border-radius:12px;font-size:19px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .ib:hover{background:rgba(255,255,255,.24)}
+  .segs{display:flex;gap:5px;padding:4px 20px 12px;direction:rtl}
+  .segs i{flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden;position:relative;cursor:pointer}
+  .segs i b{position:absolute;inset:0;inset-inline-end:auto;width:0;background:var(--acc);border-radius:9px}
+  .segs i.done b{width:100%}
+  .stage{flex:1;min-height:0;position:relative;margin:0 20px;display:flex;align-items:center;justify-content:center}
+  .frame{position:relative;height:100%;max-width:100%;aspect-ratio:16/10;max-height:100%;border-radius:16px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.55);background:#000}
+  .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .7s ease}
+  .frame img.show{opacity:1}
+  .frame img.zoom{animation:kb var(--dur,8s) ease-out forwards}
+  @keyframes kb{from{transform:scale(1)}to{transform:scale(1.035)}}
+  .tap{position:absolute;top:0;bottom:0;width:30%;cursor:pointer;z-index:2}
+  .tap.r{right:0}.tap.l{left:0}
+  .end{position:absolute;inset:0;z-index:3;background:rgba(15,12,41,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+  .end[hidden]{display:none}
+  .end h3{margin:0;font-size:26px}
+  .end .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .btn{border:0;border-radius:14px;padding:12px 22px;font:700 16px "Segoe UI",Arial,sans-serif;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
+  .btn.pri{background:linear-gradient(135deg,#4f46e5,#7c3aed)}
+  .btn:hover{filter:brightness(1.15)}
+  .pl-bot{display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 20px 18px}
+  .pl-bot .pp{width:58px;height:58px;border-radius:50%;font-size:22px;background:linear-gradient(135deg,#4f46e5,#7c3aed)}
+  .hint{color:#a5b4fc;font-size:13px;text-align:center;padding-bottom:10px}
+  @media (max-width:700px){h1{font-size:28px}.stage{margin:0 8px}.pl-top h2{font-size:17px}.hint{display:none}}
+  @media (prefers-reduced-motion:reduce){.frame img.zoom{animation:none}.frame img{transition:none}}
 </style>
 </head>
 <body>
-<header id="top">
+<header>
   <div class="wrap">
-    <a href="videos.html">→ חזרה לדף הסרטונים</a>
-    <h1>🖼️ סרטוני ההדרכה בתמונות</h1>
-    <p class="lead">אותם סרטונים, שלב אחרי שלב בתמונות – למי שהסרטון לא נפתח אצלו (חלק מחברות הסינון חוסמות קובצי וידאו).</p>
-    <nav class="toc" aria-label="הסרטונים"><a href="#video-1-start">1. התחלה מהירה</a><a href="#video-2-import">2. ייבוא מהבנק ומכרטיס האשראי</a><a href="#video-3-recurring">3. הוצאות קבועות ולוח שנה</a><a href="#video-4-plan">4. תכנון וחיסכון</a><a href="#video-5-simple">5. מבט מהיר</a><a href="#video-7-phone">6. רישום משיחת טלפון</a><a href="#video-6-dira">7. דירה חדשה – ציוד וליקויים</a></nav>
+    <a href="videos.html">→ לדף הסרטונים</a>
+    <h1>🎞️ מצגות הדרכה</h1>
+    <p class="lead">כל הדרכה כמצגת קצרה שמתקדמת לבד, שלב אחרי שלב – גם במחשבים שהסינון בהם חוסם סרטונים.</p>
   </div>
 </header>
 <main class="wrap">
-    <section id="video-1-start">
-      <h2>1. התחלה מהירה<span class="len">7 שלבים</span></h2>
-      <figure><img src="assets/vs-video-1-start-01.jpg" alt="בפעם הראשונה שפותחים את כספי הבית, בוחרים סיסמה. היא מצפינה את כל הנתונים, ולכן כדאי לרשום אותה במקום בטוח." width="1280" height="800" loading="lazy"><figcaption><b>1</b> בפעם הראשונה שפותחים את כספי הבית, בוחרים סיסמה. היא מצפינה את כל הנתונים, ולכן כדאי לרשום אותה במקום בטוח.</figcaption></figure>
-      <figure><img src="assets/vs-video-1-start-02.jpg" alt="זה הדשבורד. כאן רואים במבט אחד כמה נכנס החודש, כמה יצא, וכמה נשאר." width="1280" height="800" loading="lazy"><figcaption><b>2</b> זה הדשבורד. כאן רואים במבט אחד כמה נכנס החודש, כמה יצא, וכמה נשאר.</figcaption></figure>
-      <figure><img src="assets/vs-video-1-start-03.jpg" alt="התחזית מראה מה צפוי עד סוף החודש, כולל ההוצאות הקבועות שעוד לא ירדו." width="1280" height="800" loading="lazy"><figcaption><b>3</b> התחזית מראה מה צפוי עד סוף החודש, כולל ההוצאות הקבועות שעוד לא ירדו.</figcaption></figure>
-      <figure><img src="assets/vs-video-1-start-04.jpg" alt="כדי לרשום הוצאה חדשה, לוחצים על הכפתור פלוס. הוא נמצא בכל המסכים." width="1280" height="800" loading="lazy"><figcaption><b>4</b> כדי לרשום הוצאה חדשה, לוחצים על הכפתור פלוס. הוא נמצא בכל המסכים.</figcaption></figure>
-      <figure><img src="assets/vs-video-1-start-05.jpg" alt="רושמים את הסכום, ומה קנינו. התוכנה מציעה קטגוריה לבד, לפי מה שנרשם בעבר." width="1280" height="800" loading="lazy"><figcaption><b>5</b> רושמים את הסכום, ומה קנינו. התוכנה מציעה קטגוריה לבד, לפי מה שנרשם בעבר.</figcaption></figure>
-      <figure><img src="assets/vs-video-1-start-06.jpg" alt="ההוצאה נשמרה, והיא מופיעה ברשימת העסקאות." width="1280" height="800" loading="lazy"><figcaption><b>6</b> ההוצאה נשמרה, והיא מופיעה ברשימת העסקאות.</figcaption></figure>
-      <figure><img src="assets/vs-video-1-start-07.jpg" alt="זהו! רושמים כל הוצאה מיד, והתמונה של הבית תמיד מעודכנת." width="1280" height="800" loading="lazy"><figcaption><b>7</b> זהו! רושמים כל הוצאה מיד, והתמונה של הבית תמיד מעודכנת.</figcaption></figure>
-      <a class="top-link" href="#top">↑ לרשימת הסרטונים</a>
-    </section>
-    <section id="video-2-import">
-      <h2>2. ייבוא מהבנק ומכרטיס האשראי<span class="len">6 שלבים</span></h2>
-      <figure><img src="assets/vs-video-2-import-01.jpg" alt="אפשר לייבא את כל התנועות מהבנק או מכרטיס האשראי, בלי להקליד. נכנסים למסך הגדרות וגיבוי." width="1280" height="800" loading="lazy"><figcaption><b>1</b> אפשר לייבא את כל התנועות מהבנק או מכרטיס האשראי, בלי להקליד. נכנסים למסך הגדרות וגיבוי.</figcaption></figure>
-      <figure><img src="assets/vs-video-2-import-02.jpg" alt="קודם מורידים מהאתר של הבנק את פירוט התנועות לקובץ, ואז גוררים אותו לכאן, או לוחצים על בחירת קבצים." width="1280" height="800" loading="lazy"><figcaption><b>2</b> קודם מורידים מהאתר של הבנק את פירוט התנועות לקובץ, ואז גוררים אותו לכאן, או לוחצים על בחירת קבצים.</figcaption></figure>
-      <figure><img src="assets/vs-video-2-import-03.jpg" alt="התוכנה מזהה לבד מאיזה בנק או חברת אשראי הקובץ, ומסדרת את העמודות." width="1280" height="800" loading="lazy"><figcaption><b>3</b> התוכנה מזהה לבד מאיזה בנק או חברת אשראי הקובץ, ומסדרת את העמודות.</figcaption></figure>
-      <figure><img src="assets/vs-video-2-import-04.jpg" alt="בטבלה רואים בדיוק מה ייובא: תאריך, תיאור, קטגוריה וסכום. כפילויות מסומנות מראש." width="1280" height="800" loading="lazy"><figcaption><b>4</b> בטבלה רואים בדיוק מה ייובא: תאריך, תיאור, קטגוריה וסכום. כפילויות מסומנות מראש.</figcaption></figure>
-      <figure><img src="assets/vs-video-2-import-05.jpg" alt="אם הכל נכון, לוחצים על ייבוא." width="1280" height="800" loading="lazy"><figcaption><b>5</b> אם הכל נכון, לוחצים על ייבוא.</figcaption></figure>
-      <figure><img src="assets/vs-video-2-import-06.jpg" alt="העסקאות נוספו לרשימה. מומלץ לייבא פעם בחודש, מכל חשבון ומכל כרטיס." width="1280" height="800" loading="lazy"><figcaption><b>6</b> העסקאות נוספו לרשימה. מומלץ לייבא פעם בחודש, מכל חשבון ומכל כרטיס.</figcaption></figure>
-      <a class="top-link" href="#top">↑ לרשימת הסרטונים</a>
-    </section>
-    <section id="video-3-recurring">
-      <h2>3. הוצאות קבועות ולוח שנה<span class="len">5 שלבים</span></h2>
-      <figure><img src="assets/vs-video-3-recurring-01.jpg" alt="הוצאות והכנסות שחוזרות כל חודש, כמו שכר דירה או משכורת, מגדירים פעם אחת כקבועות." width="1280" height="800" loading="lazy"><figcaption><b>1</b> הוצאות והכנסות שחוזרות כל חודש, כמו שכר דירה או משכורת, מגדירים פעם אחת כקבועות.</figcaption></figure>
-      <figure><img src="assets/vs-video-3-recurring-02.jpg" alt="בוחרים הוצאה, רושמים סכום, באיזה יום בחודש היא יורדת, ותיאור קצר." width="1280" height="800" loading="lazy"><figcaption><b>2</b> בוחרים הוצאה, רושמים סכום, באיזה יום בחודש היא יורדת, ותיאור קצר.</figcaption></figure>
-      <figure><img src="assets/vs-video-3-recurring-03.jpg" alt="מעכשיו ההוצאה נרשמת לבד בכל חודש, בלי כפילויות." width="1280" height="800" loading="lazy"><figcaption><b>3</b> מעכשיו ההוצאה נרשמת לבד בכל חודש, בלי כפילויות.</figcaption></figure>
-      <figure><img src="assets/vs-video-3-recurring-04.jpg" alt="בהמשך המסך יש לוח שנה. בכל יום רואים את התאריך העברי והלועזי, ואת הקבועות שיורדות בו." width="1280" height="800" loading="lazy"><figcaption><b>4</b> בהמשך המסך יש לוח שנה. בכל יום רואים את התאריך העברי והלועזי, ואת הקבועות שיורדות בו.</figcaption></figure>
-      <figure><img src="assets/vs-video-3-recurring-05.jpg" alt="אפשר לסדר את הלוח לפי חודש עברי או לפי חודש לועזי. הבחירה נשמרת." width="1280" height="800" loading="lazy"><figcaption><b>5</b> אפשר לסדר את הלוח לפי חודש עברי או לפי חודש לועזי. הבחירה נשמרת.</figcaption></figure>
-      <a class="top-link" href="#top">↑ לרשימת הסרטונים</a>
-    </section>
-    <section id="video-4-plan">
-      <h2>4. תכנון וחיסכון<span class="len">5 שלבים</span></h2>
-      <figure><img src="assets/vs-video-4-plan-01.jpg" alt="במסך תכנון וחיסכון מתכננים קדימה: יעדים, חגים, שמחות, ומנויים שכדאי לבדוק." width="1280" height="800" loading="lazy"><figcaption><b>1</b> במסך תכנון וחיסכון מתכננים קדימה: יעדים, חגים, שמחות, ומנויים שכדאי לבדוק.</figcaption></figure>
-      <figure><img src="assets/vs-video-4-plan-02.jpg" alt="התוכנה מוצאת לבד חיובים קטנים שחוזרים כל חודש, ומראה כמה הם עולים בשנה. לכל אחד שואלים: עדיין צריך?" width="1280" height="800" loading="lazy"><figcaption><b>2</b> התוכנה מוצאת לבד חיובים קטנים שחוזרים כל חודש, ומראה כמה הם עולים בשנה. לכל אחד שואלים: עדיין צריך?</figcaption></figure>
-      <figure><img src="assets/vs-video-4-plan-03.jpg" alt="מה שסימנתם לבטל נכנס לרשימה, עם החיסכון השנתי. אחרי שמבטלים מול החברה, לוחצים ביטלתי." width="1280" height="800" loading="lazy"><figcaption><b>3</b> מה שסימנתם לבטל נכנס לרשימה, עם החיסכון השנתי. אחרי שמבטלים מול החברה, לוחצים ביטלתי.</figcaption></figure>
-      <figure><img src="assets/vs-video-4-plan-04.jpg" alt="יעד חיסכון: רושמים שם, כמה צריך, ועד מתי. התוכנה מחשבת כמה להפריש כל חודש." width="1280" height="800" loading="lazy"><figcaption><b>4</b> יעד חיסכון: רושמים שם, כמה צריך, ועד מתי. התוכנה מחשבת כמה להפריש כל חודש.</figcaption></figure>
-      <figure><img src="assets/vs-video-4-plan-05.jpg" alt="רואים כמה כבר נאסף, וכמה חסר. כך מגיעים לשמחות ולחגים מוכנים, בעזרת השם." width="1280" height="800" loading="lazy"><figcaption><b>5</b> רואים כמה כבר נאסף, וכמה חסר. כך מגיעים לשמחות ולחגים מוכנים, בעזרת השם.</figcaption></figure>
-      <a class="top-link" href="#top">↑ לרשימת הסרטונים</a>
-    </section>
-    <section id="video-5-simple">
-      <h2>5. מבט מהיר<span class="len">5 שלבים</span></h2>
-      <figure><img src="assets/vs-video-5-simple-01.jpg" alt="מבט מהיר הוא המסך שנפתח ראשון בכל פעם. אפשר לחזור אליו תמיד מהכפתור בראש התפריט." width="1280" height="800" loading="lazy"><figcaption><b>1</b> מבט מהיר הוא המסך שנפתח ראשון בכל פעם. אפשר לחזור אליו תמיד מהכפתור בראש התפריט.</figcaption></figure>
-      <figure><img src="assets/vs-video-5-simple-02.jpg" alt="שלושה כפתורים גדולים: הכנסה, הוצאה, וכמה נשאר. מתאים מאוד גם להורים ולסבים." width="1280" height="800" loading="lazy"><figcaption><b>2</b> שלושה כפתורים גדולים: הכנסה, הוצאה, וכמה נשאר. מתאים מאוד גם להורים ולסבים.</figcaption></figure>
-      <figure><img src="assets/vs-video-5-simple-03.jpg" alt="לוחצים הוצאה, רושמים סכום, ושומרים. זה הכל." width="1280" height="800" loading="lazy"><figcaption><b>3</b> לוחצים הוצאה, רושמים סכום, ושומרים. זה הכל.</figcaption></figure>
-      <figure><img src="assets/vs-video-5-simple-04.jpg" alt="למעלה תמיד רואים כמה נשאר החודש, בגדול." width="1280" height="800" loading="lazy"><figcaption><b>4</b> למעלה תמיד רואים כמה נשאר החודש, בגדול.</figcaption></figure>
-      <figure><img src="assets/vs-video-5-simple-05.jpg" alt="כאן גם סרטוני ההדרכה, וכפתור לשתף חבר. והכפתור לתוכנה המלאה מחזיר לכל המסכים." width="1280" height="800" loading="lazy"><figcaption><b>5</b> כאן גם סרטוני ההדרכה, וכפתור לשתף חבר. והכפתור לתוכנה המלאה מחזיר לכל המסכים.</figcaption></figure>
-      <a class="top-link" href="#top">↑ לרשימת הסרטונים</a>
-    </section>
-    <section id="video-7-phone">
-      <h2>6. רישום משיחת טלפון<span class="len">11 שלבים</span></h2>
-      <figure><img src="assets/vs-video-7-phone-01.jpg" alt="אפשר לרשום הוצאות והכנסות גם משיחת טלפון רגילה, מכל טלפון. בשביל זה מחברים את התוכנה לקו הטלפוני, במסך הגדרות וגיבוי." width="1280" height="800" loading="lazy"><figcaption><b>1</b> אפשר לרשום הוצאות והכנסות גם משיחת טלפון רגילה, מכל טלפון. בשביל זה מחברים את התוכנה לקו הטלפוני, במסך הגדרות וגיבוי.</figcaption></figure>
-      <figure><img src="assets/vs-video-7-phone-02.jpg" alt="לוחצים על חיבור לקו הטלפוני, ומאשרים. צריך לעשות את זה רק פעם אחת." width="1280" height="800" loading="lazy"><figcaption><b>2</b> לוחצים על חיבור לקו הטלפוני, ומאשרים. צריך לעשות את זה רק פעם אחת.</figcaption></figure>
-      <figure><img src="assets/vs-video-7-phone-03.jpg" alt="התוכנה נותנת קוד אישי בן שש ספרות, ומציגה את מספר הקו. כדאי לרשום את הקוד ולשמור אותו במקום בטוח." width="1280" height="800" loading="lazy"><figcaption><b>3</b> התוכנה נותנת קוד אישי בן שש ספרות, ומציגה את מספר הקו. כדאי לרשום את הקוד ולשמור אותו במקום בטוח.</figcaption></figure>
-      <figure><img src="assets/vs-video-7-phone-04.jpg" alt="כאן רואים את תפריט הקטגוריות שישמעו בטלפון, ואת המקש של כל קטגוריה. הקטגוריות הנפוצות אצלכם מופיעות ראשונות." width="1280" height="800" loading="lazy"><figcaption><b>4</b> כאן רואים את תפריט הקטגוריות שישמעו בטלפון, ואת המקש של כל קטגוריה. הקטגוריות הנפוצות אצלכם מופיעות ראשונות.</figcaption></figure>
-      <figure><img src="assets/vs-video-7-phone-05.jpg" alt="מתקשרים לקו 077-226-7952. אחרי הברכה, מקישים את הקוד האישי." width="1280" height="800" loading="lazy"><figcaption><b>5</b> מתקשרים לקו 077-226-7952. אחרי הברכה, מקישים את הקוד האישי.</figcaption></figure>
-      <figure><img src="assets/vs-video-7-phone-06.jpg" alt="בתפריט: 1 – רישום הוצאה, 2 – רישום הכנסה, 3 – לשמוע כמה נכנס, כמה יצא וכמה נשאר החודש." width="1280" height="800" loading="lazy"><figcaption><b>6</b> בתפריט: 1 – רישום הוצאה, 2 – רישום הכנסה, 3 – לשמוע כמה נכנס, כמה יצא וכמה נשאר החודש.</figcaption></figure>
-      <figure><img src="assets/vs-video-7-phone-07.jpg" alt="מקישים את הסכום בשקלים, ובסוף סולמית. למשל: 150 ואז סולמית." width="1280" height="800" loading="lazy"><figcaption><b>7</b> מקישים את הסכום בשקלים, ובסוף סולמית. למשל: 150 ואז סולמית.</figcaption></figure>
-      <figure><img src="assets/vs-video-7-phone-08.jpg" alt="שומעים את תפריט הקטגוריות, ומקישים את המקש של הקטגוריה המתאימה. 0 – בלי קטגוריה." width="1280" height="800" loading="lazy"><figcaption><b>8</b> שומעים את תפריט הקטגוריות, ומקישים את המקש של הקטגוריה המתאימה. 0 – בלי קטגוריה.</figcaption></figure>
-      <figure><img src="assets/vs-video-7-phone-09.jpg" alt="שומעים מה נרשם, ומקישים 1 לאישור. אחר כך אפשר לרשום עוד, או לסיים את השיחה." width="1280" height="800" loading="lazy"><figcaption><b>9</b> שומעים מה נרשם, ומקישים 1 לאישור. אחר כך אפשר לרשום עוד, או לסיים את השיחה.</figcaption></figure>
-      <figure><img src="assets/vs-video-7-phone-10.jpg" alt="בפעם הבאה שהתוכנה פתוחה במחשב, הרישום נכנס אליה לבד, עם הכיתוב: נרשם בטלפון." width="1280" height="800" loading="lazy"><figcaption><b>10</b> בפעם הבאה שהתוכנה פתוחה במחשב, הרישום נכנס אליה לבד, עם הכיתוב: נרשם בטלפון.</figcaption></figure>
-      <figure><img src="assets/vs-video-7-phone-11.jpg" alt="ואפשר גם ללחוץ כאן, כדי לבדוק מיד אם יש רישומים חדשים מהטלפון. בהצלחה!" width="1280" height="800" loading="lazy"><figcaption><b>11</b> ואפשר גם ללחוץ כאן, כדי לבדוק מיד אם יש רישומים חדשים מהטלפון. בהצלחה!</figcaption></figure>
-      <a class="top-link" href="#top">↑ לרשימת הסרטונים</a>
-    </section>
-    <section id="video-6-dira">
-      <h2>7. דירה חדשה – ציוד וליקויים<span class="len">6 שלבים</span></h2>
-      <figure><img src="assets/vs-video-6-dira-01.jpg" alt="בדירה חדשה יש רשימת ציוד לדירה. לוחצים על ציוד לדירה בתפריט." width="1280" height="800" loading="lazy"><figcaption><b>1</b> בדירה חדשה יש רשימת ציוד לדירה. לוחצים על ציוד לדירה בתפריט.</figcaption></figure>
-      <figure><img src="assets/vs-video-6-dira-02.jpg" alt="אפשר להתחיל מרשימה מוכנה לפי חדרים, כולל ציוד לשבת, ולהוסיף פריטים משלכם." width="1280" height="800" loading="lazy"><figcaption><b>2</b> אפשר להתחיל מרשימה מוכנה לפי חדרים, כולל ציוד לשבת, ולהוסיף פריטים משלכם.</figcaption></figure>
-      <figure><img src="assets/vs-video-6-dira-03.jpg" alt="לכל פריט רושמים תקציב. כשקונים, מסמנים נקנה ורושמים את המחיר בפועל." width="1280" height="800" loading="lazy"><figcaption><b>3</b> לכל פריט רושמים תקציב. כשקונים, מסמנים נקנה ורושמים את המחיר בפועל.</figcaption></figure>
-      <figure><img src="assets/vs-video-6-dira-04.jpg" alt="לפני המסירה עוברים על הדירה, ורושמים כל ליקוי: באיזה חדר, מה הבעיה, וכמה היא חמורה. אפשר לצרף תמונות." width="1280" height="800" loading="lazy"><figcaption><b>4</b> לפני המסירה עוברים על הדירה, ורושמים כל ליקוי: באיזה חדר, מה הבעיה, וכמה היא חמורה. אפשר לצרף תמונות.</figcaption></figure>
-      <figure><img src="assets/vs-video-6-dira-05.jpg" alt="כל הליקויים ברשימה אחת. כשהקבלן מתקן, מסמנים תוקן." width="1280" height="800" loading="lazy"><figcaption><b>5</b> כל הליקויים ברשימה אחת. כשהקבלן מתקן, מסמנים תוקן.</figcaption></figure>
-      <figure><img src="assets/vs-video-6-dira-06.jpg" alt="ובסוף מדפיסים רשימה מסודרת לקבלן. בהצלחה בדירה החדשה!" width="1280" height="800" loading="lazy"><figcaption><b>6</b> ובסוף מדפיסים רשימה מסודרת לקבלן. בהצלחה בדירה החדשה!</figcaption></figure>
-      <a class="top-link" href="#top">↑ לרשימת הסרטונים</a>
-    </section>
+    <div class="grid">
+      <a class="card" href="#video-1-start" data-deck="0">
+        <span class="thumb"><img src="assets/vs-video-1-start-01.jpg" alt="" width="1280" height="800" loading="lazy"><span class="play" aria-hidden="true">▶</span><span class="cnt">7 שקופיות · 54 שניות</span></span>
+        <span class="txt"><b>1. התחלה מהירה</b><small>בחירת סיסמה, לוח המחוונים, ורישום הוצאה ראשונה.</small></span>
+      </a>
+      <a class="card" href="#video-2-import" data-deck="1">
+        <span class="thumb"><img src="assets/vs-video-2-import-01.jpg" alt="" width="1280" height="800" loading="lazy"><span class="play" aria-hidden="true">▶</span><span class="cnt">6 שקופיות · 46 שניות</span></span>
+        <span class="txt"><b>2. ייבוא מהבנק ומכרטיס האשראי</b><small>מורידים קובץ תנועות, גוררים לתוכנה, בודקים ומאשרים.</small></span>
+      </a>
+      <a class="card" href="#video-3-recurring" data-deck="2">
+        <span class="thumb"><img src="assets/vs-video-3-recurring-01.jpg" alt="" width="1280" height="800" loading="lazy"><span class="play" aria-hidden="true">▶</span><span class="cnt">5 שקופיות · 38 שניות</span></span>
+        <span class="txt"><b>3. הוצאות קבועות ולוח שנה</b><small>מגדירים פעם אחת – ונרשם לבד כל חודש.</small></span>
+      </a>
+      <a class="card" href="#video-4-plan" data-deck="3">
+        <span class="thumb"><img src="assets/vs-video-4-plan-01.jpg" alt="" width="1280" height="800" loading="lazy"><span class="play" aria-hidden="true">▶</span><span class="cnt">5 שקופיות · 48 שניות</span></span>
+        <span class="txt"><b>4. תכנון וחיסכון</b><small>מנויים שנשכחו, ויעדי חיסכון לשמחות ולחגים.</small></span>
+      </a>
+      <a class="card" href="#video-5-simple" data-deck="4">
+        <span class="thumb"><img src="assets/vs-video-5-simple-01.jpg" alt="" width="1280" height="800" loading="lazy"><span class="play" aria-hidden="true">▶</span><span class="cnt">5 שקופיות · 39 שניות</span></span>
+        <span class="txt"><b>5. מבט מהיר</b><small>המסך שנפתח ראשון: כמה נשאר, ורישום בלחיצה.</small></span>
+      </a>
+      <a class="card" href="#video-7-phone" data-deck="5">
+        <span class="thumb"><img src="assets/vs-video-7-phone-01.jpg" alt="" width="1280" height="800" loading="lazy"><span class="play" aria-hidden="true">▶</span><span class="cnt">11 שקופיות · כ־2 דקות</span></span>
+        <span class="txt"><b>6. רישום משיחת טלפון</b><small>מחברים את הקו פעם אחת, ורושמים מכל טלפון.</small></span>
+      </a>
+      <a class="card" href="#video-6-dira" data-deck="6">
+        <span class="thumb"><img src="assets/vs-video-6-dira-01.jpg" alt="" width="1280" height="800" loading="lazy"><span class="play" aria-hidden="true">▶</span><span class="cnt">6 שקופיות · 47 שניות</span></span>
+        <span class="txt"><b>7. דירה חדשה – ציוד וליקויים</b><small>רשימת ציוד לפי חדרים, ורשימת ליקויים לקבלן.</small></span>
+      </a>
+    </div>
 </main>
-<footer>💡 כל הנתונים בתמונות הם לדוגמה בלבד · באדיבות <b>ישעיה גליק – בטוח בשבילך</b></footer>
+<footer>💡 כל הנתונים במצגות הם לדוגמה בלבד · באדיבות <b>ישעיה גליק – בטוח בשבילך</b></footer>
+
+<div class="pl" id="pl" hidden role="dialog" aria-modal="true" aria-labelledby="plT">
+  <div class="pl-top">
+    <h2 id="plT"></h2><span class="n" id="plN"></span>
+    <button type="button" class="ib" id="plFs" title="מסך מלא" aria-label="מסך מלא">⛶</button>
+    <button type="button" class="ib" id="plX" title="סגירה (Esc)" aria-label="סגירת המצגת">✕</button>
+  </div>
+  <div class="segs" id="plSegs"></div>
+  <div class="stage"><div class="frame" id="plFrame">
+    <img id="plA" alt=""><img id="plB" alt="">
+    <span class="tap r" id="plTapR" title="הקודם"></span><span class="tap l" id="plTapL" title="הבא"></span>
+    <div class="end" id="plEnd" hidden><h3>✔ סוף המצגת</h3><p id="plEndNext"></p>
+      <div class="row"><button type="button" class="btn" id="plAgain">↻ לצפות שוב</button><button type="button" class="btn pri" id="plNextDeck">למצגת הבאה ←</button><button type="button" class="btn" id="plBack">לכל המצגות</button></div></div>
+  </div></div>
+  <div class="pl-bot">
+    <button type="button" class="ib" id="plPrev" title="הקודם" aria-label="השקופית הקודמת">→</button>
+    <button type="button" class="ib pp" id="plPlay" title="השהיה / המשך (רווח)" aria-label="השהיה">⏸</button>
+    <button type="button" class="ib" id="plNext" title="הבא" aria-label="השקופית הבאה">←</button>
+  </div>
+  <div class="hint">חיצים במקלדת – הקודם/הבא · רווח – השהיה · Esc – סגירה</div>
+</div>
+
+<script>
+const DECKS = [{"f":"video-1-start","t":"התחלה מהירה","d":"בחירת סיסמה, לוח המחוונים, ורישום הוצאה ראשונה.","s":[{"c":"בפעם הראשונה שפותחים את כספי הבית, בוחרים סיסמה. היא מצפינה את כל הנתונים, ולכן כדאי לרשום אותה במקום בטוח.","d":10.8},{"c":"זה הדשבורד. כאן רואים במבט אחד כמה נכנס החודש, כמה יצא, וכמה נשאר.","d":8.2},{"c":"התחזית מראה מה צפוי עד סוף החודש, כולל ההוצאות הקבועות שעוד לא ירדו.","d":6.9},{"c":"כדי לרשום הוצאה חדשה, לוחצים על הכפתור פלוס. הוא נמצא בכל המסכים.","d":7.7},{"c":"רושמים את הסכום, ומה קנינו. התוכנה מציעה קטגוריה לבד, לפי מה שנרשם בעבר.","d":8.5},{"c":"ההוצאה נשמרה, והיא מופיעה ברשימת העסקאות.","d":5.1},{"c":"זהו! רושמים כל הוצאה מיד, והתמונה של הבית תמיד מעודכנת.","d":6.8}]},{"f":"video-2-import","t":"ייבוא מהבנק ומכרטיס האשראי","d":"מורידים קובץ תנועות, גוררים לתוכנה, בודקים ומאשרים.","s":[{"c":"אפשר לייבא את כל התנועות מהבנק או מכרטיס האשראי, בלי להקליד. נכנסים למסך הגדרות וגיבוי.","d":8.5},{"c":"קודם מורידים מהאתר של הבנק את פירוט התנועות לקובץ, ואז גוררים אותו לכאן, או לוחצים על בחירת קבצים.","d":8.9},{"c":"התוכנה מזהה לבד מאיזה בנק או חברת אשראי הקובץ, ומסדרת את העמודות.","d":6.7},{"c":"בטבלה רואים בדיוק מה ייובא: תאריך, תיאור, קטגוריה וסכום. כפילויות מסומנות מראש.","d":9.2},{"c":"אם הכל נכון, לוחצים על ייבוא.","d":4.1},{"c":"העסקאות נוספו לרשימה. מומלץ לייבא פעם בחודש, מכל חשבון ומכל כרטיס.","d":8.1}]},{"f":"video-3-recurring","t":"הוצאות קבועות ולוח שנה","d":"מגדירים פעם אחת – ונרשם לבד כל חודש.","s":[{"c":"הוצאות והכנסות שחוזרות כל חודש, כמו שכר דירה או משכורת, מגדירים פעם אחת כקבועות.","d":8.6},{"c":"בוחרים הוצאה, רושמים סכום, באיזה יום בחודש היא יורדת, ותיאור קצר.","d":7.6},{"c":"מעכשיו ההוצאה נרשמת לבד בכל חודש, בלי כפילויות.","d":5.6},{"c":"בהמשך המסך יש לוח שנה. בכל יום רואים את התאריך העברי והלועזי, ואת הקבועות שיורדות בו.","d":8.5},{"c":"אפשר לסדר את הלוח לפי חודש עברי או לפי חודש לועזי. הבחירה נשמרת.","d":7.2}]},{"f":"video-4-plan","t":"תכנון וחיסכון","d":"מנויים שנשכחו, ויעדי חיסכון לשמחות ולחגים.","s":[{"c":"במסך תכנון וחיסכון מתכננים קדימה: יעדים, חגים, שמחות, ומנויים שכדאי לבדוק.","d":9.1},{"c":"התוכנה מוצאת לבד חיובים קטנים שחוזרים כל חודש, ומראה כמה הם עולים בשנה. לכל אחד שואלים: עדיין צריך?","d":10.3},{"c":"מה שסימנתם לבטל נכנס לרשימה, עם החיסכון השנתי. אחרי שמבטלים מול החברה, לוחצים ביטלתי.","d":9.6},{"c":"יעד חיסכון: רושמים שם, כמה צריך, ועד מתי. התוכנה מחשבת כמה להפריש כל חודש.","d":10},{"c":"רואים כמה כבר נאסף, וכמה חסר. כך מגיעים לשמחות ולחגים מוכנים, בעזרת השם.","d":9.1}]},{"f":"video-5-simple","t":"מבט מהיר","d":"המסך שנפתח ראשון: כמה נשאר, ורישום בלחיצה.","s":[{"c":"מבט מהיר הוא המסך שנפתח ראשון בכל פעם. אפשר לחזור אליו תמיד מהכפתור בראש התפריט.","d":8.8},{"c":"שלושה כפתורים גדולים: הכנסה, הוצאה, וכמה נשאר. מתאים מאוד גם להורים ולסבים.","d":9.1},{"c":"לוחצים הוצאה, רושמים סכום, ושומרים. זה הכל.","d":6.8},{"c":"למעלה תמיד רואים כמה נשאר החודש, בגדול.","d":5},{"c":"כאן גם סרטוני ההדרכה, וכפתור לשתף חבר. והכפתור לתוכנה המלאה מחזיר לכל המסכים.","d":8.8}]},{"f":"video-7-phone","t":"רישום משיחת טלפון","d":"מחברים את הקו פעם אחת, ורושמים מכל טלפון.","s":[{"c":"אפשר לרשום הוצאות והכנסות גם משיחת טלפון רגילה, מכל טלפון. בשביל זה מחברים את התוכנה לקו הטלפוני, במסך הגדרות וגיבוי.","d":11.6},{"c":"לוחצים על חיבור לקו הטלפוני, ומאשרים. צריך לעשות את זה רק פעם אחת.","d":7.6},{"c":"התוכנה נותנת קוד אישי בן שש ספרות, ומציגה את מספר הקו. כדאי לרשום את הקוד ולשמור אותו במקום בטוח.","d":10},{"c":"כאן רואים את תפריט הקטגוריות שישמעו בטלפון, ואת המקש של כל קטגוריה. הקטגוריות הנפוצות אצלכם מופיעות ראשונות.","d":10.1},{"c":"מתקשרים לקו 077-226-7952. אחרי הברכה, מקישים את הקוד האישי.","d":8.7},{"c":"בתפריט: 1 – רישום הוצאה, 2 – רישום הכנסה, 3 – לשמוע כמה נכנס, כמה יצא וכמה נשאר החודש.","d":11.4},{"c":"מקישים את הסכום בשקלים, ובסוף סולמית. למשל: 150 ואז סולמית.","d":9},{"c":"שומעים את תפריט הקטגוריות, ומקישים את המקש של הקטגוריה המתאימה. 0 – בלי קטגוריה.","d":8.6},{"c":"שומעים מה נרשם, ומקישים 1 לאישור. אחר כך אפשר לרשום עוד, או לסיים את השיחה.","d":8.7},{"c":"בפעם הבאה שהתוכנה פתוחה במחשב, הרישום נכנס אליה לבד, עם הכיתוב: נרשם בטלפון.","d":8.6},{"c":"ואפשר גם ללחוץ כאן, כדי לבדוק מיד אם יש רישומים חדשים מהטלפון. בהצלחה!","d":8.2}]},{"f":"video-6-dira","t":"דירה חדשה – ציוד וליקויים","d":"רשימת ציוד לפי חדרים, ורשימת ליקויים לקבלן.","s":[{"c":"בדירה חדשה יש רשימת ציוד לדירה. לוחצים על ציוד לדירה בתפריט.","d":6.9},{"c":"אפשר להתחיל מרשימה מוכנה לפי חדרים, כולל ציוד לשבת, ולהוסיף פריטים משלכם.","d":7.6},{"c":"לכל פריט רושמים תקציב. כשקונים, מסמנים נקנה ורושמים את המחיר בפועל.","d":8},{"c":"לפני המסירה עוברים על הדירה, ורושמים כל ליקוי: באיזה חדר, מה הבעיה, וכמה היא חמורה. אפשר לצרף תמונות.","d":10.8},{"c":"כל הליקויים ברשימה אחת. כשהקבלן מתקן, מסמנים תוקן.","d":6.7},{"c":"ובסוף מדפיסים רשימה מסודרת לקבלן. בהצלחה בדירה החדשה!","d":6.9}]}];
+const $ = id => document.getElementById(id);
+const pl = $('pl'), imgs = [$('plA'), $('plB')];
+let deck = -1, idx = 0, playing = true, timer = null, t0 = 0, left = 0, front = 0, back = null;
+const src = (d, i) => 'assets/vs-' + DECKS[d].f + '-' + String(i + 1).padStart(2, '0') + '.jpg';
+function segs() {
+  $('plSegs').innerHTML = DECKS[deck].s.map((_, i) => '<i data-i="' + i + '"><b></b></i>').join('');
+  $('plSegs').querySelectorAll('i').forEach(e => e.onclick = () => go(+e.dataset.i));
+}
+function paintSegs() {
+  $('plSegs').querySelectorAll('i').forEach((e, i) => {
+    const b = e.firstChild; e.classList.toggle('done', i < idx);
+    b.style.transition = 'none'; b.style.width = i < idx ? '100%' : '0';
+  });
+}
+function runBar(ms) {
+  const b = $('plSegs').children[idx].firstChild; const done = (b.style.width && b.style.width !== '0px' && b.style.width !== '0') ? parseFloat(b.style.width) : 0;
+  b.style.transition = 'none'; b.style.width = done + '%'; void b.offsetWidth;
+  b.style.transition = 'width ' + ms + 'ms linear'; b.style.width = '100%';
+}
+function freezeBar() {
+  const e = $('plSegs').children[idx]; if (!e) return; const b = e.firstChild;
+  const w = b.getBoundingClientRect().width / e.getBoundingClientRect().width * 100;
+  b.style.transition = 'none'; b.style.width = w + '%';
+}
+function show(i) {
+  const s = DECKS[deck].s; idx = Math.max(0, Math.min(s.length - 1, i));
+  const nx = imgs[1 - front], cur = imgs[front];
+  nx.classList.remove('zoom'); nx.style.setProperty('--dur', (s[idx].d + 1) + 's');
+  nx.alt = s[idx].c; nx.src = src(deck, idx);
+  const swap = () => { nx.classList.add('show'); void nx.offsetWidth; if (playing) nx.classList.add('zoom'); cur.classList.remove('show'); front = 1 - front; };
+  if (nx.complete && nx.naturalWidth) swap(); else nx.onload = nx.onerror = () => { nx.onload = nx.onerror = null; swap(); };
+  if (idx + 1 < s.length) { const p = new Image(); p.src = src(deck, idx + 1); }
+  $('plN').textContent = 'שקופית ' + (idx + 1) + ' מתוך ' + s.length;
+  $('plEnd').hidden = true; paintSegs(); left = s[idx].d * 1000; schedule();
+}
+function schedule() {
+  clearTimeout(timer); timer = null;
+  if (!playing) return;
+  t0 = Date.now(); runBar(left);
+  timer = setTimeout(() => { if (idx < DECKS[deck].s.length - 1) show(idx + 1); else finish(); }, left);
+}
+function finish() {
+  clearTimeout(timer); timer = null; playing = false; paintPlay();
+  $('plSegs').querySelectorAll('i').forEach(e => { e.classList.add('done'); e.firstChild.style.transition = 'none'; e.firstChild.style.width = '100%'; });
+  const n = deck + 1 < DECKS.length ? DECKS[deck + 1] : null;
+  $('plNextDeck').hidden = !n; $('plEndNext').textContent = n ? 'הבאה בתור: ' + n.t : 'צפית בכל המצגות 🎉';
+  $('plEnd').hidden = false; (n ? $('plNextDeck') : $('plAgain')).focus();
+}
+function paintPlay() { $('plPlay').textContent = playing ? '⏸' : '▶'; $('plPlay').setAttribute('aria-label', playing ? 'השהיה' : 'המשך'); }
+function toggle() {
+  if (!$('plEnd').hidden) { go(0); return; }
+  playing = !playing; paintPlay();
+  const cur = imgs[front];
+  if (!playing) { clearTimeout(timer); timer = null; left = Math.max(300, left - (Date.now() - t0)); freezeBar(); cur.style.animationPlayState = 'paused'; }
+  else { cur.style.animationPlayState = 'running'; schedule(); }
+}
+function go(i) { playing = true; paintPlay(); imgs.forEach(e => e.style.animationPlayState = ''); show(i); }
+function open(d, push) {
+  deck = d; playing = true; paintPlay();
+  $('plT').textContent = (d + 1) + '. ' + DECKS[d].t; segs();
+  if (pl.hidden) { back = document.activeElement; pl.hidden = false; document.body.style.overflow = 'hidden'; requestAnimationFrame(() => pl.classList.add('on')); }
+  imgs.forEach(e => { e.classList.remove('show', 'zoom'); e.removeAttribute('src'); });
+  show(0);
+  const h = '#' + DECKS[d].f; if (location.hash !== h) history[push ? 'pushState' : 'replaceState'](null, '', h);
+  $('plPlay').focus();
+}
+function close(fromHistory) {
+  if (pl.hidden) return;
+  clearTimeout(timer); timer = null; pl.classList.remove('on'); pl.hidden = true; document.body.style.overflow = '';
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (!fromHistory && location.hash) history.replaceState(null, '', location.pathname + location.search);
+  if (back && back.focus) back.focus({ preventScroll: true });
+}
+document.querySelectorAll('.card').forEach(a => a.addEventListener('click', e => { e.preventDefault(); open(+a.dataset.deck, true); }));
+$('plX').onclick = () => close(); $('plBack').onclick = () => close();
+$('plPlay').onclick = toggle; $('plNext').onclick = $('plTapL').onclick = () => idx < DECKS[deck].s.length - 1 ? go(idx + 1) : finish();
+$('plPrev').onclick = $('plTapR').onclick = () => go(idx - 1);
+$('plAgain').onclick = () => go(0); $('plNextDeck').onclick = () => open(deck + 1, false);
+$('plFs').onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else pl.requestFullscreen && pl.requestFullscreen().catch(() => {}); };
+document.addEventListener('keydown', e => {
+  if (pl.hidden) return;
+  if (e.key === 'Escape' && !document.fullscreenElement) { e.preventDefault(); close(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); $('plNext').click(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); $('plPrev').click(); }
+  else if (e.key === ' ' && !(e.target && e.target.tagName === 'BUTTON')) { e.preventDefault(); toggle(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !pl.hidden) toggle(); });
+function fromHash() { const k = DECKS.findIndex(x => '#' + x.f === location.hash); if (k >= 0) open(k, false); else close(true); }
+window.addEventListener('popstate', fromHash);
+if (location.hash) { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; fromHash(); }
+</script>
 </body>
 </html>

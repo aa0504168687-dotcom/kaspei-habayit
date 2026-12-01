@@ -6101,21 +6101,21 @@ function vsSetMode(on) {
     if (had) return el;
     const main = el.querySelector('.vv-main'), vid = el.querySelector('#vvVideo');
     const box = document.createElement('div'); box.id = 'vvSlides'; box.className = 'vv-slides'; box.hidden = true;
-    box.innerHTML = `<img id="vvSImg" alt="שלב בסרטון ההדרכה">
+    box.innerHTML = `<img id="vvSImg" alt="שקופית במצגת ההדרכה">
       <div class="vv-sbar"><i id="vvSBar"></i></div>
       <div class="vv-sctl"><button type="button" class="btn" data-action="vsPrev">→ הקודם</button>
         <button type="button" class="btn primary" id="vvSPlay" data-action="vsPlay">⏸ השהיה</button>
         <button type="button" class="btn" data-action="vsNext">הבא ←</button><span class="sub" id="vvSCnt"></span></div>`;
     vid.after(box);
     const sw = document.createElement('div'); sw.className = 'vv-switch';
-    sw.innerHTML = `<button type="button" class="linkbtn" id="vvToSlides" data-action="vsToSlides">🖼️ הסרטון לא נפתח? הצגה בתמונות</button>
+    sw.innerHTML = `<button type="button" class="linkbtn" id="vvToSlides" data-action="vsToSlides">🎞️ הסרטון לא נפתח? הצגה כמצגת</button>
       <button type="button" class="linkbtn" id="vvToVideo" data-action="vsToVideo" hidden>🎬 חזרה לסרטון</button>`;
     box.after(sw);
     // הסרטון לא נטען (בדרך כלל חסימה של הסינון) – עוברים למצגת, ונזכרים בזה לפעם הבאה
     vid.addEventListener('error', () => {
       if (!vsList().length) return;
       vsSetMode(true); vsStart(true);
-      el.querySelector('#vvD').textContent = 'הסרטון לא נפתח במחשב הזה (כנראה חסימה של הסינון), ולכן הוא מוצג כאן בתמונות. ' + VID_LIST[vvIdx].d;
+      el.querySelector('#vvD').textContent = 'הסרטון לא נפתח במחשב הזה (כנראה חסימה של הסינון), ולכן הוא מוצג כאן כמצגת. ' + VID_LIST[vvIdx].d;
     });
     vid.addEventListener('play', () => { if (vsMode) { vid.pause(); } });
     return el;
@@ -6366,7 +6366,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612011204';
+const P18_BUILD = '202612011639';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
