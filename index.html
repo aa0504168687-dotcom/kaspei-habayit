@@ -6533,7 +6533,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612010825';
+const P18_BUILD = '202612010916';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -7567,6 +7567,119 @@ ACTIONS.fmLeave = async () => {
 }
 (() => { const st = document.createElement('style'); st.id = 'fmCss'; st.textContent = `.fm-code{font-size:24px;font-weight:800;letter-spacing:2px;color:var(--primary,#4f46e5);direction:ltr;text-align:right;font-family:Consolas,monospace}`; document.head.appendChild(st); })();
 /* ---------- סוף שלב 24 ---------- */
+/* ---------- שלב 27: תשלום במזומן, ויום החיוב: באשראי – היום של הכרטיס, בבנק – יום לכל קבועה ---------- */
+// r.cash = true → משולם במזומן. בכרטיס אשראי הכל יורד ביום החיוב של הכרטיס, ולכן יום הקבועה = יום הכרטיס
+const p27Cash = r => !!(r && r.cash && !r.card && !r.bank);
+function p27SyncCardDays() {
+  let n = 0; (S.recurring || []).forEach(r => { const c = r.card && crdFind(r.card); if (c && +r.day !== +c.day) { r.day = +c.day; n++; } }); return n;
+}
+const p27DayOpts = d => Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${+d === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('');
+// טופס הקבועה: אפשרות "מזומן" ב"יורד מ…"
+const _crdSrcFieldP27 = crdSrcField;
+crdSrcField = function (r) {
+  const h = _crdSrcFieldP27(r), on = p27Cash(r);
+  return h.replace('</select>', `<option value="m:cash"${on ? ' selected' : ''}>💵 מזומן</option></select>`);
+};
+// בטופס: לפי "יורד מ…" – באשראי היום נקבע לפי הכרטיס, בבנק בוחרים יום, במזומן יום התשלום
+function p27FormSync() {
+  const fm = $('#recForm'); if (!fm || !fm.elements.src || !fm.elements.day) return;
+  const inc = fm.elements.type && fm.elements.type.value === 'income', sl = fm.elements.src.closest('label');
+  if (sl) { const t0 = [...sl.childNodes].find(n => n.nodeType === 3); if (t0) t0.textContent = inc ? 'נכנס ל…' : 'יורד מ…'; }
+  fm.elements.src.querySelectorAll('optgroup').forEach(g => { if (/אשראי/.test(g.label)) { g.hidden = inc; g.disabled = inc; } });
+  if (inc && fm.elements.src.value.startsWith('c:')) fm.elements.src.value = '';
+  const o0 = fm.elements.src.querySelector('option[value=""]'); if (o0) o0.textContent = inc ? 'לא צוין לאן' : 'לא צוין';
+  const src = fm.elements.src.value, day = fm.elements.day, lbl = day.closest('label'); if (!lbl) return;
+  const txt = [...lbl.childNodes].find(n => n.nodeType === 3); let note = lbl.querySelector('.p27-dnote');
+  const [k, id] = src.split(':'), c = k === 'c' && crdFind(id);
+  if (c) { day.value = c.day; day.readOnly = true; if (txt) txt.textContent = 'יום החיוב (של הכרטיס)'; }
+  else { day.readOnly = false; if (txt) txt.textContent = k === 'b' ? (inc ? 'יום הכניסה לבנק' : 'יום הירידה מהבנק') : k === 'm' ? (inc ? 'יום הקבלה' : 'יום התשלום') : 'יום בחודש'; }
+  const msg = c ? `באשראי הכל יורד ביום החיוב של "${c.name}" – ${c.day} בחודש` : k === 'b' ? (inc ? 'כתוב את היום שבו ההכנסה נכנסת לבנק' : 'בבנק כל חיוב יורד ביום משלו – כתוב את היום שבו הוא יורד') : '';
+  if (msg) { if (!note) { lbl.insertAdjacentHTML('beforeend', '<span class="p27-dnote"></span>'); note = lbl.querySelector('.p27-dnote'); } note.textContent = msg; } else if (note) note.remove();
+}
+const _bindRecP27 = BIND.rec;
+BIND.rec = (...a) => {
+  _bindRecP27(...a);
+  if (p27SyncCardDays()) save();
+  const fm = $('#recForm'); if (fm && fm.elements.src) { fm.elements.src.addEventListener('change', p27FormSync); if (fm.elements.type) fm.elements.type.addEventListener('change', p27FormSync); p27FormSync(); }
+};
+// שמירת הטופס: מזומן, ויום הכרטיס (רץ אחרי השמירה של שלב 21)
+document.addEventListener('submit', e => {
+  const fm = e.target; if (!fm || fm.id !== 'recForm' || !fm.elements.src) return;
+  const src = fm.elements.src.value, edit = ui.editRec, n0 = S.recurring.length;
+  setTimeout(() => setTimeout(() => {
+    const r = edit ? (ui.editRec ? null : S.recurring.find(x => x.id === edit)) : (S.recurring.length > n0 ? S.recurring[S.recurring.length - 1] : null);
+    if (!r) return;
+    if (src === 'm:cash') { r.cash = true; delete r.card; delete r.bank; } else delete r.cash;
+    p27SyncCardDays(); save(); render();
+  }, 0), 0);
+}, true);
+// הרשימה: "מזומן" בבחירת "יורד מ…", יום לכל חיוב בבנק, ויום הכרטיס באשראי
+const _renderRecListP27 = renderRecList;
+renderRecList = function () {
+  _renderRecListP27();
+  const box = $('#recList'), f = ui.recFilters; if (!box || !f) return;
+  const q = f.q.trim(), list = S.recurring.filter(r => (f.type === 'all' || r.type === f.type) && (f.cat === 'all' || r.category === f.cat) && (!q || (r.note || '').includes(q)));
+  const dIdx = [...box.querySelectorAll('thead th')].findIndex(th => th.textContent.trim() === 'יום');
+  box.querySelectorAll('tbody tr').forEach((tr, k) => {
+    const r = list[k]; if (!r) return;
+    const cell = tr.querySelector('select.p25-src') ? tr.querySelector('select.p25-src').parentNode : [...tr.cells].find(td => td.querySelector('.p26-one')) ? tr.cells[1] : tr.cells[0];
+    let sel = tr.querySelector('select.p25-src');
+    if (!sel) { cell.insertAdjacentHTML('beforeend', ` <select class="p25-src" data-id="${esc(r.id)}" title="מאיפה החיוב יורד – אפשר לשנות כאן" aria-label="יורד מ"><option value="">❔ יורד מ…</option></select>`); sel = cell.querySelector('select.p25-src'); }
+    if (sel && r.type === 'income') { sel.querySelectorAll('optgroup').forEach(g => { if (/אשראי/.test(g.label)) g.remove(); }); const o0 = sel.querySelector('option[value=""]'); if (o0) o0.textContent = '❔ נכנס ל…'; sel.title = 'לאן ההכנסה נכנסת – אפשר לשנות כאן'; sel.setAttribute('aria-label', 'נכנס ל'); }
+    if (sel && !sel.querySelector('option[value="m:cash"]')) {
+      sel.insertAdjacentHTML('beforeend', `<option value="m:cash"${p27Cash(r) ? ' selected' : ''}>💵 מזומן</option>`);
+      if (p27Cash(r)) sel.classList.add('on');
+    }
+    // עמודת היום: בבנק בוחרים יום ישר ברשימה, באשראי מוצג היום של הכרטיס
+    const dc = dIdx >= 0 ? tr.cells[dIdx] : null; if (!dc) return;
+    const c = r.card && crdFind(r.card);
+    if (c) dc.innerHTML = `${c.day}<span class="heb p27-dsub" title="באשראי הכל יורד ביום החיוב של הכרטיס">💳 יום הכרטיס</span>`;
+    else if (r.bank && crdBankFind(r.bank)) dc.innerHTML = `<select class="p27-day" data-id="${esc(r.id)}" aria-label="${r.type === 'income' ? 'יום הכניסה לבנק' : 'יום הירידה מהבנק'}" title="${r.type === 'income' ? 'היום שבו זה נכנס לבנק' : 'היום שבו זה יורד מהבנק'}">${p27DayOpts(r.day)}</select><span class="heb p27-dsub">🏦 ${r.type === 'income' ? 'נכנס בבנק' : 'יום בבנק'}</span>`;
+  });
+};
+document.addEventListener('change', e => {
+  const s = e.target; if (!s || !s.classList) return;
+  if (s.classList.contains('p25-src')) {
+    const r = S.recurring.find(x => x.id === s.dataset.id); if (!r) return;
+    const y = window.scrollY;
+    if (s.value === 'm:cash') { r.cash = true; delete r.card; delete r.bank; } else delete r.cash;
+    const c = r.card && crdFind(r.card);
+    p27SyncCardDays(); save(); render(); window.scrollTo(0, y);
+    const inc = r.type === 'income', b = r.bank && crdBankFind(r.bank);
+    if (s.value === 'm:cash') toast('✔️ נשמר: ' + hcName(r) + (inc ? ' – מתקבל במזומן' : ' – משולם במזומן'));
+    else if (b) toast('✔️ נשמר: ' + hcName(r) + (inc ? ' – נכנס ל' : ' – יורד מ') + b.name + ' ב־' + r.day + ' בחודש');
+    else if (!s.value) toast('✔️ נשמר: ' + hcName(r) + (inc ? ' – בלי לאן נכנס' : ' – בלי מקור חיוב'));
+    else if (c) toast('✔️ נשמר: ' + hcName(r) + ' – יורד מ' + c.name + ' ביום ' + c.day + ' (יום החיוב של הכרטיס)');
+  } else if (s.classList.contains('p27-day')) {
+    const r = S.recurring.find(x => x.id === s.dataset.id); if (!r) return;
+    const y = window.scrollY; r.day = +s.value; save(); render(); window.scrollTo(0, y);
+    toast('✔️ ' + hcName(r) + (r.type === 'income' ? ' – נכנס לבנק ב־' : ' – יורד מהבנק ב־') + r.day + ' בחודש');
+  }
+});
+// כשמשנים את יום החיוב של כרטיס – כל הקבועות שלו עוברות ליום החדש
+document.addEventListener('submit', e => {
+  if (!e.target || e.target.id !== 'crdForm') return;
+  setTimeout(() => { const n = p27SyncCardDays(); if (n) { save(); render(); toast(`יום החיוב עודכן גם ב־${n} קבועות של הכרטיס`); } }, 0);
+});
+// כרטיס "כרטיסי אשראי וחשבונות בנק": שורה למזומן
+const _crdSectionP27 = crdSection;
+crdSection = function () {
+  const h = _crdSectionP27(), cur = monthKey(new Date());
+  const list = S.recurring.filter(r => p27Cash(r) && crdActiveIn(r, cur)).sort((x, y) => x.day - y.day);
+  const ex = list.filter(r => r.type !== 'income'), ic = list.filter(r => r.type === 'income'), sm = l => l.filter(r => !r.variable).reduce((a, r) => a + r.amount, 0);
+  const line = (l, w, cls) => l.length ? `<p class="sub">${l.length} ${w}: ${l.map(r => esc(hcName(r)) + ' ב־' + r.day).join(', ')} · סה״כ <b class="${cls}">${money(sm(l))}</b> בחודש</p>` : '';
+  const box = `<h3 class="crd-h3">💵 מזומן</h3>${list.length ? line(ex, 'הוצאות קבועות משולמות במזומן', 'neg') + line(ic, 'הכנסות קבועות מתקבלות במזומן', 'pos')
+    : '<p class="sub">כדי לסמן הוצאה שמשולמת במזומן או הכנסה שמתקבלת במזומן, בוחרים "💵 מזומן" ב"יורד מ…" או ב"נכנס ל…".</p>'}
+    <p class="sub p27-how">💳 <b>אשראי:</b> כל החיובים של הכרטיס יורדים יחד ביום החיוב שלו. · 🏦 <b>בנק:</b> כל חיוב יורד, וכל הכנסה נכנסת, ביום משלו – בוחרים את היום ברשימת הקבועות.</p>`;
+  const h2 = h.replace('כרטיסי אשראי וחשבונות בנק</h2>', 'כרטיסי אשראי, חשבונות בנק ומזומן</h2>'), i = h2.lastIndexOf('</section>'); return i < 0 ? h2 + box : h2.slice(0, i) + box + h2.slice(i);
+};
+(() => { const st = document.createElement('style'); st.id = 'p27Css'; st.textContent = `
+.p27-day{font:inherit;font-size:.9em;padding:2px 4px;border:1px solid #c9d6f5;border-radius:8px;background:#fff;width:auto;cursor:pointer}
+.p27-dsub{display:block;font-size:.72em;color:#8a94a6;white-space:nowrap}
+.p27-dnote{display:block;font-size:.8em;color:#6b7488;font-weight:400;margin-top:4px}
+.p27-how{margin-top:10px}
+@media print{.p27-day{border:0;appearance:none}}`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 27 ---------- */
 /* ---------- שלב 26: מחיקת קבועות – גם כל מה שנרשם מהן בעבר, אחת או כמה יחד ---------- */
 ui.recSel = ui.recSel || new Set();
 const p26TxOf = ids => S.transactions.filter(t => t.recurringId && ids.has(t.recurringId));
@@ -7665,10 +7778,9 @@ if (VIEWS.maaser && typeof maaserIsGive === 'function') {
   VIEWS.maaser = (...a) => {
     const h = _maaserP26(...a), Y = ui.maaserYear || String(new Date().getFullYear());
     const gifts = S.transactions.filter(t => t.type === 'expense' && maaserIsGive(t.category) && t.date.startsWith(Y)).sort((x, y) => y.date.localeCompare(x.date));
-    if (!gifts.length) return h;
     const types = p26GiveTypes(), F = ui.giveFilter || 'all';
     const by = {}; gifts.forEach(t => { const k = p26GiveOf(t) || ''; by[k] = (by[k] || 0) + t.amount; });
-    const total = gifts.reduce((s, t) => s + t.amount, 0);
+    const total = gifts.reduce((s, t) => s + t.amount, 0) || 1;
     const shown = gifts.filter(t => F === 'all' || p26GiveOf(t) === (F === '-' ? '' : F)), shownSum = shown.reduce((s, t) => s + t.amount, 0);
     const keys = [...types.filter(k => by[k]), ...Object.keys(by).filter(k => k && !types.includes(k)), ...(by[''] ? [''] : [])];
     const opts = (cur) => `<option value="">— בלי סוג —</option>${[...new Set([...types, ...(cur && !types.includes(cur) ? [cur] : [])])].map(k => `<option${k === cur ? ' selected' : ''}>${esc(k)}</option>`).join('')}<option value="+">➕ סוג חדש…</option>`;
@@ -7681,11 +7793,11 @@ if (VIEWS.maaser && typeof maaserIsGive === 'function') {
       </tbody></table></div>
       <div class="grid-form" style="margin-top:12px"><label>הצג<select id="p26GF" style="width:auto"><option value="all">כל הסוגים</option>${keys.map(k => `<option value="${k ? esc(k) : '-'}"${(k || '-') === F ? ' selected' : ''}>${k ? esc(k) : 'בלי סוג'}</option>`).join('')}</select></label></div>
       <p class="sub" style="margin-top:8px">${F === 'all' ? `${gifts.length} נתינות` : `${shown.length} נתינות מסוג "${F === '-' ? 'בלי סוג' : esc(F)}"`} · סה״כ <b>${money(shownSum)}</b></p>
-      <details class="rcpt-list"${shown.length <= 15 ? ' open' : ''}><summary>הנתינות${F === 'all' ? '' : ' המסוננות'}</summary>
+      <details class="rcpt-list" open><summary>הנתינות${F === 'all' ? '' : ' המסוננות'}</summary>
       <div class="table-wrap"><table><thead><tr><th>תאריך</th><th>למי</th><th>סכום</th><th>סוג</th></tr></thead><tbody>
       ${shown.map(t => `<tr><td>${gregDate(t.date)}</td><td>${esc(t.note || 'ללא פירוט')}${t.recurringId ? ' 🔁' : ''}</td><td class="amount">${money(t.amount)}</td><td><select class="p26-gsel" data-id="${esc(t.id)}" aria-label="סוג הנתינה" style="width:auto">${opts(p26GiveOf(t))}</select></td></tr>`).join('') || '<tr><td colspan="4" class="empty">אין נתינות מהסוג הזה</td></tr>'}
       </tbody></table></div></details></section>`;
-    const i = h.indexOf('<section class="card" id="rcptCard">'), j = i >= 0 ? i : h.indexOf('<section class="card"><h2>הגדרות החישוב');
+    const i = h.indexOf('<section class="card"><h2>חודש אחרי חודש'), j = i >= 0 ? i : h.indexOf('<section class="card"><h2>הגדרות החישוב');
     return j >= 0 ? h.slice(0, j) + card + h.slice(j) : h + card;
   };
 }
@@ -7704,7 +7816,7 @@ document.addEventListener('change', e => {
     S.transactions.forEach(x => { if (x !== t && x.type === 'expense' && maaserIsGive(x.category) && (x.note || '').trim() === note && x.giveCat !== t.giveCat) { if (v) x.giveCat = v; else delete x.giveCat; more++; } });
     S.settings.giveByNote = map;
   }
-  save(); render(); toast(`✔️ ${note ? '"' + note + '"' : 'הנתינה'} – ${v ? 'סוג: ' + v : 'בלי סוג'}${more ? ` (וגם ${more} נתינות נוספות למקבל הזה)` : ''}`);
+  const y0 = window.scrollY; save(); render(); window.scrollTo(0, y0); toast(`✔️ ${note ? '"' + note + '"' : 'הנתינה'} – ${v ? 'סוג: ' + v : 'בלי סוג'}${more ? ` (וגם ${more} נתינות נוספות למקבל הזה)` : ''}`);
 });
 document.addEventListener('click', e => {
   const r = e.target && e.target.closest && e.target.closest('#p26GiveCard tr.p26-gk'); if (!r) return;
@@ -7752,7 +7864,32 @@ if (BIND.maaser) {
       const cur = note ? (map[note] || '') : '';
       tr.insertAdjacentHTML('beforeend', note ? `<td><select class="p26-wsel" data-note="${esc(note)}" aria-label="סוג הנתינות ל${esc(note)}" style="width:auto">${p26TypeOpts(cur)}</select></td>` : '<td class="sub">—</td>');
     });
-    const sub = sec.querySelector('p.sub'); if (sub) sub.insertAdjacentHTML('beforeend', ' בעמודה "סוג" בוחרים סוג למקבל, והוא חל על כל הנתינות שלו.');
+    const sub = sec.querySelector('p.sub'); if (sub) sub.insertAdjacentHTML('beforeend', ' בעמודה "סוג" בוחרים סוג למקבל, והוא חל על כל הנתינות שלו. כדי לשנות כמה מקבלים יחד – מסמנים אותם ובוחרים סוג ב"שינוי גורף".');
+    // סימון כמה מקבלים ושינוי גורף
+    ui.whoSel = ui.whoSel || new Set();
+    hr.insertAdjacentHTML('afterbegin', '<th style="width:34px"><input type="checkbox" class="p26-wall" aria-label="סמן את כל המקבלים" style="width:auto"></th>');
+    sec.querySelectorAll('tbody tr').forEach(tr => {
+      const sl = tr.querySelector('.p26-wsel'), note = sl ? sl.dataset.note : '';
+      tr.insertAdjacentHTML('afterbegin', note ? `<td><input type="checkbox" class="p26-wone" data-note="${esc(note)}"${ui.whoSel.has(note) ? ' checked' : ''} aria-label="סימון ${esc(note)}" style="width:auto"></td>` : '<td></td>');
+    });
+    const Y = ui.maaserYear || String(new Date().getFullYear()), WF = ui.whoFilter || 'all';
+    const typeOfWho = note => { if (map[note]) return map[note]; const ts = [...new Set(S.transactions.filter(t => t.type === 'expense' && maaserIsGive(t.category) && t.date.startsWith(Y) && (t.note || '').trim() === note).map(p26GiveOf))]; return ts.length === 1 ? ts[0] : ''; };
+    let shownN = 0, shownSum = 0;
+    sec.querySelectorAll('tbody tr').forEach(tr => {
+      const sl = tr.querySelector('.p26-wsel'), note = sl ? sl.dataset.note : '', tp = note ? typeOfWho(note) : '';
+      const show = WF === 'all' || (WF === '-' ? !tp : tp === WF);
+      tr.hidden = !show; if (show) { shownN++; const a = tr.querySelector('td.amount'); if (a) shownSum += parseFloat(a.textContent.replace(/[^d.]/g, '')) || 0; }
+      if (!show && note) ui.whoSel.delete(note);
+    });
+    const used = [...new Set([...sec.querySelectorAll('.p26-wsel')].map(x => typeOfWho(x.dataset.note)).filter(Boolean))];
+    const fopts = [...new Set([...p26GiveTypes(), ...used])];
+    const tw = sec.querySelector('.table-wrap');
+    if (tw) tw.insertAdjacentHTML('beforebegin', `<div class="grid-form p26-wfilter"><label>הצג<select id="p26WF" style="width:auto"><option value="all">כל המקבלים</option>${fopts.map(k => `<option${k === WF ? ' selected' : ''}>${esc(k)}</option>`).join('')}<option value="-"${WF === '-' ? ' selected' : ''}>בלי סוג</option></select></label>
+      <p class="sub" style="align-self:end;margin:0 0 8px">${WF === 'all' ? '' : `${shownN} מקבלים מסוג "${WF === '-' ? 'בלי סוג' : esc(WF)}" · `}אפשר לסנן, לסמן את כולם בתיבה שבכותרת ולשנות לסוג אחר.</p></div>`);
+    if (tw) tw.insertAdjacentHTML('beforebegin', `<div class="bulk-bar p26-gbulk" id="p26WhoBar"><b>שינוי גורף</b>
+      <label>סוג חדש<select id="p26WhoBulk" style="width:auto"><option value="">בחר סוג…</option>${p26GiveTypes().map(k => `<option>${esc(k)}</option>`).join('')}<option value="-">— בלי סוג —</option><option value="+">➕ סוג חדש…</option></select></label>
+      <div class="actions"><button type="button" class="btn sm primary" data-action="giveWhoBulk" data-scope="sel">החלה על המסומנים</button><button type="button" class="btn sm" data-action="giveWhoBulk" data-scope="all">${WF === 'all' ? 'החלה על כל המקבלים' : 'החלה על כל המוצגים'}</button></div></div>`);
+    p26WhoSync();
   };
 }
 // סימון כמה נתינות ושיוך כולן לסוג אחד
@@ -7762,8 +7899,12 @@ if (VIEWS.maaser) {
     let h = _maaserP26c(...a);
     const i = h.indexOf('<section class="card" id="p26GiveCard">'); if (i < 0) return h;
     const n = ui.giveSel.size;
-    const bar = `<div class="p26-bar${n ? ' on' : ''}" id="p26GiveBar">${n ? `<b>${n} נתינות מסומנות</b> · לשייך את כולן ל: <select id="p26Bulk" style="width:auto"><option value="">בחר סוג…</option>${p26TypeOpts('').replace('<option value="">— בלי סוג —</option>', '<option value="-">— בלי סוג —</option>')}</select><button type="button" class="btn sm" data-action="giveSelNone">ביטול הסימון</button>`
-      : '<span class="sub">אפשר לסמן כמה נתינות בתיבה שבתחילת השורה ולשייך את כולן לסוג אחד בבת אחת.</span>'}</div>`;
+    const nShown = (h.slice(i).match(/class="p26-gsel"/g) || []).length; if (!nShown) return h;
+    const bv = ui.giveBulkVal || '';
+    const bar = `<div class="bulk-bar p26-gbulk" id="p26GiveBar"><b>שינוי גורף</b>
+      <label>סוג חדש<select id="p26Bulk" style="width:auto"><option value=""${bv ? '' : ' selected'}>בחר סוג…</option>${p26GiveTypes().map(k => `<option${k === bv ? ' selected' : ''}>${esc(k)}</option>`).join('')}<option value="-"${bv === '-' ? ' selected' : ''}>— בלי סוג —</option><option value="+">➕ סוג חדש…</option></select></label>
+      <div class="actions"><button type="button" class="btn sm primary" data-action="giveBulk" data-scope="sel">החלה על המסומנות${n ? ' (' + n + ')' : ''}</button><button type="button" class="btn sm" data-action="giveBulk" data-scope="all">החלה על כל ${nShown} המוצגות</button>${n ? '<button type="button" class="btn sm" data-action="giveSelNone">ביטול הסימון</button>' : ''}</div>
+      <p class="sub" style="margin:4px 0 0;flex-basis:100%">מסמנים נתינות בתיבה שבתחילת השורה (או בתיבה שבכותרת – כולן), בוחרים סוג ולוחצים "החלה". כדי לשנות קבוצה מסוימת, מסננים קודם ב"הצג".</p></div>`;
     const j = h.indexOf('<details class="rcpt-list"', i); if (j < 0) return h;
     h = h.slice(0, j) + bar + h.slice(j);
     // תיבת סימון בכל שורה ובכותרת
@@ -7775,7 +7916,48 @@ if (VIEWS.maaser) {
     return h.slice(0, j) + part + h.slice(end);
   };
 }
-ACTIONS.giveSelNone = () => { ui.giveSel.clear(); render(); const c = document.getElementById('p26GiveCard'); if (c) c.scrollIntoView({ block: 'start' }); };
+// "למי ניתן": מונה המסומנים בלי לצייר מחדש
+function p26WhoSync() {
+  const n = (ui.whoSel || new Set()).size, b = document.querySelector('#p26WhoBar [data-scope="sel"]'); if (!b) return;
+  b.textContent = 'החלה על המסומנים' + (n ? ' (' + n + ')' : '');
+  const all = document.querySelector('.p26-wall'), boxes = [...document.querySelectorAll('.p26-wone')].filter(c => !c.closest('tr').hidden);
+  if (all) all.checked = boxes.length > 0 && [...boxes].every(c => c.checked);
+}
+ACTIONS.giveWhoBulk = el => {
+  const sel = document.getElementById('p26WhoBulk'), v0 = sel ? sel.value : '';
+  if (!v0) return toast('בחר קודם סוג ברשימה "סוג חדש"');
+  const v = v0 === '-' ? '' : v0;
+  const notes = el.dataset.scope === 'all' ? [...document.querySelectorAll('.p26-wsel')].filter(x => !x.closest('tr').hidden).map(x => x.dataset.note) : [...(ui.whoSel || [])];
+  if (!notes.length) return toast('לא סומנו מקבלים');
+  const set = new Set(notes), txs = S.transactions.filter(t => t.type === 'expense' && maaserIsGive(t.category) && set.has((t.note || '').trim()));
+  if (!confirm(`לשייך ${notes.length} מקבלים (${txs.length} נתינות) ל${v ? '"' + v + '"' : '"בלי סוג"'}?`)) return;
+  const map = Object.assign({}, S.settings.giveByNote); notes.forEach(n => { if (v) map[n] = v; else delete map[n]; }); S.settings.giveByNote = map;
+  p26SetMany(txs, v); ui.whoSel.clear(); if (ui.whoFilter && ui.whoFilter !== 'all') ui.whoFilter = v || '-';
+  const y = window.scrollY; save(); render(); window.scrollTo(0, y);
+  toast(`✔️ ${notes.length} מקבלים (${txs.length} נתינות) שויכו ל${v ? '"' + v + '"' : '"בלי סוג"'}`);
+};
+ACTIONS.giveSelNone = () => { ui.giveSel.clear(); document.querySelectorAll('#p26GiveCard .p26-gone, #p26GiveCard .p26-gall').forEach(c => { c.checked = false; }); p26SelSync(); };
+// מעדכן רק את המונה והכפתורים בשורת "שינוי גורף", בלי לצייר מחדש
+function p26SelSync() {
+  const n = ui.giveSel.size, b = document.querySelector('#p26GiveBar [data-action="giveBulk"][data-scope="sel"]'); if (!b) return;
+  b.textContent = 'החלה על המסומנות' + (n ? ' (' + n + ')' : '');
+  let x = document.querySelector('#p26GiveBar [data-action="giveSelNone"]');
+  if (n && !x) b.parentNode.insertAdjacentHTML('beforeend', '<button type="button" class="btn sm" data-action="giveSelNone">ביטול הסימון</button>');
+  if (!n && x) x.remove();
+  const all = document.querySelector('#p26GiveCard .p26-gall'), boxes = document.querySelectorAll('#p26GiveCard .p26-gone');
+  if (all) all.checked = boxes.length > 0 && [...boxes].every(c => c.checked);
+}
+ACTIONS.giveBulk = el => {
+  const v0 = ui.giveBulkVal || ''; if (!v0) return toast('בחר קודם סוג ברשימה "סוג חדש"');
+  const v = v0 === '-' ? '' : v0;
+  const ids = el.dataset.scope === 'all' ? [...document.querySelectorAll('#p26GiveCard .p26-gone')].map(c => c.dataset.id) : [...ui.giveSel];
+  if (!ids.length) return toast('לא סומנו נתינות');
+  const set = new Set(ids), txs = S.transactions.filter(t => set.has(t.id));
+  if (txs.length > 1 && !confirm(`לשייך ${txs.length} נתינות ל${v ? '"' + v + '"' : '"בלי סוג"'}?`)) return;
+  const k = p26SetMany(txs, v); ui.giveSel.clear(); save(); render();
+  const c = document.getElementById('p26GiveCard'); if (c) c.scrollIntoView({ block: 'start' });
+  toast(`✔️ ${k} נתינות שויכו ל${v ? '"' + v + '"' : '"בלי סוג"'}`);
+};
 function p26SetMany(txs, v) {
   let k = 0; txs.forEach(t => { t.giveCat = v || ''; k++; }); return k;
 }
@@ -7788,18 +7970,48 @@ document.addEventListener('change', e => {
     if (v) map[note] = v; else delete map[note]; S.settings.giveByNote = map;
     const k = p26SetMany(S.transactions.filter(t => t.type === 'expense' && maaserIsGive(t.category) && (t.note || '').trim() === note), v);
     save(); render(); window.scrollTo(0, y); toast(`✔️ "${note}" – ${v ? 'סוג: ' + v : 'בלי סוג'} (${k} נתינות)`);
+  } else if (s.classList.contains('p26-wone')) {
+    ui.whoSel = ui.whoSel || new Set(); s.checked ? ui.whoSel.add(s.dataset.note) : ui.whoSel.delete(s.dataset.note); p26WhoSync();
+  } else if (s.classList.contains('p26-wall')) {
+    ui.whoSel = ui.whoSel || new Set(); document.querySelectorAll('.p26-wone').forEach(c => { if (c.closest('tr').hidden) return; c.checked = s.checked; s.checked ? ui.whoSel.add(c.dataset.note) : ui.whoSel.delete(c.dataset.note); }); p26WhoSync();
+  } else if (s.id === 'p26WF') {
+    const y = window.scrollY; ui.whoFilter = s.value; ui.whoSel = new Set(); render(); window.scrollTo(0, y);
+  } else if (s.id === 'p26WhoBulk' && s.value === '+') {
+    const v = p26AskType('+'); if (v) { save(); if (![...s.options].some(o => o.value === v)) { const o = document.createElement('option'); o.textContent = v; s.insertBefore(o, s.querySelector('option[value="-"]')); } s.value = v; } else s.value = '';
   } else if (s.classList.contains('p26-gone')) {
-    s.checked ? ui.giveSel.add(s.dataset.id) : ui.giveSel.delete(s.dataset.id); render(); back();
+    // סימון בלי לצייר מחדש את המסך – כדי שלא יקפוץ ולא ייסגר
+    s.checked ? ui.giveSel.add(s.dataset.id) : ui.giveSel.delete(s.dataset.id); p26SelSync();
   } else if (s.classList.contains('p26-gall')) {
-    document.querySelectorAll('#p26GiveCard .p26-gone').forEach(c => s.checked ? ui.giveSel.add(c.dataset.id) : ui.giveSel.delete(c.dataset.id)); render(); back();
-  } else if (s.id === 'p26Bulk' && s.value) {
-    let v = s.value === '-' ? '' : p26AskType(s.value); if (v === null) { render(); back(); return; }
-    const k = p26SetMany(S.transactions.filter(t => ui.giveSel.has(t.id)), v);
-    ui.giveSel.clear(); save(); render(); back(); toast(`✔️ ${k} נתינות שויכו ל${v ? '"' + v + '"' : '"בלי סוג"'}`);
+    document.querySelectorAll('#p26GiveCard .p26-gone').forEach(c => { c.checked = s.checked; s.checked ? ui.giveSel.add(c.dataset.id) : ui.giveSel.delete(c.dataset.id); }); p26SelSync();
+  } else if (s.id === 'p26Bulk') {
+    let v = s.value;
+    if (v === '+') { v = p26AskType('+'); if (v) { save(); if (![...s.options].some(o => o.value === v)) { const o = document.createElement('option'); o.textContent = v; s.insertBefore(o, s.querySelector('option[value="-"]')); } s.value = v; } else s.value = ui.giveBulkVal || ''; }
+    ui.giveBulkVal = s.value || '';
   }
 });
+if (typeof BULK_FIELDS === 'object' && typeof bulkControl === 'function') {
+  BULK_FIELDS.giveCat = 'סוג נתינה (מעשרות)';
+  const _bulkControlP26 = bulkControl;
+  bulkControl = function (field) {
+    if (field !== 'giveCat') return _bulkControlP26(field);
+    return `<select id="bulkVal"><option value="-">— בלי סוג —</option>${p26GiveTypes().map(k => `<option>${esc(k)}</option>`).join('')}</select>${p26GiveTypes().length ? '' : ' <span class="sub">עוד לא הוגדרו סוגים – מגדירים במסך "מעשרות"</span>'}`;
+  };
+  const _bulkApplyP26 = ACTIONS.bulkApply;
+  ACTIONS.bulkApply = el => {
+    if ((ui.bulkField || 'category') !== 'giveCat') return _bulkApplyP26(el);
+    const ids = el.dataset.scope === 'all' ? filteredTx().map(t => t.id) : selectedIds();
+    if (!ids.length) return toast('לא סומנו עסקאות');
+    const set = new Set(ids), txs = S.transactions.filter(t => set.has(t.id) && t.type === 'expense' && maaserIsGive(t.category));
+    if (!txs.length) return toast('אף אחת מהמסומנות אינה נתינה (קטגוריית מעשרות)');
+    const raw = $('#bulkVal').value, v = raw === '-' ? '' : raw;
+    if (!confirm(`לשייך ${txs.length} נתינות ל${v ? '"' + v + '"' : '"בלי סוג"'}?${txs.length < ids.length ? `
+(${ids.length - txs.length} עסקאות שאינן נתינות לא ישתנו)` : ''}`)) return;
+    p26SetMany(txs, v); save(); renderTxList(); toast(`עודכנו ${txs.length} נתינות`);
+  };
+}
 (() => { const st = document.createElement('style'); st.id = 'p26GiveCss'; st.textContent = `
 .p26-types{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 14px}.p26-chip{display:inline-flex;align-items:center;gap:4px;background:#eef4ff;color:#28407a;border-radius:20px;padding:3px 6px 3px 12px;font-size:.9em}.p26-chip button{border:0;background:none;color:#8a94a6;cursor:pointer;font-size:.9em;padding:0 4px}.p26-chip button:hover{color:#c0392b}.p26-tadd{display:inline-flex;gap:6px;align-items:center}.p26-tadd input{width:160px}
+.p26-gbulk{margin:6px 0 12px}.p26-wfilter{margin:6px 0 4px}
 #p26GiveCard tr.p26-gk{cursor:pointer}#p26GiveCard tr.p26-gk:hover td{background:#f5f8ff}#p26GiveCard tr.p26-gk.on td{background:#eef4ff;font-weight:600}`; document.head.appendChild(st); })();
 /* ---------- סוף שלב 26 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
