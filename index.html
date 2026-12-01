@@ -6533,7 +6533,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612010756';
+const P18_BUILD = '202612010825';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -7656,8 +7656,8 @@ document.addEventListener('change', e => {
 .p26-bar.on{background:#fff4f4;border:1px solid #f3c9c9;border-radius:10px;padding:8px 12px}
 @media print{.p26-bar,.p26-one,.p26-all{display:none}}`; document.head.appendChild(st); })();
 /* ----- שלב 26ב: סוג לכל נתינה (ישיבות, עניים, הכנסת כלה…) וסינון לפי הסוג ----- */
-const P26_GIVE_DEF = ['ישיבות וכוללים', 'עניים וחסד', 'הכנסת כלה', 'בית כנסת', 'מוסדות חינוך', 'אחר'];
-const p26GiveTypes = () => (S.settings.giveTypes && S.settings.giveTypes.length ? S.settings.giveTypes : P26_GIVE_DEF);
+// הסוגים הם רק מה שהמשתמש הגדיר – אין רשימה מוכנה מראש
+const p26GiveTypes = () => (Array.isArray(S.settings.giveTypes) ? S.settings.giveTypes : []);
 // הסוג של נתינה: מה שנבחר בה, ואם לא – מה שנבחר בעבר לאותו מקבל (כך גם נתינה קבועה חדשה מקבלת סוג לבד)
 const p26GiveOf = t => (typeof t.giveCat === 'string' ? t.giveCat : ((S.settings.giveByNote || {})[(t.note || '').trim()] || ''));
 if (VIEWS.maaser && typeof maaserIsGive === 'function') {
@@ -7673,7 +7673,9 @@ if (VIEWS.maaser && typeof maaserIsGive === 'function') {
     const keys = [...types.filter(k => by[k]), ...Object.keys(by).filter(k => k && !types.includes(k)), ...(by[''] ? [''] : [])];
     const opts = (cur) => `<option value="">— בלי סוג —</option>${[...new Set([...types, ...(cur && !types.includes(cur) ? [cur] : [])])].map(k => `<option${k === cur ? ' selected' : ''}>${esc(k)}</option>`).join('')}<option value="+">➕ סוג חדש…</option>`;
     const card = `<section class="card" id="p26GiveCard"><h2>🗂️ הנתינות לפי סוג · ${Y}</h2>
-      <p class="sub">לכל נתינה אפשר לבחור סוג, למשל ישיבות, עניים או הכנסת כלה. כשבוחרים סוג למקבל מסוים, גם הנתינות האחרות שלו (כולל קבועות שיירשמו בהמשך) מקבלות את אותו סוג.</p>
+      <p class="sub">את הסוגים מגדירים כאן, לפי מה שנוח לך. אחר כך בוחרים סוג לכל מקבל או לכל נתינה. כשבוחרים סוג למקבל, גם שאר הנתינות שלו (כולל קבועות שיירשמו בהמשך) מקבלות אותו.</p>
+      <div class="p26-types"><b>הסוגים שלי:</b> ${types.length ? types.map(k => `<span class="p26-chip">${esc(k)}<button type="button" data-action="giveTypeDel" data-t="${esc(k)}" title="למחוק את הסוג" aria-label="למחוק את הסוג ${esc(k)}">✕</button></span>`).join('') : '<span class="sub">עוד לא הגדרת סוגים</span>'}
+        <form id="p26TypeAdd" class="p26-tadd"><input name="t" maxlength="40" placeholder="סוג חדש" aria-label="שם הסוג החדש"><button type="submit" class="btn sm primary">➕ הוספה</button></form></div>
       <div class="table-wrap"><table><thead><tr><th>סוג</th><th>סכום</th><th style="width:35%">חלק</th></tr></thead><tbody>
       ${keys.map((k, i) => `<tr class="p26-gk${(F === 'all' ? '' : (F === '-' ? '' : F)) === k && F !== 'all' ? ' on' : ''}" data-gf="${k ? esc(k) : '-'}" title="לחץ כדי להציג רק את הסוג הזה"><td>${k ? esc(k) : '<span class="sub">בלי סוג</span>'}</td><td class="amount">${money(by[k])}</td><td><div class="bar"><span style="width:${(by[k] / total * 100).toFixed(1)}%;background:${COLORS[i % COLORS.length]}"></span></div></td></tr>`).join('')}
       </tbody></table></div>
@@ -7709,6 +7711,23 @@ document.addEventListener('click', e => {
   ui.giveFilter = ui.giveFilter === r.dataset.gf ? 'all' : r.dataset.gf; render();
   const c = document.getElementById('p26GiveCard'); if (c) c.scrollIntoView({ block: 'start' });
 });
+document.addEventListener('submit', e => {
+  if (!e.target || e.target.id !== 'p26TypeAdd') return; e.preventDefault();
+  const v = (e.target.elements.t.value || '').trim().slice(0, 40); if (!v) return;
+  if (p26GiveTypes().includes(v)) { toast('הסוג "' + v + '" כבר קיים'); return; }
+  S.settings.giveTypes = [...p26GiveTypes(), v]; save(); render(); toast('✔️ נוסף הסוג "' + v + '"');
+  const c = document.getElementById('p26GiveCard'); if (c) c.scrollIntoView({ block: 'start' });
+});
+ACTIONS.giveTypeDel = el => {
+  const v = el.dataset.t, used = S.transactions.filter(t => t.type === 'expense' && maaserIsGive(t.category) && p26GiveOf(t) === v);
+  if (used.length && !confirm('לסוג "' + v + '" משויכות ' + used.length + ' נתינות.\nלמחוק את הסוג? הנתינות עצמן לא נמחקות – הן רק יהיו בלי סוג.')) return;
+  S.settings.giveTypes = p26GiveTypes().filter(k => k !== v);
+  used.forEach(t => { t.giveCat = ''; });
+  const map = Object.assign({}, S.settings.giveByNote); Object.keys(map).forEach(n => { if (map[n] === v) delete map[n]; }); S.settings.giveByNote = map;
+  if (ui.giveFilter === v) ui.giveFilter = 'all';
+  save(); render(); toast('הסוג "' + v + '" נמחק');
+  const c = document.getElementById('p26GiveCard'); if (c) c.scrollIntoView({ block: 'start' });
+};
 /* ----- שלב 26ג: שיוך סוג ישר מהרשימות, בלי להיכנס לכל נתינה ----- */
 ui.giveSel = ui.giveSel || new Set();
 const p26TypeOpts = cur => `<option value="">— בלי סוג —</option>${[...new Set([...p26GiveTypes(), ...(cur && !p26GiveTypes().includes(cur) ? [cur] : [])])].map(k => `<option${k === cur ? ' selected' : ''}>${esc(k)}</option>`).join('')}<option value="+">➕ סוג חדש…</option>`;
@@ -7780,6 +7799,7 @@ document.addEventListener('change', e => {
   }
 });
 (() => { const st = document.createElement('style'); st.id = 'p26GiveCss'; st.textContent = `
+.p26-types{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 14px}.p26-chip{display:inline-flex;align-items:center;gap:4px;background:#eef4ff;color:#28407a;border-radius:20px;padding:3px 6px 3px 12px;font-size:.9em}.p26-chip button{border:0;background:none;color:#8a94a6;cursor:pointer;font-size:.9em;padding:0 4px}.p26-chip button:hover{color:#c0392b}.p26-tadd{display:inline-flex;gap:6px;align-items:center}.p26-tadd input{width:160px}
 #p26GiveCard tr.p26-gk{cursor:pointer}#p26GiveCard tr.p26-gk:hover td{background:#f5f8ff}#p26GiveCard tr.p26-gk.on td{background:#eef4ff;font-weight:600}`; document.head.appendChild(st); })();
 /* ---------- סוף שלב 26 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
