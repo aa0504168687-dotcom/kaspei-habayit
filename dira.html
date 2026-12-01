@@ -6049,6 +6049,104 @@ Object.assign(ACTIONS, {
   vidNext: () => vvShow(vvIdx + 1, true),
   vidClose: () => vvClose()
 });
+/* ---------- שלב 28: סרטונים כמצגת תמונות – למי שהסינון חוסם קובצי וידאו ----------
+   לכל סרטון יש תמונות של השלבים (assets/vs-<שם>-NN.jpg) עם הכיתוב שעליהן. אם הסרטון לא נטען – עוברים לבד למצגת,
+   והבחירה נזכרת לפעם הבאה. אפשר גם לעבור ידנית בכפתור שמתחת לסרטון. המשך של כל שלב לפי ההקראה בסרטון */
+const VID_SLIDES = {"video-1-start":[10.8,8.2,6.9,7.7,8.5,5.1,6.8],"video-2-import":[8.5,8.9,6.7,9.2,4.1,8.1],"video-3-recurring":[8.6,7.6,5.6,8.5,7.2],"video-4-plan":[9.1,10.3,9.6,10,9.1],"video-5-simple":[8.8,9.1,6.8,5,8.8],"video-6-dira":[6.9,7.6,8,10.8,6.7,6.9],"video-7-phone":[11.6,7.6,10,10.1,8.7,11.4,9,8.6,8.7,8.6,8.2]};
+const VS_PREF_KEY = 'vid_slides_mode';
+let vsIdx = 0, vsTimer = null, vsPlaying = true, vsMode = (() => { try { return localStorage.getItem(VS_PREF_KEY) === '1'; } catch (e) { return false; } })();
+const vsList = () => VID_SLIDES[VID_LIST[vvIdx] && VID_LIST[vvIdx].f] || [];
+const vsSrc = (k) => `assets/vs-${VID_LIST[vvIdx].f}-${String(k + 1).padStart(2, '0')}.jpg`;
+function vsStop() { clearTimeout(vsTimer); vsTimer = null; }
+function vsPaint() {
+  const el = document.getElementById('vv'); if (!el) return;
+  const box = el.querySelector('#vvSlides'), vid = el.querySelector('#vvVideo'), has = vsList().length > 0;
+  const on = vsMode && has;
+  box.hidden = !on; vid.hidden = on;
+  el.querySelector('#vvToSlides').hidden = on || !has;
+  el.querySelector('#vvToVideo').hidden = !on;
+  if (!on) return;
+  const n = vsList().length;
+  el.querySelector('#vvSImg').src = vsSrc(vsIdx);
+  if (vsIdx + 1 < n) { const pre = new Image(); pre.src = vsSrc(vsIdx + 1); }
+  el.querySelector('#vvSCnt').textContent = `שלב ${vsIdx + 1} מתוך ${n}`;
+  el.querySelector('#vvSPlay').textContent = vsPlaying ? '⏸ השהיה' : '▶ המשך';
+  el.querySelector('#vvSBar').style.width = Math.round((vsIdx + 1) / n * 100) + '%';
+}
+function vsRun() {
+  vsStop();
+  if (!vsMode || !vsPlaying) return;
+  const d = vsList()[vsIdx]; if (!d) return;
+  vsTimer = setTimeout(() => {
+    if (vsIdx < vsList().length - 1) { vsIdx++; vsPaint(); vsRun(); return; }
+    vsPlaying = false; vsPaint();
+    vvMarkSeen(VID_LIST[vvIdx].f); vvPaint();
+    document.querySelector('#vv .vv-next').hidden = vvIdx >= VID_LIST.length - 1;
+  }, d * 1000);
+}
+function vsStart(fromTop) {
+  if (fromTop) vsIdx = 0;
+  vsPlaying = true;
+  const vid = document.getElementById('vvVideo'); if (vid) vid.pause();
+  vsPaint(); vsRun();
+}
+function vsSetMode(on) {
+  vsMode = !!on;
+  try { localStorage.setItem(VS_PREF_KEY, on ? '1' : '0'); } catch (e) {}
+}
+{
+  const _vvElP28 = vvEl;
+  vvEl = function () {
+    const had = document.getElementById('vv'), el = _vvElP28();
+    if (had) return el;
+    const main = el.querySelector('.vv-main'), vid = el.querySelector('#vvVideo');
+    const box = document.createElement('div'); box.id = 'vvSlides'; box.className = 'vv-slides'; box.hidden = true;
+    box.innerHTML = `<img id="vvSImg" alt="שלב בסרטון ההדרכה">
+      <div class="vv-sbar"><i id="vvSBar"></i></div>
+      <div class="vv-sctl"><button type="button" class="btn" data-action="vsPrev">→ הקודם</button>
+        <button type="button" class="btn primary" id="vvSPlay" data-action="vsPlay">⏸ השהיה</button>
+        <button type="button" class="btn" data-action="vsNext">הבא ←</button><span class="sub" id="vvSCnt"></span></div>`;
+    vid.after(box);
+    const sw = document.createElement('div'); sw.className = 'vv-switch';
+    sw.innerHTML = `<button type="button" class="linkbtn" id="vvToSlides" data-action="vsToSlides">🖼️ הסרטון לא נפתח? הצגה בתמונות</button>
+      <button type="button" class="linkbtn" id="vvToVideo" data-action="vsToVideo" hidden>🎬 חזרה לסרטון</button>`;
+    box.after(sw);
+    // הסרטון לא נטען (בדרך כלל חסימה של הסינון) – עוברים למצגת, ונזכרים בזה לפעם הבאה
+    vid.addEventListener('error', () => {
+      if (!vsList().length) return;
+      vsSetMode(true); vsStart(true);
+      el.querySelector('#vvD').textContent = 'הסרטון לא נפתח במחשב הזה (כנראה חסימה של הסינון), ולכן הוא מוצג כאן בתמונות. ' + VID_LIST[vvIdx].d;
+    });
+    vid.addEventListener('play', () => { if (vsMode) { vid.pause(); } });
+    return el;
+  };
+  const _vvShowP28 = vvShow;
+  vvShow = function (k, play) {
+    vsStop(); vsIdx = 0; vsPlaying = true;
+    _vvShowP28(k, play && !vsMode);
+    if (vsMode && vsList().length) { const vid = document.getElementById('vvVideo'); vid.removeAttribute('src'); vid.load(); vsPaint(); if (play !== false) vsRun(); }
+    else vsPaint();
+  };
+  const _vvCloseP28 = vvClose;
+  vvClose = function () { vsStop(); _vvCloseP28(); };
+}
+Object.assign(ACTIONS, {
+  vsPrev: () => { if (vsIdx > 0) vsIdx--; vsPaint(); vsRun(); },
+  vsNext: () => { if (vsIdx < vsList().length - 1) { vsIdx++; vsPaint(); vsRun(); } },
+  vsPlay: () => { if (!vsPlaying && vsIdx >= vsList().length - 1) vsIdx = 0; vsPlaying = !vsPlaying; vsPaint(); vsRun(); },
+  vsToSlides: () => { vsSetMode(true); vsStart(true); },
+  vsToVideo: () => { vsSetMode(false); vsStop(); vvShow(vvIdx, true); }
+});
+(() => { const st = document.createElement('style'); st.id = 'p28Css'; st.textContent = `
+  .vv-slides{width:100%;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .vv-slides img{width:100%;max-height:calc(100vh - 260px);aspect-ratio:16/10;object-fit:contain;background:#000;border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.5)}
+  .vv-sbar{width:100%;height:5px;background:rgba(255,255,255,.18);border-radius:9px;overflow:hidden}
+  .vv-sbar i{display:block;height:100%;background:#f59e0b;transition:width .4s}
+  .vv-sctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .vv-sctl .sub{color:#e2e8f0}
+  .vv-switch{text-align:center}
+  .vv-switch .linkbtn{background:none;border:0;color:#c7d2fe;text-decoration:underline;cursor:pointer;font:inherit;font-size:15px;padding:4px}`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 28 ---------- */
 
 const SHARE_IS_DIRA = true;
 /* ---------- שלב 10: "שתפו חבר" – שליחת קישור לחברים, לזיכוי הרבים ----------
@@ -6268,7 +6366,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612011144';
+const P18_BUILD = '202612011204';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
