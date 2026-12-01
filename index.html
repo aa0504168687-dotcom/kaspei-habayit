@@ -4179,7 +4179,7 @@ function render() {
    השקופיות הן תמונות בתיקייה assets שליד הקובץ. מדיניות האבטחה מתירה תמונות רק מהאתר עצמו ('self'),
    כך ששום דבר לא נטען מבחוץ. החלון נפתח מעל לוח המחוונים ומתחת למסך הנעילה. */
 const GUIDE = {
-  n: 37, pdf: 'מדריך-למשתמש-כספי-הבית.pdf',
+  n: 39, pdf: 'מדריך-למשתמש-כספי-הבית.pdf',
   img: k => 'assets/' + (k < 10 ? '0' : '') + k + '.jpg'
 };
 const GUIDE_PDF = () => GUIDE.pdf;
@@ -6533,7 +6533,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612010730';
+const P18_BUILD = '202612010756';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -7659,7 +7659,7 @@ document.addEventListener('change', e => {
 const P26_GIVE_DEF = ['ישיבות וכוללים', 'עניים וחסד', 'הכנסת כלה', 'בית כנסת', 'מוסדות חינוך', 'אחר'];
 const p26GiveTypes = () => (S.settings.giveTypes && S.settings.giveTypes.length ? S.settings.giveTypes : P26_GIVE_DEF);
 // הסוג של נתינה: מה שנבחר בה, ואם לא – מה שנבחר בעבר לאותו מקבל (כך גם נתינה קבועה חדשה מקבלת סוג לבד)
-const p26GiveOf = t => t.giveCat || ((S.settings.giveByNote || {})[(t.note || '').trim()] || '');
+const p26GiveOf = t => (typeof t.giveCat === 'string' ? t.giveCat : ((S.settings.giveByNote || {})[(t.note || '').trim()] || ''));
 if (VIEWS.maaser && typeof maaserIsGive === 'function') {
   const _maaserP26 = VIEWS.maaser;
   VIEWS.maaser = (...a) => {
@@ -7708,6 +7708,76 @@ document.addEventListener('click', e => {
   const r = e.target && e.target.closest && e.target.closest('#p26GiveCard tr.p26-gk'); if (!r) return;
   ui.giveFilter = ui.giveFilter === r.dataset.gf ? 'all' : r.dataset.gf; render();
   const c = document.getElementById('p26GiveCard'); if (c) c.scrollIntoView({ block: 'start' });
+});
+/* ----- שלב 26ג: שיוך סוג ישר מהרשימות, בלי להיכנס לכל נתינה ----- */
+ui.giveSel = ui.giveSel || new Set();
+const p26TypeOpts = cur => `<option value="">— בלי סוג —</option>${[...new Set([...p26GiveTypes(), ...(cur && !p26GiveTypes().includes(cur) ? [cur] : [])])].map(k => `<option${k === cur ? ' selected' : ''}>${esc(k)}</option>`).join('')}<option value="+">➕ סוג חדש…</option>`;
+function p26AskType(v) {
+  if (v !== '+') return v;
+  v = (prompt('שם הסוג החדש (למשל: תלמוד תורה)') || '').trim().slice(0, 40); if (!v) return null;
+  if (!p26GiveTypes().includes(v)) S.settings.giveTypes = [...p26GiveTypes(), v];
+  return v;
+}
+// "למי ניתן": תיבת סוג בכל שורה – קובעת את הסוג לכל הנתינות של המקבל הזה
+if (BIND.maaser) {
+  const _bindMaaserP26 = BIND.maaser;
+  BIND.maaser = (...a) => {
+    _bindMaaserP26(...a);
+    const sec = [...document.querySelectorAll('#view section.card')].find(c => { const h = c.querySelector('h2'); return h && h.textContent.startsWith('למי ניתן'); });
+    if (!sec || sec.querySelector('.p26-wsel')) return;
+    const hr = sec.querySelector('thead tr'); if (!hr) return;
+    hr.insertAdjacentHTML('beforeend', '<th>סוג</th>');
+    const map = S.settings.giveByNote || {};
+    sec.querySelectorAll('tbody tr').forEach(tr => {
+      const who = tr.cells[0].textContent, note = who === 'ללא פירוט' ? '' : who;
+      const cur = note ? (map[note] || '') : '';
+      tr.insertAdjacentHTML('beforeend', note ? `<td><select class="p26-wsel" data-note="${esc(note)}" aria-label="סוג הנתינות ל${esc(note)}" style="width:auto">${p26TypeOpts(cur)}</select></td>` : '<td class="sub">—</td>');
+    });
+    const sub = sec.querySelector('p.sub'); if (sub) sub.insertAdjacentHTML('beforeend', ' בעמודה "סוג" בוחרים סוג למקבל, והוא חל על כל הנתינות שלו.');
+  };
+}
+// סימון כמה נתינות ושיוך כולן לסוג אחד
+if (VIEWS.maaser) {
+  const _maaserP26c = VIEWS.maaser;
+  VIEWS.maaser = (...a) => {
+    let h = _maaserP26c(...a);
+    const i = h.indexOf('<section class="card" id="p26GiveCard">'); if (i < 0) return h;
+    const n = ui.giveSel.size;
+    const bar = `<div class="p26-bar${n ? ' on' : ''}" id="p26GiveBar">${n ? `<b>${n} נתינות מסומנות</b> · לשייך את כולן ל: <select id="p26Bulk" style="width:auto"><option value="">בחר סוג…</option>${p26TypeOpts('').replace('<option value="">— בלי סוג —</option>', '<option value="-">— בלי סוג —</option>')}</select><button type="button" class="btn sm" data-action="giveSelNone">ביטול הסימון</button>`
+      : '<span class="sub">אפשר לסמן כמה נתינות בתיבה שבתחילת השורה ולשייך את כולן לסוג אחד בבת אחת.</span>'}</div>`;
+    const j = h.indexOf('<details class="rcpt-list"', i); if (j < 0) return h;
+    h = h.slice(0, j) + bar + h.slice(j);
+    // תיבת סימון בכל שורה ובכותרת
+    const end = h.indexOf('</section>', j);
+    let part = h.slice(j, end);
+    part = part.replace('<thead><tr><th>תאריך</th>', '<thead><tr><th style="width:34px"><input type="checkbox" class="p26-gall" aria-label="סמן הכל" style="width:auto"></th><th>תאריך</th>');
+    part = part.replace(/<tr><td>([^<]*)<\/td>((?:(?!<\/tr>).)*?class="p26-gsel" data-id="([^"]+)")/g, (m, d, rest, id) => `<tr><td><input type="checkbox" class="p26-gone" data-id="${id}"${ui.giveSel.has(id) ? ' checked' : ''} aria-label="סימון" style="width:auto"></td><td>${d}</td>${rest}`);
+    part = part.replace('<td colspan="4" class="empty">', '<td colspan="5" class="empty">');
+    return h.slice(0, j) + part + h.slice(end);
+  };
+}
+ACTIONS.giveSelNone = () => { ui.giveSel.clear(); render(); const c = document.getElementById('p26GiveCard'); if (c) c.scrollIntoView({ block: 'start' }); };
+function p26SetMany(txs, v) {
+  let k = 0; txs.forEach(t => { t.giveCat = v || ''; k++; }); return k;
+}
+document.addEventListener('change', e => {
+  const s = e.target; if (!s || !s.classList) return;
+  const back = () => { const c = document.getElementById(s.classList.contains('p26-wsel') ? 'view' : 'p26GiveCard'); if (c && c.id === 'p26GiveCard') c.scrollIntoView({ block: 'start' }); };
+  if (s.classList.contains('p26-wsel')) {
+    const y = window.scrollY, v = p26AskType(s.value); if (v === null) { render(); return; }
+    const note = s.dataset.note, map = Object.assign({}, S.settings.giveByNote);
+    if (v) map[note] = v; else delete map[note]; S.settings.giveByNote = map;
+    const k = p26SetMany(S.transactions.filter(t => t.type === 'expense' && maaserIsGive(t.category) && (t.note || '').trim() === note), v);
+    save(); render(); window.scrollTo(0, y); toast(`✔️ "${note}" – ${v ? 'סוג: ' + v : 'בלי סוג'} (${k} נתינות)`);
+  } else if (s.classList.contains('p26-gone')) {
+    s.checked ? ui.giveSel.add(s.dataset.id) : ui.giveSel.delete(s.dataset.id); render(); back();
+  } else if (s.classList.contains('p26-gall')) {
+    document.querySelectorAll('#p26GiveCard .p26-gone').forEach(c => s.checked ? ui.giveSel.add(c.dataset.id) : ui.giveSel.delete(c.dataset.id)); render(); back();
+  } else if (s.id === 'p26Bulk' && s.value) {
+    let v = s.value === '-' ? '' : p26AskType(s.value); if (v === null) { render(); back(); return; }
+    const k = p26SetMany(S.transactions.filter(t => ui.giveSel.has(t.id)), v);
+    ui.giveSel.clear(); save(); render(); back(); toast(`✔️ ${k} נתינות שויכו ל${v ? '"' + v + '"' : '"בלי סוג"'}`);
+  }
 });
 (() => { const st = document.createElement('style'); st.id = 'p26GiveCss'; st.textContent = `
 #p26GiveCard tr.p26-gk{cursor:pointer}#p26GiveCard tr.p26-gk:hover td{background:#f5f8ff}#p26GiveCard tr.p26-gk.on td{background:#eef4ff;font-weight:600}`; document.head.appendChild(st); })();
