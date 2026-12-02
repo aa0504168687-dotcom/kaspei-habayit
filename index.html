@@ -6632,7 +6632,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612020843';
+const P18_BUILD = '202612020859';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -8704,12 +8704,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { const b = 
   const _phImportP33 = phImport;
   phImport = function (items) {
     let c = 0;
-    const rest = (items || []).filter(x => {
-      if (!x || x.type !== 'cancel') return true;
-      const i = S.transactions.findIndex(t => t.phoneId && t.phoneId === x.ref);
-      if (i >= 0) { S.transactions.splice(i, 1); c++; }
-      return false;
-    });
+    // רישומים שבוטלו בטלפון נזכרים, כדי שגם אם הרישום עצמו יגיע אחרי הביטול – הוא לא ייכנס
+    const P = phSet(), cx = new Set(Array.isArray(P.cx) ? P.cx : []);
+    (items || []).forEach(x => { if (x && x.type === 'cancel' && x.ref) cx.add(String(x.ref)); });
+    const rest = (items || []).filter(x => x && x.type !== 'cancel' && !cx.has(String(x.id)));
+    cx.forEach(id => { const i = S.transactions.findIndex(t => t.phoneId && t.phoneId === id); if (i >= 0) { S.transactions.splice(i, 1); c++; } });
+    P.cx = [...cx].slice(-100);
     const n = _phImportP33(rest);
     if (c) setTimeout(() => toast(`📞 בוטל ${c === 1 ? 'רישום אחד' : c + ' רישומים'} לפי בקשה מהטלפון`), 50);
     return n + c;
