@@ -6632,7 +6632,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612021947';
+const P18_BUILD = '202612022018';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -8827,21 +8827,6 @@ Object.assign(ACTIONS, {
   }
 }
 /* ---------- סוף שלב 35 ---------- */
-/* ---------- שלב 36: רישום בקול מהקו – מה שנאמר נשמר בתיאור של הרישום ---------- */
-{
-  const _phImportP36 = phImport;
-  phImport = function (items) {
-    const n = _phImportP36(items);
-    (items || []).forEach(x => {
-      if (!x || !x.note || !x.id) return;
-      const t = S.transactions.find(t => t.phoneId === x.id);
-      if (t && t.note === '📞 נרשם בטלפון') t.note = '🎙️ ' + String(x.note).slice(0, 120);
-    });
-    return n;
-  };
-  // ההסבר על מקש 7 יתווסף להסבר של הקו רק אחרי שההקלטה תופעל בשרת
-}
-/* ---------- סוף שלב 36 ---------- */
 /* ---------- שלב 37: סדר ונוחות – תפריט קצר עם "עוד", "מה מעניין אותך?", הגדרות בלשוניות, "כמה נשאר החודש" ----------
    S.settings.p37Int = ['tx','maaser',...] – הנושאים שנבחרו (ריק/חסר = ברירת המחדל). שום מסך לא נמחק: מה שלא נבחר עובר ל"עוד".
    "עוד" פתוח תמיד כשהמסך הנוכחי נמצא בו, ולא נשמר במצב סגור – כדי שאף פעם לא ייראה כאילו מסך נעלם. */
@@ -9014,6 +8999,24 @@ function p37Hero(h) {
   .p37-tile:has(input:focus-visible){outline:3px solid #a5b4fc;outline-offset:2px}
   .p37-in .actions{justify-content:center}`; document.head.appendChild(st); })();
 /* ---------- סוף שלב 37 ---------- */
+/* ---------- שלב 36: רישום בקול מהקו – מה שנאמר נשמר בתיאור של הרישום ---------- */
+{
+  const _phImportP36 = phImport;
+  phImport = function (items) {
+    const n = _phImportP36(items);
+    (items || []).forEach(x => {
+      if (!x || !x.note || !x.id) return;
+      const t = S.transactions.find(t => t.phoneId === x.id);
+      if (t && t.note === '📞 נרשם בטלפון') t.note = '🎙️ ' + String(x.note).slice(0, 120);
+    });
+    return n;
+  };
+  const _phCardP36 = phCard;
+  phCard = function (...a) {
+    return String(_phCardP36(...a)).replace('<b>6</b> ביטול הרישום האחרון.', '<b>6</b> ביטול הרישום האחרון · <b>7</b> רישום בקול (אומרים למשל "הוצאה מאתיים שקל על מזון").');
+  };
+}
+/* ---------- סוף שלב 36 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
