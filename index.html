@@ -6632,7 +6632,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612021935';
+const P18_BUILD = '202612021947';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -8893,6 +8893,7 @@ function p37Pick(force) {
     <p class="sub">מה מעניין אותך? נציג בתפריט רק את מה שבחרת. השאר נמצא תמיד תחת "➕ עוד", ואפשר לשנות בכל זמן בהגדרות.</p>
     <div class="p37-grid">${P37_TILES.map(t => `<label class="p37-tile"><input type="checkbox" value="${t[0]}"${cur.includes(t[0]) ? ' checked' : ''}><span class="p37-i" aria-hidden="true">${t[1]}</span><b>${t[2]}</b><span class="sub">${t[3]}</span><span class="p37-v" aria-hidden="true">✓</span></label>`).join('')}</div>
     <div class="actions"><button type="button" class="btn primary" data-p37="go">בואו נתחיל</button><button type="button" class="btn" data-p37="all">להציג הכול</button></div></div>`;
+  if (!force && !(document.getElementById('lock') || {}).hidden) return;
   document.body.appendChild(d);
   const close = v => { S.settings.p37Int = v; save(); d.remove(); p37MoreOpen = false; p37Nav(); render(); };
   d.addEventListener('click', e => {
@@ -8970,11 +8971,18 @@ function p37Hero(h) {
     try { p37Nav(); p37Settings(); const s = document.querySelector('#view details.cl-inbox > summary'); if (s && !s.dataset.p37) { s.dataset.p37 = 1; s.innerHTML = s.innerHTML.replace('עדכונים והמלצות', 'דברים שמחכים לך'); } } catch (e) { console.warn('שלב 37:', e); }
     return r;
   };
-  const _p37Unlock = () => { try { p37Nav(); if (S && S.settings && !(typeof ui !== 'undefined' && ui.tab === 'settings')) setTimeout(() => p37Pick(false), 700); } catch (e) {} };
-  // אחרי פתיחת הנעילה התוכנה מציירת את המסך – שם נבדק אם להציג את "מה מעניין אותך?"
-  let p37Asked = false;
-  const _renderP37b = render;
-  render = function (...a) { const r = _renderP37b.apply(this, a); if (!p37Asked && document.querySelector('#lock') && document.querySelector('#lock').hidden) { p37Asked = true; _p37Unlock(); } return r; };
+  // "מה מעניין אותך?" מוצג רק אחרי שמסך הסיסמה הופיע ונסגר (כלומר הנעילה נפתחה באמת) – אף פעם לא מעל מסך הסיסמה
+  const p37Unlocked = () => { const l = document.getElementById('lock'); return !!l && l.hidden; };
+  let p37Asked = false, p37SawLock = false;
+  const p37Watch = () => {
+    const l = document.getElementById('lock'); if (!l) return;
+    new MutationObserver(() => {
+      if (!l.hidden) { p37SawLock = true; const d = document.getElementById('p37Dlg'); if (d) d.remove(); return; }
+      if (p37SawLock && !p37Asked) { p37Asked = true; setTimeout(() => { try { if (p37Unlocked() && S && S.settings && ui.tab !== 'settings') p37Pick(false); } catch (e) {} }, 900); }
+    }).observe(l, { attributes: true, attributeFilter: ['hidden'] });
+    if (!l.hidden) p37SawLock = true;
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', p37Watch); else p37Watch();
 }
 (() => { const st = document.createElement('style'); st.id = 'p37Css'; st.textContent = `
   aside .p37-more{opacity:.92;font-weight:600}
