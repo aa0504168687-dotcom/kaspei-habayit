@@ -6632,7 +6632,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612021147';
+const P18_BUILD = '202612021935';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -8827,6 +8827,185 @@ Object.assign(ACTIONS, {
   }
 }
 /* ---------- סוף שלב 35 ---------- */
+/* ---------- שלב 36: רישום בקול מהקו – מה שנאמר נשמר בתיאור של הרישום ---------- */
+{
+  const _phImportP36 = phImport;
+  phImport = function (items) {
+    const n = _phImportP36(items);
+    (items || []).forEach(x => {
+      if (!x || !x.note || !x.id) return;
+      const t = S.transactions.find(t => t.phoneId === x.id);
+      if (t && t.note === '📞 נרשם בטלפון') t.note = '🎙️ ' + String(x.note).slice(0, 120);
+    });
+    return n;
+  };
+  // ההסבר על מקש 7 יתווסף להסבר של הקו רק אחרי שההקלטה תופעל בשרת
+}
+/* ---------- סוף שלב 36 ---------- */
+/* ---------- שלב 37: סדר ונוחות – תפריט קצר עם "עוד", "מה מעניין אותך?", הגדרות בלשוניות, "כמה נשאר החודש" ----------
+   S.settings.p37Int = ['tx','maaser',...] – הנושאים שנבחרו (ריק/חסר = ברירת המחדל). שום מסך לא נמחק: מה שלא נבחר עובר ל"עוד".
+   "עוד" פתוח תמיד כשהמסך הנוכחי נמצא בו, ולא נשמר במצב סגור – כדי שאף פעם לא ייראה כאילו מסך נעלם. */
+const P37_TILES = [
+  ['tx', '📝', 'מעקב הוצאות והכנסות', 'כמה נכנס, כמה יצא', ['tx', 'rec', 'imp']],
+  ['maaser', '🤲', 'מעשרות', 'כמה נתתי וכמה נשאר', ['maaser']],
+  ['plan', '🎯', 'חיסכון ויעדים', 'לחתונות, לבר מצווה', ['plan']],
+  ['budget', '💼', 'תקציב חודשי', 'תכנון מראש לכל נושא', ['budget']],
+  ['assets', '🏠', 'נכסים והלוואות', 'חסכונות, משכנתא, גמ"ח', ['assets']],
+  ['report', '📑', 'דוחות והדפסות', 'סיכום שנה לרואה חשבון', ['report']]
+];
+const P37_DEF = ['tx', 'maaser', 'plan', 'report'];
+const p37IsDira = () => typeof P18_IS_DIRA !== 'undefined' && P18_IS_DIRA;
+const p37Main = () => {
+  const pick = Array.isArray(S && S.settings && S.settings.p37Int) && S.settings.p37Int.length ? S.settings.p37Int : P37_DEF;
+  return new Set(['dash', ...P37_TILES.filter(t => pick.includes(t[0])).flatMap(t => t[4])]);
+};
+let p37MoreOpen = false;
+function p37Nav() {
+  const a = document.querySelector('aside'); if (!a || p37IsDira() || !S || !S.settings) return;
+  const tabs = [...a.querySelectorAll(':scope > button[data-tab]')]; if (a.querySelectorAll('button[data-tab]').length < 6) return;
+  let more = a.querySelector('#p37More'), box = a.querySelector('#p37Box');
+  if (!more) {
+    more = document.createElement('button'); more.type = 'button'; more.id = 'p37More'; more.className = 'p37-more';
+    more.setAttribute('aria-controls', 'p37Box');
+    box = document.createElement('div'); box.id = 'p37Box'; box.className = 'p37-box';
+    const last = a.querySelector('.side-mini') || a.querySelector('.side-look');
+    if (last) { last.before(more); more.after(box); } else { a.append(more, box); }
+    more.addEventListener('click', () => { p37MoreOpen = !p37MoreOpen; p37Nav(); });
+  }
+  const main = p37Main();
+  // הסדר המקורי נשמר: מה שבראשי נשאר במקומו, השאר עוברים לתיבת "עוד" באותו סדר
+  tabs.forEach(b => { if (!main.has(b.dataset.tab) && b.parentNode !== box) box.appendChild(b); });
+  [...box.querySelectorAll('button[data-tab]')].forEach(b => { if (main.has(b.dataset.tab)) more.before(b); });
+  a.querySelectorAll(':scope > .nav-group').forEach(g => { g.hidden = true; });
+  const inMore = !!box.querySelector(`button[data-tab="${CSS.escape(ui.tab || '')}"]`), open = p37MoreOpen || inMore, n = box.querySelectorAll('button[data-tab]').length;
+  more.hidden = !n; box.hidden = !open || !n;
+  more.innerHTML = `<span aria-hidden="true">${open ? '➖' : '➕'}</span> עוד <span class="p37-n">${n}</span>`;
+  more.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+/* "מה מעניין אותך?" – בפתיחה הראשונה (רק כשעוד אין הרבה נתונים), ותמיד אפשר לפתוח מההגדרות */
+function p37Pick(force) {
+  if (document.getElementById('p37Dlg') || p37IsDira()) return;
+  if (!force && (S.settings.p37Int || (S.transactions || []).length > 15)) return;
+  const cur = Array.isArray(S.settings.p37Int) && S.settings.p37Int.length ? S.settings.p37Int : P37_DEF;
+  const d = document.createElement('div'); d.id = 'p37Dlg'; d.className = 'p37-dlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'p37T');
+  d.innerHTML = `<div class="p37-in"><div class="p37-logo" aria-hidden="true">₪</div><h2 id="p37T">ברוכים הבאים לכספי הבית</h2>
+    <p class="sub">מה מעניין אותך? נציג בתפריט רק את מה שבחרת. השאר נמצא תמיד תחת "➕ עוד", ואפשר לשנות בכל זמן בהגדרות.</p>
+    <div class="p37-grid">${P37_TILES.map(t => `<label class="p37-tile"><input type="checkbox" value="${t[0]}"${cur.includes(t[0]) ? ' checked' : ''}><span class="p37-i" aria-hidden="true">${t[1]}</span><b>${t[2]}</b><span class="sub">${t[3]}</span><span class="p37-v" aria-hidden="true">✓</span></label>`).join('')}</div>
+    <div class="actions"><button type="button" class="btn primary" data-p37="go">בואו נתחיל</button><button type="button" class="btn" data-p37="all">להציג הכול</button></div></div>`;
+  document.body.appendChild(d);
+  const close = v => { S.settings.p37Int = v; save(); d.remove(); p37MoreOpen = false; p37Nav(); render(); };
+  d.addEventListener('click', e => {
+    const b = e.target.closest('[data-p37]'); if (!b) return;
+    if (b.dataset.p37 === 'all') return close(P37_TILES.map(t => t[0]));
+    const v = [...d.querySelectorAll('input:checked')].map(x => x.value);
+    if (!v.length) { toast('יש לבחור לפחות נושא אחד, או "להציג הכול"'); return; }
+    close(v);
+  });
+  d.addEventListener('keydown', e => { if (e.key === 'Escape') close(cur); });
+  setTimeout(() => d.querySelector('.btn.primary').focus(), 30);
+}
+ACTIONS.p37Pick = () => p37Pick(true);
+
+/* הגדרות ב-4 לשוניות */
+const P37_SET = [
+  ['fam', '👤 המשפחה שלי', /קטגוריות|ילדים|שיתוף|כללי סיווג|ייבוא/],
+  ['bak', '💾 גיבוי ושחזור', /גיבוי|נעילה|בסיסמה|תקינות|היסטוריית|אימות/],
+  ['mz', '🤲 מעשרות', /מעשרות/],
+  ['look', '🎨 מראה ונוחות', null]
+];
+function p37SetTab(v, key) {
+  v.querySelectorAll('[data-p37g]').forEach(s => { s.hidden = s.dataset.p37g !== key; });
+  v.querySelectorAll('.p37-tabs [data-g]').forEach(b => { const on = b.dataset.g === key; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  ui.p37Set = key;
+}
+function p37Settings() {
+  const v = document.getElementById('view'); if (!v || ui.tab !== 'settings' || v.querySelector('.p37-tabs')) return;
+  const top = v.querySelector(':scope > .topbar'); if (!top) return;
+  const kids = [...v.children].filter(e => e !== top && !e.classList.contains('clean-tg'));
+  if (kids.length < 4) return;
+  kids.forEach(e => {
+    const h = (e.querySelector('h2,summary,h1,.acc-head') || e).textContent || '';
+    const g = P37_SET.find(x => x[2] && x[2].test(h)); e.dataset.p37g = g ? g[0] : 'look';
+  });
+  const bar = document.createElement('div'); bar.className = 'p37-tabs no-print'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'חלקי ההגדרות');
+  bar.innerHTML = P37_SET.map(x => `<button type="button" role="tab" data-g="${x[0]}">${x[1]}</button>`).join('');
+  top.after(bar);
+  bar.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) p37SetTab(v, b.dataset.g); });
+  const look = v.querySelector('[data-p37g="look"]');
+  if (look && !p37IsDira()) {
+    const m = document.createElement('section'); m.className = 'card p37-menu-card'; m.dataset.p37g = 'look';
+    m.innerHTML = `<h2>🧭 מה מוצג בתפריט</h2><p class="sub">בוחרים אילו נושאים יופיעו בתפריט הצד. כל השאר נמצא תחת "➕ עוד".</p><div class="actions"><button type="button" class="btn sm primary" data-action="p37Pick">לבחירת הנושאים</button></div>`;
+    look.before(m);
+  }
+  p37SetTab(v, ui.p37Set && P37_SET.some(x => x[0] === ui.p37Set) ? ui.p37Set : 'fam');
+}
+// קוד שגולל לכרטיס בלשונית אחרת (למשל "לגיבוי" מתוך הודעה) – עובר קודם ללשונית שלו
+{
+  const _sivP37 = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (...a) {
+    try { const s = this.closest && this.closest('[data-p37g]'); if (s && s.hidden) p37SetTab(document.getElementById('view'), s.dataset.p37g); } catch (e) {}
+    return _sivP37.apply(this, a);
+  };
+}
+
+/* לוח מחוונים: "כמה נשאר החודש" עם פס התקדמות */
+function p37Hero(h) {
+  if (ui.period === 'year' || p37IsDira()) return h;
+  const m = ui.month || monthKey(new Date()); let inc = 0, exp = 0;
+  S.transactions.forEach(t => { if (t.date && t.date.startsWith(m)) { if (t.type === 'income') inc += t.amount; else if (t.type === 'expense') exp += t.amount; } });
+  const i = h.indexOf('<div class="lbl">תזרים חודשי</div>'); if (i < 0) return h;
+  const pct = inc > 0 ? Math.min(100, Math.round(exp / inc * 100)) : (exp > 0 ? 100 : 0);
+  const bar = `<div class="p37-bar" role="img" aria-label="הוצאתם ${pct} אחוז ממה שנכנס"><i style="width:${pct}%"></i></div><div class="p37-bt">${inc || exp ? `הוצאתם ${money(exp)} מתוך ${money(inc)} שנכנסו (${pct}%)` : 'עוד לא נרשם כלום החודש'}</div>`;
+  let out = h.slice(0, i) + '<div class="lbl">כמה נשאר החודש</div>' + h.slice(i + '<div class="lbl">תזרים חודשי</div>'.length);
+  const j = out.indexOf('</div>', out.indexOf('<div class="cmp">', i)); if (j < 0) return out;
+  return out.slice(0, j + 6) + bar + out.slice(j + 6);
+}
+{
+  const _dashP37 = VIEWS.dash;
+  VIEWS.dash = (...a) => p37Hero(_dashP37(...a));
+  const _renderP37 = render;
+  render = function (...a) {
+    const r = _renderP37.apply(this, a);
+    try { p37Nav(); p37Settings(); const s = document.querySelector('#view details.cl-inbox > summary'); if (s && !s.dataset.p37) { s.dataset.p37 = 1; s.innerHTML = s.innerHTML.replace('עדכונים והמלצות', 'דברים שמחכים לך'); } } catch (e) { console.warn('שלב 37:', e); }
+    return r;
+  };
+  const _p37Unlock = () => { try { p37Nav(); if (S && S.settings && !(typeof ui !== 'undefined' && ui.tab === 'settings')) setTimeout(() => p37Pick(false), 700); } catch (e) {} };
+  // אחרי פתיחת הנעילה התוכנה מציירת את המסך – שם נבדק אם להציג את "מה מעניין אותך?"
+  let p37Asked = false;
+  const _renderP37b = render;
+  render = function (...a) { const r = _renderP37b.apply(this, a); if (!p37Asked && document.querySelector('#lock') && document.querySelector('#lock').hidden) { p37Asked = true; _p37Unlock(); } return r; };
+}
+(() => { const st = document.createElement('style'); st.id = 'p37Css'; st.textContent = `
+  aside .p37-more{opacity:.92;font-weight:600}
+  aside .p37-more .p37-n{margin-inline-start:auto;font-size:12px;background:rgba(255,255,255,.18);border-radius:99px;padding:1px 8px}
+  aside .p37-box{border-inline-start:2px solid rgba(255,255,255,.18);margin:2px 10px 8px 0;padding-inline-start:4px}
+  aside .p37-box button{font-size:.95em}
+  @media (max-width:820px){aside .p37-box:not([hidden]){display:contents} aside .p37-more{width:auto;white-space:nowrap;flex-shrink:0}}
+  .p37-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 16px;background:var(--card,#fff);border:1px solid var(--border,#e5e7eb);border-radius:16px;padding:6px}
+  .p37-tabs button{flex:1 1 160px;border:0;background:none;font:inherit;font-weight:600;padding:11px 14px;border-radius:12px;cursor:pointer;color:inherit}
+  .p37-tabs button:hover{background:rgba(99,102,241,.08)}
+  .p37-tabs button.on{background:linear-gradient(135deg,#2f4ac0,#6a3fd1);color:#fff;box-shadow:0 6px 16px rgba(79,70,229,.25)}
+  .p37-bar{height:10px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden;margin-top:12px}
+  .p37-bar i{display:block;height:100%;border-radius:99px;background:#fff}
+  .p37-bt{font-size:13px;margin-top:6px;opacity:.95}
+  .stat:not(.s-hero) .p37-bar{background:rgba(99,102,241,.15)} .stat:not(.s-hero) .p37-bar i{background:#4f46e5}
+  .p37-dlg{position:fixed;inset:0;z-index:9999;background:rgba(15,18,40,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+  .p37-in{background:var(--card,#fff);color:inherit;border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.3);max-width:760px;width:100%;padding:28px;max-height:92vh;overflow:auto;text-align:center}
+  .p37-logo{width:54px;height:54px;border-radius:16px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;background:linear-gradient(135deg,#2f4ac0,#6a3fd1)}
+  .p37-in h2{margin:0 0 6px;font-size:24px}
+  .p37-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+  @media (max-width:640px){.p37-grid{grid-template-columns:repeat(2,1fr)}}
+  .p37-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 10px;border:2px solid var(--border,#e5e7eb);border-radius:18px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+  .p37-tile input{position:absolute;opacity:0;pointer-events:none}
+  .p37-tile .p37-i{font-size:30px}
+  .p37-tile b{font-size:16px} .p37-tile .sub{font-size:13px;margin:0}
+  .p37-tile .p37-v{position:absolute;top:8px;left:8px;width:22px;height:22px;border-radius:50%;background:#4f46e5;color:#fff;font-size:13px;display:none;align-items:center;justify-content:center}
+  .p37-tile:has(input:checked){border-color:#4f46e5;box-shadow:0 6px 18px rgba(79,70,229,.18)}
+  .p37-tile:has(input:checked) .p37-v{display:flex}
+  .p37-tile:has(input:focus-visible){outline:3px solid #a5b4fc;outline-offset:2px}
+  .p37-in .actions{justify-content:center}`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 37 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
