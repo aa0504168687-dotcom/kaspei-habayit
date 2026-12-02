@@ -6632,7 +6632,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612020859';
+const P18_BUILD = '202612020920';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -8720,6 +8720,38 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { const b = 
   };
 }
 /* ---------- סוף שלב 33 ---------- */
+/* ---------- שלב 34: ייבוא – זיהוי עמודת התיאור גם כשהכותרת שונה (למשל "בית עסק", "תאור") ----------
+   בקובץ פירוט אשראי (כאל דרך אתר דיסקונט) נקלטו רק תאריך וסכום, בלי תיאור – ולכן גם בלי קטגוריה.
+   1. עוד שמות כותרת לתיאור ולקטגוריה.  2. אם עדיין לא נמצא: בוחרים את העמודה שיש בה הכי הרבה טקסט (שמות בתי עסק). */
+const P34_DESC_RE = /בית ה?עסק|תאור|שם ה?(מוטב|עסק)|מקום|פירוט|מוטב|merchant|description/i;
+function p34TextCol(h, c) {
+  let rows = null;
+  try { const sh = (ui.imp && ui.imp.sheets || []).find(s => s.rows.includes(h)); if (sh) rows = sh.rows.slice(sh.rows.indexOf(h) + 1, sh.rows.indexOf(h) + 60); } catch (e) {}
+  if (!rows || !rows.length) return -1;
+  const used = new Set([c.date, c.amount, c.debit, c.credit, c.cat].filter(x => x >= 0)), n = Math.max(...rows.map(r => r.length), (h || []).length);
+  let best = -1, bestS = 0;
+  for (let k = 0; k < n; k++) {
+    if (used.has(k)) continue;
+    const vals = rows.map(r => String(r[k] == null ? '' : r[k]).trim()).filter(Boolean);
+    const txt = vals.filter(v => /[א-תA-Za-z]{2}/.test(v) && isNaN(parseNum(v)) && !parseDate(v));
+    if (txt.length < Math.max(2, rows.length * 0.4)) continue;
+    // עמודה עם הרבה ערכים שונים = שמות בתי עסק; עמודה עם מעט ערכים חוזרים (כמו "רגילה") = סוג עסקה
+    const s = new Set(txt).size + txt.length / 10;
+    if (s > bestS && new Set(txt).size >= Math.min(3, txt.length)) { best = k; bestS = s; }
+  }
+  return best;
+}
+{
+  const _guessColsP34 = guessCols;
+  guessCols = function (h) {
+    const c = _guessColsP34(h), H = (h || []).map(x => String(x || '').replace(/\s+/g, ' ').trim());
+    if (c.desc < 0) { const d = H.findIndex((x, i) => P34_DESC_RE.test(x) && ![c.date, c.amount, c.debit, c.credit].includes(i)); if (d >= 0) c.desc = d; }
+    if (c.cat < 0) { const k = H.findIndex(x => /ענף|תחום/.test(x)); if (k >= 0 && k !== c.desc) c.cat = k; }
+    if (c.desc < 0) { const d = p34TextCol(h, c); if (d >= 0) { c.desc = d; if (c.type === d) c.type = -1; } }
+    return c;
+  };
+}
+/* ---------- סוף שלב 34 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
