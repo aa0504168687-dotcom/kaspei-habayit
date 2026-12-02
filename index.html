@@ -6632,7 +6632,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612011639';
+const P18_BUILD = '202612020718';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -7779,6 +7779,96 @@ crdSection = function () {
 .p27-how{margin-top:10px}
 @media print{.p27-day{border:0;appearance:none}}`; document.head.appendChild(st); })();
 /* ---------- סוף שלב 27 ---------- */
+/* ---------- שלב 29: כמה ירד בפועל מהאשראי – ורק היתרה נרשמת כהוצאה ----------
+   S.settings.cardBills = { 'cardId|YYYY-MM': { amt, cat } } – הסכום שירד בפועל מהכרטיס בחודש הזה.
+   מקזזים ממנו את מה שכבר רשום מהקבועות שיורדות מהכרטיס (עסקאות של אותו חודש עם recurringId של קבועה מהכרטיס),
+   והיתרה נרשמת כהוצאה אחת (cardBill = המפתח) ביום החיוב של הכרטיס. אם הרשום שווה או גדול – אין הוצאה נוספת. */
+const p29Bills = () => { const b = S.settings.cardBills; S.settings.cardBills = b && typeof b === 'object' && !Array.isArray(b) ? b : {}; return S.settings.cardBills; };
+const p29Key = (cardId, ym) => cardId + '|' + ym;
+const p29R2 = n => Math.round(n * 100) / 100;
+// מה שכבר רשום מהקבועות של הכרטיס בחודש
+function p29Recorded(cardId, ym) {
+  const ids = new Set((S.recurring || []).filter(r => r.card === cardId && r.type === 'expense').map(r => r.id));
+  return p29R2(S.transactions.filter(t => t.type === 'expense' && !t.cardBill && t.recurringId && ids.has(t.recurringId) && t.date.slice(0, 7) === ym).reduce((a, t) => a + t.amount, 0));
+}
+// מעדכן את הוצאת היתרה לכל חיוב שנרשם. מחזיר true אם משהו השתנה
+function p29Sync() {
+  const B = p29Bills(); let ch = false;
+  // חיובים של כרטיס שנמחק – מוחקים גם את הרשומה
+  Object.keys(B).forEach(k => { if (!crdFind(k.split('|')[0])) { delete B[k]; ch = true; } });
+  Object.entries(B).forEach(([k, b]) => {
+    const [cid, ym] = k.split('|'), c = crdFind(cid), [y, m] = ym.split('-').map(Number);
+    const rest = p29R2((+b.amt || 0) - p29Recorded(cid, ym));
+    const tx = S.transactions.find(t => t.cardBill === k);
+    if (rest > 0) {
+      const cat = b.cat || 'לא מסווג', date = crdIso(y, m, +c.day), note = '💳 יתרת חיוב ' + c.name + ' (לא מפורט בקבועות)';
+      ensureCat('expense', cat);
+      if (!tx) { S.transactions.push({ id: uid(), type: 'expense', amount: rest, date, category: cat, note, cardBill: k }); ch = true; }
+      else if (tx.amount !== rest || tx.date !== date || tx.category !== cat || tx.note !== note) { Object.assign(tx, { amount: rest, date, category: cat, note }); ch = true; }
+    } else if (tx) { S.transactions = S.transactions.filter(t => t !== tx); ch = true; }
+  });
+  // הוצאת יתרה שהחיוב שלה כבר לא קיים
+  const before = S.transactions.length;
+  S.transactions = S.transactions.filter(t => !t.cardBill || B[t.cardBill]);
+  if (S.transactions.length !== before) ch = true;
+  return ch;
+}
+function p29Section() {
+  const C = crdList(); if (!C.length) return '';
+  const ym = ui.billMonth || monthKey(new Date()), B = p29Bills();
+  const cats = ['לא מסווג', ...(S.categories.expense || []).filter(x => x && x !== 'לא מסווג')];
+  const rows = C.map(c => {
+    const k = p29Key(c.id, ym), b = B[k], rec = p29Recorded(c.id, ym), has = b && b.amt !== '' && b.amt != null;
+    const rest = has ? p29R2(b.amt - rec) : null, cat = (b && b.cat) || 'לא מסווג';
+    const [y, m] = ym.split('-').map(Number);
+    return `<tr data-card="${c.id}"><td><b>💳 ${esc(c.name)}</b><span class="heb">חיוב ב־${gregDate(crdIso(y, m, +c.day)).slice(0, 5)}</span></td>
+      <td class="amount">${money(rec)}</td>
+      <td><input class="p29-amt" type="number" inputmode="decimal" min="0" step="0.01" value="${has ? b.amt : ''}" placeholder="הסכום מהפירוט" aria-label="כמה ירד בפועל מ${esc(c.name)}"></td>
+      <td class="amount ${rest > 0 ? 'neg' : ''}">${rest == null ? '—' : rest > 0 ? money(rest) : rest < 0 ? `<span class="p29-warn">0 · רשום ${money(-rest)} יותר ממה שירד</span>` : '0 · הכול כבר רשום ✓'}</td>
+      <td><select class="p29-cat" aria-label="קטגוריה ליתרה">${cats.map(x => `<option${x === cat ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></td>
+      <td class="actions">${has ? `<button type="button" class="btn sm danger" data-action="billClear" data-id="${c.id}">ניקוי</button>` : ''}</td></tr>`;
+  }).join('');
+  return `<section class="card p29-card" id="p29Bills"><h2>🧾 כמה ירד בפועל מהאשראי?</h2>
+    <p class="sub">רושמים כמה ירד מכל כרטיס לפי הפירוט מחברת האשראי. התוכנה מורידה מזה את מה שכבר רשום מהקבועות של הכרטיס, ורושמת כהוצאה <b>רק את היתרה</b> – ביום החיוב של הכרטיס.</p>
+    <div class="p29-mon"><button type="button" class="btn sm" data-action="billMonth" data-d="-1">→ החודש הקודם</button><b>${esc(p29MonthName(ym))}</b><button type="button" class="btn sm" data-action="billMonth" data-d="1"${ym >= monthKey(new Date()) ? ' disabled' : ''}>החודש הבא ←</button></div>
+    <div class="table-wrap"><table><thead><tr><th>כרטיס</th><th>כבר רשום מהקבועות</th><th>ירד בפועל</th><th>נרשם כהוצאה נוספת</th><th>קטגוריה ליתרה</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="actions"><button type="button" class="btn primary" data-action="billSave">שמירה וחישוב</button></div>
+    <p class="sub">💡 אם תשנו קבועה של הכרטיס, היתרה מתעדכנת לבד. כדי לשנות את היתרה – משנים כאן את הסכום שירד.</p></section>`;
+}
+const p29MonthName = ym => { try { return new Date(ym + '-15').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }); } catch (e) { return ym; } };
+Object.assign(ACTIONS, {
+  billMonth: el => { const cur = monthKey(new Date()); let m = shiftMonth(ui.billMonth || cur, +el.dataset.d); if (m > cur) m = cur; ui.billMonth = m; render(); },
+  billSave: () => {
+    const ym = ui.billMonth || monthKey(new Date()), B = p29Bills(); let bad = 0;
+    document.querySelectorAll('#p29Bills tr[data-card]').forEach(tr => {
+      const k = p29Key(tr.dataset.card, ym), v = tr.querySelector('.p29-amt').value.trim(), cat = tr.querySelector('.p29-cat').value;
+      if (v === '') { delete B[k]; return; }
+      const n = Number(v); if (!(n >= 0)) { bad++; return; }
+      B[k] = { amt: p29R2(n), cat };
+    });
+    if (bad) { toast('⚠️ יש סכום לא תקין'); return; }
+    p29Sync(); save(); render(); toast('💳 נשמר – נרשמה רק היתרה שלא רשומה בקבועות');
+  },
+  billClear: el => { const k = p29Key(el.dataset.id, ui.billMonth || monthKey(new Date())); delete p29Bills()[k]; p29Sync(); save(); render(); toast('החיוב נוקה, וההוצאה הנוספת נמחקה'); }
+});
+{
+  const _recP29 = VIEWS.rec;
+  VIEWS.rec = (...a) => {
+    const h = _recP29(...a), s = p29Section(), i = h.indexOf('<section class="card crd-card" id="crdSec">');
+    return !s ? h : i < 0 ? h + s : h.slice(0, i) + s + h.slice(i);
+  };
+  // אחרי שהקבועות נרשמות (בפתיחה ובשינוי קבועה) – מעדכנים את היתרות
+  const _applyRecurringP29 = applyRecurring;
+  applyRecurring = function (...a) { const n = _applyRecurringP29.apply(this, a); try { if (p29Sync()) save(); } catch (e) {} return n; };
+  const _bindRecP29 = BIND.rec;
+  BIND.rec = (...a) => { const r = _bindRecP29(...a); try { if (p29Sync()) { save(); setTimeout(render, 0); } } catch (e) {} return r; };
+}
+(() => { const st = document.createElement('style'); st.id = 'p29Css'; st.textContent = `
+  .p29-mon{display:flex;align-items:center;gap:12px;margin:8px 0 12px;flex-wrap:wrap}
+  .p29-amt{width:130px}
+  .p29-warn{color:#b45309;font-weight:600;font-size:13px}
+  #p29Bills .heb{display:block}`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 29 ---------- */
 /* ---------- שלב 26: מחיקת קבועות – גם כל מה שנרשם מהן בעבר, אחת או כמה יחד ---------- */
 ui.recSel = ui.recSel || new Set();
 const p26TxOf = ids => S.transactions.filter(t => t.recurringId && ids.has(t.recurringId));
@@ -7880,6 +7970,8 @@ if (VIEWS.maaser && typeof maaserIsGive === 'function') {
     const types = p26GiveTypes(), F = ui.giveFilter || 'all';
     const by = {}; gifts.forEach(t => { const k = p26GiveOf(t) || ''; by[k] = (by[k] || 0) + t.amount; });
     const total = gifts.reduce((s, t) => s + t.amount, 0) || 1;
+    // ממוצע לחודש: בשנה הנוכחית – לפי החודשים שעברו עד עכשיו (כולל החודש הזה), בשנה שעברה – 12
+    const nowD = new Date(), nMon = +Y === nowD.getFullYear() ? nowD.getMonth() + 1 : 12;
     const shown = gifts.filter(t => F === 'all' || p26GiveOf(t) === (F === '-' ? '' : F)), shownSum = shown.reduce((s, t) => s + t.amount, 0);
     const keys = [...types.filter(k => by[k]), ...Object.keys(by).filter(k => k && !types.includes(k)), ...(by[''] ? [''] : [])];
     const opts = (cur) => `<option value="">— בלי סוג —</option>${[...new Set([...types, ...(cur && !types.includes(cur) ? [cur] : [])])].map(k => `<option${k === cur ? ' selected' : ''}>${esc(k)}</option>`).join('')}<option value="+">➕ סוג חדש…</option>`;
@@ -7887,8 +7979,8 @@ if (VIEWS.maaser && typeof maaserIsGive === 'function') {
       <p class="sub">את הסוגים מגדירים כאן, לפי מה שנוח לך. אחר כך בוחרים סוג לכל מקבל או לכל נתינה. כשבוחרים סוג למקבל, גם שאר הנתינות שלו (כולל קבועות שיירשמו בהמשך) מקבלות אותו.</p>
       <div class="p26-types"><b>הסוגים שלי:</b> ${types.length ? types.map(k => `<span class="p26-chip">${esc(k)}<button type="button" data-action="giveTypeDel" data-t="${esc(k)}" title="למחוק את הסוג" aria-label="למחוק את הסוג ${esc(k)}">✕</button></span>`).join('') : '<span class="sub">עוד לא הגדרת סוגים</span>'}
         <form id="p26TypeAdd" class="p26-tadd"><input name="t" maxlength="40" placeholder="סוג חדש" aria-label="שם הסוג החדש"><button type="submit" class="btn sm primary">➕ הוספה</button></form></div>
-      <div class="table-wrap"><table><thead><tr><th>סוג</th><th>סכום</th><th style="width:35%">חלק</th></tr></thead><tbody>
-      ${keys.map((k, i) => `<tr class="p26-gk${(F === 'all' ? '' : (F === '-' ? '' : F)) === k && F !== 'all' ? ' on' : ''}" data-gf="${k ? esc(k) : '-'}" title="לחץ כדי להציג רק את הסוג הזה"><td>${k ? esc(k) : '<span class="sub">בלי סוג</span>'}</td><td class="amount">${money(by[k])}</td><td><div class="bar"><span style="width:${(by[k] / total * 100).toFixed(1)}%;background:${COLORS[i % COLORS.length]}"></span></div></td></tr>`).join('')}
+      <div class="table-wrap"><table><thead><tr><th>סוג</th><th>סכום</th><th title="הסכום של הסוג חלקי מספר החודשים">ממוצע לחודש <small style="font-weight:400;opacity:.75">(${nMon} חודשים)</small></th><th style="width:30%">חלק</th></tr></thead><tbody>
+      ${keys.map((k, i) => `<tr class="p26-gk${(F === 'all' ? '' : (F === '-' ? '' : F)) === k && F !== 'all' ? ' on' : ''}" data-gf="${k ? esc(k) : '-'}" title="לחץ כדי להציג רק את הסוג הזה"><td>${k ? esc(k) : '<span class="sub">בלי סוג</span>'}</td><td class="amount">${money(by[k])}</td><td class="amount p26-avg">${money(Math.round(by[k] / nMon))}</td><td><div class="bar"><span style="width:${(by[k] / total * 100).toFixed(1)}%;background:${COLORS[i % COLORS.length]}"></span></div></td></tr>`).join('')}
       </tbody></table></div>
       <div class="grid-form" style="margin-top:12px"><label>הצג<select id="p26GF" style="width:auto"><option value="all">כל הסוגים</option>${keys.map(k => `<option value="${k ? esc(k) : '-'}"${(k || '-') === F ? ' selected' : ''}>${k ? esc(k) : 'בלי סוג'}</option>`).join('')}</select></label></div>
       <p class="sub" style="margin-top:8px">${F === 'all' ? `${gifts.length} נתינות` : `${shown.length} נתינות מסוג "${F === '-' ? 'בלי סוג' : esc(F)}"`} · סה״כ <b>${money(shownSum)}</b></p>
@@ -8113,96 +8205,6 @@ if (typeof BULK_FIELDS === 'object' && typeof bulkControl === 'function') {
 .p26-gbulk{margin:6px 0 12px}.p26-wfilter{margin:6px 0 4px}
 #p26GiveCard tr.p26-gk{cursor:pointer}#p26GiveCard tr.p26-gk:hover td{background:#f5f8ff}#p26GiveCard tr.p26-gk.on td{background:#eef4ff;font-weight:600}`; document.head.appendChild(st); })();
 /* ---------- סוף שלב 26 ---------- */
-/* ---------- שלב 29: כמה ירד בפועל מהאשראי – ורק היתרה נרשמת כהוצאה ----------
-   S.settings.cardBills = { 'cardId|YYYY-MM': { amt, cat } } – הסכום שירד בפועל מהכרטיס בחודש הזה.
-   מקזזים ממנו את מה שכבר רשום מהקבועות שיורדות מהכרטיס (עסקאות של אותו חודש עם recurringId של קבועה מהכרטיס),
-   והיתרה נרשמת כהוצאה אחת (cardBill = המפתח) ביום החיוב של הכרטיס. אם הרשום שווה או גדול – אין הוצאה נוספת. */
-const p29Bills = () => { const b = S.settings.cardBills; S.settings.cardBills = b && typeof b === 'object' && !Array.isArray(b) ? b : {}; return S.settings.cardBills; };
-const p29Key = (cardId, ym) => cardId + '|' + ym;
-const p29R2 = n => Math.round(n * 100) / 100;
-// מה שכבר רשום מהקבועות של הכרטיס בחודש
-function p29Recorded(cardId, ym) {
-  const ids = new Set((S.recurring || []).filter(r => r.card === cardId && r.type === 'expense').map(r => r.id));
-  return p29R2(S.transactions.filter(t => t.type === 'expense' && !t.cardBill && t.recurringId && ids.has(t.recurringId) && t.date.slice(0, 7) === ym).reduce((a, t) => a + t.amount, 0));
-}
-// מעדכן את הוצאת היתרה לכל חיוב שנרשם. מחזיר true אם משהו השתנה
-function p29Sync() {
-  const B = p29Bills(); let ch = false;
-  // חיובים של כרטיס שנמחק – מוחקים גם את הרשומה
-  Object.keys(B).forEach(k => { if (!crdFind(k.split('|')[0])) { delete B[k]; ch = true; } });
-  Object.entries(B).forEach(([k, b]) => {
-    const [cid, ym] = k.split('|'), c = crdFind(cid), [y, m] = ym.split('-').map(Number);
-    const rest = p29R2((+b.amt || 0) - p29Recorded(cid, ym));
-    const tx = S.transactions.find(t => t.cardBill === k);
-    if (rest > 0) {
-      const cat = b.cat || 'לא מסווג', date = crdIso(y, m, +c.day), note = '💳 יתרת חיוב ' + c.name + ' (לא מפורט בקבועות)';
-      ensureCat('expense', cat);
-      if (!tx) { S.transactions.push({ id: uid(), type: 'expense', amount: rest, date, category: cat, note, cardBill: k }); ch = true; }
-      else if (tx.amount !== rest || tx.date !== date || tx.category !== cat || tx.note !== note) { Object.assign(tx, { amount: rest, date, category: cat, note }); ch = true; }
-    } else if (tx) { S.transactions = S.transactions.filter(t => t !== tx); ch = true; }
-  });
-  // הוצאת יתרה שהחיוב שלה כבר לא קיים
-  const before = S.transactions.length;
-  S.transactions = S.transactions.filter(t => !t.cardBill || B[t.cardBill]);
-  if (S.transactions.length !== before) ch = true;
-  return ch;
-}
-function p29Section() {
-  const C = crdList(); if (!C.length) return '';
-  const ym = ui.billMonth || monthKey(new Date()), B = p29Bills();
-  const cats = ['לא מסווג', ...(S.categories.expense || []).filter(x => x && x !== 'לא מסווג')];
-  const rows = C.map(c => {
-    const k = p29Key(c.id, ym), b = B[k], rec = p29Recorded(c.id, ym), has = b && b.amt !== '' && b.amt != null;
-    const rest = has ? p29R2(b.amt - rec) : null, cat = (b && b.cat) || 'לא מסווג';
-    const [y, m] = ym.split('-').map(Number);
-    return `<tr data-card="${c.id}"><td><b>💳 ${esc(c.name)}</b><span class="heb">חיוב ב־${gregDate(crdIso(y, m, +c.day)).slice(0, 5)}</span></td>
-      <td class="amount">${money(rec)}</td>
-      <td><input class="p29-amt" type="number" inputmode="decimal" min="0" step="0.01" value="${has ? b.amt : ''}" placeholder="הסכום מהפירוט" aria-label="כמה ירד בפועל מ${esc(c.name)}"></td>
-      <td class="amount ${rest > 0 ? 'neg' : ''}">${rest == null ? '—' : rest > 0 ? money(rest) : rest < 0 ? `<span class="p29-warn">0 · רשום ${money(-rest)} יותר ממה שירד</span>` : '0 · הכול כבר רשום ✓'}</td>
-      <td><select class="p29-cat" aria-label="קטגוריה ליתרה">${cats.map(x => `<option${x === cat ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></td>
-      <td class="actions">${has ? `<button type="button" class="btn sm danger" data-action="billClear" data-id="${c.id}">ניקוי</button>` : ''}</td></tr>`;
-  }).join('');
-  return `<section class="card p29-card" id="p29Bills"><h2>🧾 כמה ירד בפועל מהאשראי?</h2>
-    <p class="sub">רושמים כמה ירד מכל כרטיס לפי הפירוט מחברת האשראי. התוכנה מורידה מזה את מה שכבר רשום מהקבועות של הכרטיס, ורושמת כהוצאה <b>רק את היתרה</b> – ביום החיוב של הכרטיס.</p>
-    <div class="p29-mon"><button type="button" class="btn sm" data-action="billMonth" data-d="-1">→ החודש הקודם</button><b>${esc(p29MonthName(ym))}</b><button type="button" class="btn sm" data-action="billMonth" data-d="1"${ym >= monthKey(new Date()) ? ' disabled' : ''}>החודש הבא ←</button></div>
-    <div class="table-wrap"><table><thead><tr><th>כרטיס</th><th>כבר רשום מהקבועות</th><th>ירד בפועל</th><th>נרשם כהוצאה נוספת</th><th>קטגוריה ליתרה</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="actions"><button type="button" class="btn primary" data-action="billSave">שמירה וחישוב</button></div>
-    <p class="sub">💡 אם תשנו קבועה של הכרטיס, היתרה מתעדכנת לבד. כדי לשנות את היתרה – משנים כאן את הסכום שירד.</p></section>`;
-}
-const p29MonthName = ym => { try { return new Date(ym + '-15').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }); } catch (e) { return ym; } };
-Object.assign(ACTIONS, {
-  billMonth: el => { const cur = monthKey(new Date()); let m = shiftMonth(ui.billMonth || cur, +el.dataset.d); if (m > cur) m = cur; ui.billMonth = m; render(); },
-  billSave: () => {
-    const ym = ui.billMonth || monthKey(new Date()), B = p29Bills(); let bad = 0;
-    document.querySelectorAll('#p29Bills tr[data-card]').forEach(tr => {
-      const k = p29Key(tr.dataset.card, ym), v = tr.querySelector('.p29-amt').value.trim(), cat = tr.querySelector('.p29-cat').value;
-      if (v === '') { delete B[k]; return; }
-      const n = Number(v); if (!(n >= 0)) { bad++; return; }
-      B[k] = { amt: p29R2(n), cat };
-    });
-    if (bad) { toast('⚠️ יש סכום לא תקין'); return; }
-    p29Sync(); save(); render(); toast('💳 נשמר – נרשמה רק היתרה שלא רשומה בקבועות');
-  },
-  billClear: el => { const k = p29Key(el.dataset.id, ui.billMonth || monthKey(new Date())); delete p29Bills()[k]; p29Sync(); save(); render(); toast('החיוב נוקה, וההוצאה הנוספת נמחקה'); }
-});
-{
-  const _recP29 = VIEWS.rec;
-  VIEWS.rec = (...a) => {
-    const h = _recP29(...a), s = p29Section(), i = h.indexOf('<section class="card crd-card" id="crdSec">');
-    return !s ? h : i < 0 ? h + s : h.slice(0, i) + s + h.slice(i);
-  };
-  // אחרי שהקבועות נרשמות (בפתיחה ובשינוי קבועה) – מעדכנים את היתרות
-  const _applyRecurringP29 = applyRecurring;
-  applyRecurring = function (...a) { const n = _applyRecurringP29.apply(this, a); try { if (p29Sync()) save(); } catch (e) {} return n; };
-  const _bindRecP29 = BIND.rec;
-  BIND.rec = (...a) => { const r = _bindRecP29(...a); try { if (p29Sync()) { save(); setTimeout(render, 0); } } catch (e) {} return r; };
-}
-(() => { const st = document.createElement('style'); st.id = 'p29Css'; st.textContent = `
-  .p29-mon{display:flex;align-items:center;gap:12px;margin:8px 0 12px;flex-wrap:wrap}
-  .p29-amt{width:130px}
-  .p29-warn{color:#b45309;font-weight:600;font-size:13px}
-  #p29Bills .heb{display:block}`; document.head.appendChild(st); })();
-/* ---------- סוף שלב 29 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
