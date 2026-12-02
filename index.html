@@ -6632,7 +6632,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612020718';
+const P18_BUILD = '202612020843';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -6789,7 +6789,7 @@ if (!P18_IS_DIRA && typeof WN_ITEMS !== 'undefined' && Array.isArray(WN_ITEMS)) 
 // שום נתון כספי לא נשלח: ההצעה מוצגת לפי מה שנכתב במסך. נשלח רק מה שהמשתמש כתב בעצמו בטופס הפנייה
 const AD = {
   name: 'ישעיה גליק – ביטוחים ופנסיה', tag: 'בטוח בשבילך',
-  phone: '03-528-6264', email: 'G4167868@gmail.com', site: 'https://shayaglick.co.il/', contact: 'https://shayaglick.co.il/#contact',
+  phone: '03-528-6264', email: 'G035286264@gmail.com', site: 'https://shayaglick.co.il/', contact: 'https://shayaglick.co.il/#contact',
   workMin: 30, everyDays: 7, dira: /דירה/.test(document.title)
 };
 const AD_TOPICS = [
@@ -8205,6 +8205,521 @@ if (typeof BULK_FIELDS === 'object' && typeof bulkControl === 'function') {
 .p26-gbulk{margin:6px 0 12px}.p26-wfilter{margin:6px 0 4px}
 #p26GiveCard tr.p26-gk{cursor:pointer}#p26GiveCard tr.p26-gk:hover td{background:#f5f8ff}#p26GiveCard tr.p26-gk.on td{background:#eef4ff;font-weight:600}`; document.head.appendChild(st); })();
 /* ---------- סוף שלב 26 ---------- */
+/* ---------- שלב 30: חיסכון לכל ילד – 3 שלבים עם קישורים לאתר של ישעיה גליק ----------
+   אין כאן שום נתון כספי שנשלח: רק קישורים שנפתחים בלשונית חדשה, וסימון "בוצע" לכל ילד שנשמר במחשב.
+   S.settings.kidSave = { 'שם הילד': { a: true, b: true, c: true } } */
+const P30_URL = 'https://shayaglick.co.il/child-savings', P30_CALC = 'https://shayaglick.co.il/calculators#child';
+const P30_STEPS = [
+  { k: 'a', h: 'בדקתי איפה הכסף', ico: '🔎', t: 'בודקים איפה הכסף נמצא היום', d: 'בכל חודש מופקד כסף לחיסכון של כל ילד. בודקים באיזו קופה ובאיזה מסלול הוא נמצא.' },
+  { k: 'b', h: 'עברתי למסלול הלכה', ico: '📗', t: 'בוחרים מסלול הלכה משתלם', d: 'מעבירים את החיסכון למסלול הלכה שמתאים לטווח הארוך.' },
+  { k: 'c', h: 'הכפלתי', ico: '💰', t: 'מכפילים את החיסכון', d: 'אפשר להוסיף הפקדה חודשית מהקצבה, וכך החיסכון גדל הרבה יותר עד גיל 18.' }
+];
+const p30Map = () => { const m = S.settings.kidSave; S.settings.kidSave = m && typeof m === 'object' && !Array.isArray(m) ? m : {}; return S.settings.kidSave; };
+function p30Section() {
+  const kids = (S.settings.kids || []).filter(Boolean), M = p30Map();
+  const link = (txt, cls) => `<a class="btn ${cls || ''}" href="${P30_URL}" target="_blank" rel="noopener">${txt}</a>`;
+  const steps = P30_STEPS.map((s, i) => `<li class="p30-step"><span class="p30-n">${i + 1}</span><div><b>${s.ico} ${s.t}</b><small>${s.d}</small></div></li>`).join('');
+  const done = k => P30_STEPS.filter(s => (M[k] || {})[s.k]).length;
+  const rows = kids.map(k => `<tr><td><b>${esc(k)}</b></td>${P30_STEPS.map(s => `<td class="p30-c"><label class="p30-tick"><input type="checkbox" class="p30-cb" data-kid="${esc(k)}" data-s="${s.k}"${(M[k] || {})[s.k] ? ' checked' : ''} aria-label="${esc(k)} – ${s.t}"></label></td>`).join('')}<td>${done(k) === 3 ? '<span class="p30-ok">✓ הכול בוצע</span>' : `<span class="sub">${done(k)} מתוך 3</span>`}</td></tr>`).join('');
+  return `<section class="card p30-card" id="p30Kids"><h2>👶 חיסכון לכל ילד – כמה דקות שיכולות להכפיל את הכסף</h2>
+    <p class="sub">לכל ילד יש חיסכון שמופקד בשבילו כל חודש. רוב ההורים לא יודעים איפה הכסף נמצא, ובאיזה מסלול. שלושה שלבים פשוטים:</p>
+    <ol class="p30-steps">${steps}</ol>
+    <div class="actions">${link('🌐 לבדיקה ולהסבר המלא באתר', 'primary')}<a class="btn" href="${P30_CALC}" target="_blank" rel="noopener">🧮 מחשבון: כמה זה יהיה שווה בגיל 18</a></div>
+    ${kids.length ? `<p class="sub" style="margin-top:14px"><b>מה כבר עשיתי לכל ילד</b> (מסמנים כדי לזכור):</p>
+    <div class="table-wrap"><table class="p30-t"><thead><tr><th>ילד</th>${P30_STEPS.map((s, i) => `<th class="p30-c">${i + 1}. ${s.h}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+    : `<p class="sub" style="margin-top:12px">💡 אם תרשום את שמות הילדים במסך "הגדרות וגיבוי" (בכרטיס "ילדים – הוצאות חינוך"), תוכל לסמן כאן מה כבר נעשה לכל ילד.</p>`}
+    <p class="sub p30-foot">הבדיקה ללא עלות. בשאלות – ${esc(typeof AD === 'object' && AD.name ? AD.name : 'ישעיה גליק')}${typeof AD === 'object' && AD.phone ? ' · ' + esc(AD.phone) : ''}</p></section>`;
+}
+document.addEventListener('change', e => {
+  const c = e.target; if (!c || !c.classList || !c.classList.contains('p30-cb')) return;
+  const M = p30Map(), k = c.dataset.kid; M[k] = Object.assign({}, M[k], { [c.dataset.s]: c.checked });
+  save();
+  const tr = c.closest('tr'), n = P30_STEPS.filter(s => M[k][s.k]).length, last = tr && tr.lastElementChild;
+  if (last) last.innerHTML = n === 3 ? '<span class="p30-ok">✓ הכול בוצע</span>' : `<span class="sub">${n} מתוך 3</span>`;
+});
+{
+  const _planP30 = VIEWS.plan;
+  VIEWS.plan = (...a) => {
+    const h = _planP30(...a), s = p30Section(), i = h.indexOf('<section');
+    // אחרי הכרטיס הראשון (יעדי החיסכון)
+    const j = i >= 0 ? h.indexOf('</section>', i) : -1;
+    return j >= 0 ? h.slice(0, j + 10) + s + h.slice(j + 10) : h + s;
+  };
+  // הצעה מתוך הטקסט (כמו בדיקת הפנסיה): "חיסכון לכל ילד" / "קצבת ילדים" – לפני "ביטוח" הכללי
+  if (typeof AD_TOPICS !== 'undefined' && Array.isArray(AD_TOPICS) && !AD_TOPICS.some(x => x.k === 'child'))
+    AD_TOPICS.unshift({ k: 'child', re: /חיסכון\s*לכל\s*ילד|קצבת\s*ילדים/, ico: '👶', title: 'חיסכון לכל ילד – איפה הכסף?', text: 'בודקים איפה מופקד החיסכון של כל ילד, עוברים למסלול הלכה משתלם, ואפשר גם להכפיל אותו.', page: P30_URL });
+}
+(() => { const st = document.createElement('style'); st.id = 'p30Css'; st.textContent = `
+  .p30-card{border:2px solid #f4c89e;background:linear-gradient(180deg,#fffaf4,#fff)}
+  .p30-steps{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .p30-step{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #f1dcc6;border-radius:14px;padding:12px}
+  .p30-step b{display:block}
+  .p30-step small{color:#6b7488;display:block;margin-top:2px;line-height:1.45}
+  .p30-n{flex:none;width:30px;height:30px;border-radius:50%;background:#d97f3f;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .p30-c{text-align:center}
+  .p30-tick input{width:20px;height:20px;cursor:pointer}
+  .p30-ok{color:#15803d;font-weight:700}
+  .p30-foot{margin-top:10px;font-size:13px}
+  @media print{.p30-card{display:none}}`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 30 ---------- */
+/* ---------- שלב 31: "כדאי לשים לב" במסך הראשי + השוואות לשנה שעברה ----------
+   14 – חשבון שקפץ · 16 – כמה נשאר לתת למעשרות · 18 – נתינות מעל 200 ₪ בלי קבלה
+   17 – נתינות לפי סוג מול שנה שעברה · 31 – הוצאות לפי קטגוריה מול שנה שעברה
+   S.settings.p31Hide = { 'jump|קטגוריה|YYYY-MM': true, 'maaser|YYYY-MM': true, 'rcpt|YYYY-MM': true } */
+const p31Ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+const p31Back = n => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n); return p31Ym(d); };
+const p31Hide = () => { const m = S.settings.p31Hide; S.settings.p31Hide = m && typeof m === 'object' && !Array.isArray(m) ? m : {}; return S.settings.p31Hide; };
+const p31Gift = t => t.type === 'expense' && typeof maaserIsGive === 'function' && maaserIsGive(t.category);
+// 14: קטגוריה שהופיעה בכל אחד מ-3 החודשים שלפני החודש שעבר, והחודש שעבר גבוה ב-25% וב-80 ₪ לפחות מהממוצע
+function p31Jumps() {
+  const last = p31Back(1), prev = [2, 3, 4].map(p31Back), sums = {};
+  S.transactions.forEach(t => {
+    if (t.type !== 'expense' || p31Gift(t) || t.cardBill) return;
+    const m = t.date.slice(0, 7); if (m !== last && !prev.includes(m)) return;
+    const c = t.category || 'לא מסווג'; (sums[c] = sums[c] || {})[m] = (sums[c][m] || 0) + t.amount;
+  });
+  return Object.entries(sums).map(([c, s]) => {
+    if (!prev.every(m => s[m] > 0) || !s[last]) return null;
+    const avg = prev.reduce((a, m) => a + s[m], 0) / 3, now = s[last];
+    return now >= avg * 1.25 && now - avg >= 80 ? { c, avg, now, m: last } : null;
+  }).filter(Boolean).filter(j => !p31Hide()['jump|' + j.c + '|' + j.m]).sort((a, b) => (b.now - b.avg) - (a.now - a.avg)).slice(0, 3);
+}
+function p31Items() {
+  const H = p31Hide(), ym = p31Ym(new Date()), out = [];
+  if (typeof maaserCalc === 'function' && S.settings.maaserPct > 0 && !H['maaser|' + ym]) {
+    const cum = maaserCalc('').bal + (+S.settings.maaserOpening || 0);
+    if (cum <= -1) out.push({ ico: '🤲', key: 'maaser|' + ym, txt: `<b>מעשרות:</b> נשאר לתת עוד <b>${money(-cum)}</b> לפי ההכנסות שנרשמו`, go: 'maaser', btn: 'למסך מעשרות' });
+  }
+  if (!(typeof P18_IS_DIRA !== 'undefined' && P18_IS_DIRA) && !H['rcpt|' + ym]) {
+    const Y = String(new Date().getFullYear()), no = S.transactions.filter(t => p31Gift(t) && t.date.startsWith(Y) && t.amount >= 200 && !t.receipt);
+    if (no.length) out.push({ ico: '🧾', key: 'rcpt|' + ym, txt: `<b>${no.length} נתינות מעל 200 ₪ בלי קבלה</b> השנה (${money(no.reduce((a, t) => a + t.amount, 0))}). עם קבלה מוכרת אפשר לקבל זיכוי ממס`, go: 'maaser', btn: 'לרשימת הקבלות', anchor: 'rcptCard' });
+  }
+  p31Jumps().forEach(j => out.push({ ico: '📈', key: 'jump|' + j.c + '|' + j.m, txt: `<b>"${esc(j.c)}" קפץ:</b> בחודש שעבר ${money(j.now)}, בדרך כלל בערך ${money(Math.round(j.avg))} (+${Math.round((j.now / j.avg - 1) * 100)}%). כדאי לבדוק את החשבון`, go: 'tx', btn: 'להוצאות' }));
+  return out;
+}
+function p31Card() {
+  const it = p31Items(); if (!it.length) return '';
+  return `<section class="card p31-card" id="p31Watch"><h2>🔔 כדאי לשים לב</h2><ul class="p31-list">${it.map(x => `<li><span class="p31-ico">${x.ico}</span><span class="p31-t">${x.txt}</span><span class="p31-a"><button type="button" class="btn sm primary" data-action="p31Go" data-tab2="${x.go}"${x.anchor ? ` data-anchor="${x.anchor}"` : ''}>${x.btn}</button><button type="button" class="btn sm" data-action="p31Hide" data-k="${esc(x.key)}" title="להסתיר עד החודש הבא">הבנתי</button></span></li>`).join('')}</ul></section>`;
+}
+// 31 + 17: מתחילת השנה עד היום, מול אותה תקופה בשנה שעברה
+function p31Period() { const d = new Date(), Y = d.getFullYear(), md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return { Y, md, inNow: t => t.date.startsWith(Y + '-') && t.date.slice(5) <= md, inPrev: t => t.date.startsWith((Y - 1) + '-') && t.date.slice(5) <= md }; }
+const p31Diff = (now, prev) => !prev ? '<span class="sub">חדש</span>' : `<span class="${now > prev ? 'p31-up' : 'p31-down'}">${now > prev ? '▲' : '▼'} ${Math.abs(Math.round((now / prev - 1) * 100))}%</span>`;
+function p31Compare(rowsOf, title, id, note) {
+  const P = p31Period(), a = {}, b = {};
+  S.transactions.forEach(t => { const k = rowsOf(t); if (k == null) return; if (P.inNow(t)) a[k] = (a[k] || 0) + t.amount; else if (P.inPrev(t)) b[k] = (b[k] || 0) + t.amount; });
+  const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort((x, y) => Math.max(a[y] || 0, b[y] || 0) - Math.max(a[x] || 0, b[x] || 0));
+  if (!Object.keys(b).length) return '';
+  const tA = keys.reduce((s, k) => s + (a[k] || 0), 0), tB = keys.reduce((s, k) => s + (b[k] || 0), 0);
+  const dd = P.md.split('-').reverse().join('/');
+  return `<section class="card p31-cmp" id="${id}"><h2>${title}</h2><p class="sub">${note} מ-1/1 עד ${dd}, מול אותם תאריכים בשנה שעברה.</p>
+    <div class="table-wrap"><table><thead><tr><th></th><th>${P.Y - 1}</th><th>${P.Y}</th><th>שינוי</th></tr></thead><tbody>
+    ${keys.map(k => `<tr><td>${k ? esc(k) : '<span class="sub">בלי סוג</span>'}</td><td class="amount">${money(b[k] || 0)}</td><td class="amount">${money(a[k] || 0)}</td><td>${(a[k] || 0) === (b[k] || 0) ? '–' : p31Diff(a[k] || 0, b[k] || 0)}</td></tr>`).join('')}
+    <tr class="p31-tot"><td><b>סה״כ</b></td><td class="amount"><b>${money(tB)}</b></td><td class="amount"><b>${money(tA)}</b></td><td>${tA === tB ? '–' : p31Diff(tA, tB)}</td></tr></tbody></table></div></section>`;
+}
+{
+  const _dashP31 = VIEWS.dash;
+  VIEWS.dash = (...a) => { const h = _dashP31(...a), c = p31Card(); if (!c) return h; const i = h.indexOf('<div class="stats">'); return i >= 0 ? h.slice(0, i) + c + h.slice(i) : c + h; };
+  const _repP31 = VIEWS.report;
+  VIEWS.report = (...a) => h31(_repP31(...a), p31Compare(t => t.type === 'expense' ? (t.category || 'לא מסווג') : null, '📊 הוצאות לפי קטגוריה – השנה מול שנה שעברה', 'p31Cat', 'ההוצאות'));
+  if (VIEWS.maaser && typeof maaserIsGive === 'function') {
+    const _maaserP31 = VIEWS.maaser;
+    VIEWS.maaser = (...a) => {
+      const h = _maaserP31(...a), c = p31Compare(t => p31Gift(t) ? (typeof p26GiveOf === 'function' ? (p26GiveOf(t) || '') : (t.category || '')) : null, '🗓️ הנתינות לפי סוג – השנה מול שנה שעברה', 'p31Give', 'הנתינות');
+      if (!c) return h; const m = '<section class="card" id="p26GiveCard">', i = h.indexOf(m);
+      if (i < 0) return h31(h, c);
+      const j = h.indexOf('</section>', i); return j >= 0 ? h.slice(0, j + 10) + c + h.slice(j + 10) : h + c;
+    };
+  }
+}
+function h31(h, c) { return c ? h + c : h; }
+Object.assign(ACTIONS, {
+  p31Go: el => { ui.tab = el.dataset.tab2; ui.editTx = null; ui.editRec = null; ui.splitTx = null; render(); window.scrollTo(0, 0);
+    const an = el.dataset.anchor; if (an) setTimeout(() => { const x = document.getElementById(an); if (x) { x.scrollIntoView({ behavior: 'smooth' }); const d = x.querySelector('details'); if (d) d.open = true; } }, 80); },
+  p31Hide: el => { p31Hide()[el.dataset.k] = true; save(); render(); toast('הוסתר. נזכיר שוב בחודש הבא אם עדיין רלוונטי'); }
+});
+(() => { const st = document.createElement('style'); st.id = 'p31Css'; st.textContent = `
+  .p31-card{border-inline-start:4px solid #f59e0b}
+  .p31-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+  .p31-list li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--bg, #f7f8fb);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+  .p31-ico{font-size:20px;flex:none}
+  .p31-t{flex:1 1 260px;line-height:1.5}
+  .p31-a{display:flex;gap:6px;flex:none}
+  .p31-up{color:#b91c1c;font-weight:700}
+  .p31-down{color:#15803d;font-weight:700}
+  #p31Give .p31-up{color:#15803d}#p31Give .p31-down{color:#b45309}
+  .p31-tot td{border-top:2px solid var(--border)}
+  @media print{.p31-card{display:none}}`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 31 ---------- */
+/* ---------- שלב 32: ביטוחים ופנסיה, גמ"ח לחברים, קניות לשבת, הדפסות, צילום קבלה, סכום מקובץ האשראי ----------
+   20 – הלוואות שנתתי · 25 – רשימת קניות לשבת · 26 – סיכום הביטוחים · 27 – תמונת מצב פנסיונית · 28 – תזכורת שנתית לביטוחים
+   30 – סיכום שנה להדפסה · 32 – סיכום שבועי לקראת שבת · 33 – דף חודשי לרישום ידני · 34 – צילום קבלה ליד הוצאה
+   13 – "ירד בפועל" מקובץ הפירוט של האשראי
+   S.settings.lent = [{id, who, amt, date, due, back}] · S.settings.shabList = [{id, name, price, on}] · S.settings.insCheck = 'YYYY-MM-DD'
+   t.photo = שם הקובץ ששמור במחשב (בגרסת הקישור – בדפדפן) */
+const P32_PENSION_URL = 'https://shayaglick.co.il/pension', P32_INS_URL = 'https://shayaglick.co.il/';
+const P32_FILE_API = 'http://127.0.0.1:8772/api/home/file';
+const p32Arr = k => { const v = S.settings[k]; S.settings[k] = Array.isArray(v) ? v : []; return S.settings[k]; };
+const p32Days = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
+const p32Contact = () => typeof AD === 'object' && AD.name ? `${esc(AD.name)}${AD.phone ? ' · ' + esc(AD.phone) : ''}` : 'ישעיה גליק – ביטוחים ופנסיה';
+const P32_INS_RE = /ביטוח|פוליס|סיעוד/;
+// 26: ביטוחים מתוך ההוצאות הקבועות
+function p32Insurances() {
+  const cur = monthKey(new Date());
+  return S.recurring.filter(r => r.type === 'expense' && r.active && (!r.endMonth || r.endMonth >= cur) && (P32_INS_RE.test(r.category || '') || P32_INS_RE.test(r.note || '')))
+    .map(r => ({ name: r.note || r.category, cat: r.category, mon: r.amount, year: r.amount * (Array.isArray(r.months) && r.months.length ? r.months.length : 12) }));
+}
+function p32InsYearPaid() {
+  const from = shiftMonth(monthKey(new Date()), -11);
+  return S.transactions.filter(t => t.type === 'expense' && t.date.slice(0, 7) >= from && (P32_INS_RE.test(t.category || '') || P32_INS_RE.test(t.note || ''))).reduce((a, t) => a + t.amount, 0);
+}
+const P32_KINDS = [['בריאות', /בריאות|ניתוח|תרופ/], ['חיים', /חיים|ריסק/], ['סיעודי', /סיעוד/], ['תאונות', /תאונ/], ['מבנה ותכולה', /מבנה|דירה|תכולה/], ['רכב', /רכב|חובה|מקיף|צד ג/], ['משכנתא', /משכנתא/]];
+function p32InsDup(list) {
+  const out = [];
+  P32_KINDS.forEach(([k, re]) => { const l = list.filter(x => re.test((x.name || '') + ' ' + (x.cat || ''))); if (l.length > 1 && k !== 'רכב') out.push(k); });
+  return out;
+}
+function p32InsCard() {
+  const L = p32Insurances(), yearSum = L.reduce((a, x) => a + x.year, 0), paid = p32InsYearPaid(), dup = p32InsDup(L);
+  const ck = S.settings.insCheck, ago = ck ? p32Days(ck, today()) : null;
+  const pens = S.assets.filter(a => a.kind !== 'liability' && /פנסי|גמל|השתלמות|מנהלים/.test((a.category || '') + ' ' + (a.name || '')));
+  const pensSum = pens.reduce((a, x) => a + (+x.value || 0), 0);
+  return `<section class="card p32-ins" id="p32Ins"><h2>🛡️ ביטוחים ופנסיה – תמונת מצב</h2>
+    <div class="p32-two"><div>
+      <h3>הביטוחים שלי</h3>
+      ${L.length ? `<div class="table-wrap"><table><thead><tr><th>ביטוח</th><th>לחודש</th><th>לשנה</th></tr></thead><tbody>
+        ${L.map(x => `<tr><td>${esc(x.name)}${x.cat && x.cat !== x.name ? `<span class="heb">${esc(x.cat)}</span>` : ''}</td><td class="amount">${money(x.mon)}</td><td class="amount">${money(x.year)}</td></tr>`).join('')}
+        <tr class="p31-tot"><td><b>סה״כ בשנה</b></td><td></td><td class="amount"><b>${money(yearSum)}</b></td></tr></tbody></table></div>
+        ${paid ? `<p class="sub">ב־12 החודשים האחרונים נרשמו בפועל ${money(paid)} על ביטוחים.</p>` : ''}
+        ${dup.length ? `<div class="tip bad"><span class="tip-ico">⚠️</span><span>נראה שיש יותר מביטוח אחד מסוג <b>${dup.map(esc).join(', ')}</b>. הרבה פעמים זה כפל ביטוח – משלמים פעמיים על אותו כיסוי.</span></div>` : ''}`
+      : `<p class="sub">לא מצאתי ביטוחים בהוצאות הקבועות. כשרושמים קבועה עם המילה "ביטוח" (בשם או בקטגוריה) – היא תופיע כאן.</p>`}
+      <div class="actions"><a class="btn primary" href="${P32_INS_URL}" target="_blank" rel="noopener">🔎 בדיקת כפל ביטוחים – חינם</a>
+        <button type="button" class="btn" data-action="p32InsDone">✓ בדקתי את הביטוחים</button></div>
+      <p class="sub">${ck ? `בדיקה אחרונה: ${gregDate(ck)}${ago > 365 ? ' – <b>עברה יותר משנה, כדאי לבדוק שוב</b>' : ''}` : 'עוד לא סימנת בדיקה של הביטוחים. מומלץ לבדוק פעם בשנה.'}</p>
+    </div><div>
+      <h3>פנסיה, גמל והשתלמות</h3>
+      ${pens.length ? `<div class="table-wrap"><table><tbody>${pens.map(a => `<tr><td>${esc(a.name)}<span class="heb">${esc(a.category || '')}</span></td><td class="amount">${money(+a.value || 0)}</td></tr>`).join('')}
+        <tr class="p31-tot"><td><b>סה״כ חסכונות לטווח ארוך</b></td><td class="amount"><b>${money(pensSum)}</b></td></tr></tbody></table></div>`
+      : `<p class="sub">עוד לא רשמת קרנות. מוסיפים אותן למעלה, בכרטיס הנכסים, בקטגוריה "פנסיה", "קופת גמל" או "קרן השתלמות".</p>`}
+      <p class="sub">דמי ניהול של אחוז אחד יכולים להיות שווים מאות אלפי שקלים עד הפרישה.</p>
+      <div class="actions"><a class="btn primary" href="${P32_PENSION_URL}" target="_blank" rel="noopener">📈 לבדיקת דמי ניהול – חינם</a></div>
+    </div></div>
+    <p class="sub p32-foot">הבדיקה ללא עלות. בשאלות – ${p32Contact()}</p></section>`;
+}
+// 20: הלוואות שנתתי
+function p32LentCard() {
+  const L = p32Arr('lent').slice().sort((a, b) => (!!a.back - !!b.back) || (a.due || '9').localeCompare(b.due || '9')), open = L.filter(x => !x.back), t = today();
+  return `<section class="card" id="p32Lent"><h2>🤝 הלוואות שנתתי (גמ"ח לחברים ולמשפחה)</h2>
+    <p class="sub">רושמים כאן כסף שהלווית למישהו. כשמגיע המועד להחזר – תופיע תזכורת עדינה במסך הראשי. זה לא נרשם כהוצאה.</p>
+    <form id="p32LentForm" class="grid-form p32-lf">
+      <label>למי<input name="who" required maxlength="60" placeholder="למשל: ר' משה כהן"></label>
+      <label>סכום (₪)<input name="amt" type="number" min="1" step="1" required inputmode="numeric"></label>
+      <label>מתי נתתי<input name="date" type="date" value="${t}" required></label>
+      <label>מתי אמור להחזיר<input name="due" type="date"></label>
+      <label>הערה<input name="note" maxlength="80" placeholder="לא חובה"></label>
+      <div class="actions"><button type="submit" class="btn primary">➕ הוספה</button></div></form>
+    ${L.length ? `<div class="table-wrap"><table><thead><tr><th>למי</th><th>סכום</th><th>נתתי</th><th>להחזיר עד</th><th>מצב</th><th></th></tr></thead><tbody>
+      ${L.map(x => `<tr${x.back ? ' class="p32-back"' : ''}><td><b>${esc(x.who)}</b>${x.note ? `<span class="heb">${esc(x.note)}</span>` : ''}</td><td class="amount">${money(x.amt)}</td><td>${gregDate(x.date)}</td><td>${x.due ? gregDate(x.due) : '—'}</td>
+        <td>${x.back ? `<span class="p30-ok">✓ הוחזר ${gregDate(x.back)}</span>` : x.due && x.due < t ? '<span class="p31-up">עבר המועד</span>' : '<span class="sub">פתוח</span>'}</td>
+        <td class="actions">${x.back ? `<button type="button" class="btn sm" data-action="p32LentUndo" data-id="${x.id}">ביטול "הוחזר"</button>` : `<button type="button" class="btn sm primary" data-action="p32LentBack" data-id="${x.id}">✓ הוחזר</button>`}<button type="button" class="btn sm danger" data-action="p32LentDel" data-id="${x.id}">מחיקה</button></td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="sub">פתוח כרגע: <b>${money(open.reduce((a, x) => a + x.amt, 0))}</b> (${open.length} הלוואות)</p>` : ''}</section>`;
+}
+// 25: רשימת קניות לשבת
+const P32_SHAB_DEF = ['חלות', 'יין לקידוש', 'נרות שבת', 'דגים', 'עוף / בשר', 'סלטים', 'ירקות ופירות', 'שתייה', 'עוגות ומתוקים'];
+function p32Shab() { const l = p32Arr('shabList'); if (!l.length && !S.settings.shabInit) { P32_SHAB_DEF.forEach(n => l.push({ id: uid(), name: n, price: '', on: false })); S.settings.shabInit = 1; } return l; }
+function p32ShabCat() { const c = S.categories.expense || []; return c.find(x => /שבת/.test(x)) || c.find(x => /מזון|מכולת|סופר|אוכל/.test(x)) || c[0] || 'לא מסווג'; }
+function p32ShabCard() {
+  const L = p32Shab(), on = L.filter(x => x.on), est = L.reduce((a, x) => a + (+x.price || 0), 0), onSum = on.reduce((a, x) => a + (+x.price || 0), 0);
+  const cats = ['לא מסווג', ...(S.categories.expense || []).filter(x => x && x !== 'לא מסווג')], dc = p32ShabCat();
+  return `<section class="card p32-shab" id="p32Shab"><h2>🕯️ רשימת קניות לשבת</h2>
+    <p class="sub">רשימה קבועה שחוזרת כל שבוע. רושמים מחיר משוער לכל פריט (פעם אחת), ומסמנים מה כבר נקנה.</p>
+    <ul class="p32-sl">${L.map(x => `<li${x.on ? ' class="on"' : ''}><label class="p32-chk"><input type="checkbox" class="p32-son" data-id="${x.id}"${x.on ? ' checked' : ''}><span>${esc(x.name)}</span></label>
+      <input class="p32-sp" data-id="${x.id}" type="number" min="0" step="1" inputmode="numeric" value="${x.price === '' ? '' : +x.price}" placeholder="₪" aria-label="מחיר משוער ל${esc(x.name)}">
+      <button type="button" class="btn sm p32-x" data-action="p32ShabDel" data-id="${x.id}" title="להוריד מהרשימה" aria-label="להוריד את ${esc(x.name)}">✕</button></li>`).join('')}</ul>
+    <form id="p32ShabAdd" class="p32-sadd"><input name="n" maxlength="40" placeholder="פריט נוסף" aria-label="פריט נוסף"><button type="submit" class="btn sm">➕ הוספה</button></form>
+    <p class="p32-stot">משוער לכל הרשימה: <b>${money(est)}</b> · סומן כנקנה: <b>${money(onSum)}</b> (${on.length} מתוך ${L.length})</p>
+    <div class="actions"><label class="p32-inl">קטגוריה<select id="p32ShabCatSel">${cats.map(x => `<option${x === dc ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+      <button type="button" class="btn primary" data-action="p32ShabRec"${on.length ? '' : ' disabled'}>🧾 לרשום את מה שסומן כהוצאה</button>
+      <button type="button" class="btn" data-action="p32ShabReset">↺ שבוע חדש – לנקות סימונים</button></div></section>`;
+}
+// 30 + 33: הדפסות
+function p32PrintCard() {
+  const y = new Date().getFullYear(), ys = [...new Set([String(y), String(y - 1), ...S.transactions.map(t => t.date.slice(0, 4))])].sort().reverse();
+  return `<section class="card no-print" id="p32Prints"><h2>🖨️ הדפסות</h2><div class="p32-two">
+    <div><h3>סיכום שנה</h3><p class="sub">הכנסות, הוצאות לפי קטגוריה, מעשרות וקבלות לזיכוי ממס – מוכן לרואה חשבון.</p>
+      <div class="actions"><select id="p32Year" aria-label="שנה">${ys.map(v => `<option>${v}</option>`).join('')}</select><button type="button" class="btn primary" data-action="p32PrintYear">🖨️ הדפסת סיכום שנה</button></div></div>
+    <div><h3>דף חודשי לרישום ידני</h3><p class="sub">דף ריק לתלות על המקרר או לשים בארנק. בסוף החודש מעתיקים לתוכנה.</p>
+      <div class="actions"><button type="button" class="btn primary" data-action="p32PrintSheet">📝 הדפסת דף לחודש הזה</button></div></div></div></section>`;
+}
+function p32DoPrint(html) {
+  let box = document.getElementById('p32Print'); if (!box) { box = document.createElement('div'); box.id = 'p32Print'; document.body.appendChild(box); }
+  box.innerHTML = html; document.body.classList.add('p32-printing');
+  const done = () => { document.body.classList.remove('p32-printing'); box.innerHTML = ''; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => { window.print(); setTimeout(() => { if (!window.matchMedia('print').matches) done(); }, 1500); }, 60);
+}
+function p32YearHtml(Y) {
+  const tx = S.transactions.filter(t => t.date.startsWith(Y)), by = (type) => { const o = {}; tx.filter(t => t.type === type).forEach(t => { const c = t.category || 'לא מסווג'; o[c] = (o[c] || 0) + t.amount; }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+  const inc = by('income'), exp = by('expense'), sI = inc.reduce((a, x) => a + x[1], 0), sE = exp.reduce((a, x) => a + x[1], 0);
+  const months = Array.from({ length: 12 }, (_, i) => `${Y}-${String(i + 1).padStart(2, '0')}`);
+  const mI = m => tx.filter(t => t.type === 'income' && t.date.startsWith(m)).reduce((a, t) => a + t.amount, 0), mE = m => tx.filter(t => t.type === 'expense' && t.date.startsWith(m)).reduce((a, t) => a + t.amount, 0);
+  const mc = typeof maaserCalc === 'function' ? maaserCalc(Y) : null;
+  const rc = typeof maaserIsGive === 'function' ? tx.filter(t => t.type === 'expense' && maaserIsGive(t.category) && t.receipt).sort((a, b) => a.date.localeCompare(b.date)) : [];
+  const tbl = (rows, tot) => `<table><tbody>${rows.map(([c, v]) => `<tr><td>${esc(c)}</td><td class="n">${money(v)}</td><td class="n">${tot ? Math.round(v / tot * 100) + '%' : ''}</td></tr>`).join('')}<tr class="t"><td>סה״כ</td><td class="n">${money(tot)}</td><td></td></tr></tbody></table>`;
+  const mName = m => new Date(m + '-15').toLocaleDateString('he-IL', { month: 'long' });
+  return `<div class="pp"><h1>סיכום שנת ${Y} – כספי הבית</h1><p class="d">הופק ב־${gregDate(today())}</p>
+    <div class="box3"><div><span>הכנסות</span><b>${money(sI)}</b></div><div><span>הוצאות</span><b>${money(sE)}</b></div><div><span>${sI - sE >= 0 ? 'נשאר' : 'חסר'}</span><b>${money(Math.abs(sI - sE))}</b></div></div>
+    <h2>לפי חודשים</h2><table><thead><tr><th>חודש</th><th>הכנסות</th><th>הוצאות</th><th>הפרש</th></tr></thead><tbody>${months.map(m => { const a = mI(m), b = mE(m); return a || b ? `<tr><td>${mName(m)}</td><td class="n">${money(a)}</td><td class="n">${money(b)}</td><td class="n">${money(a - b)}</td></tr>` : ''; }).join('')}</tbody></table>
+    <h2>הכנסות לפי קטגוריה</h2>${inc.length ? tbl(inc, sI) : '<p>אין</p>'}
+    <h2>הוצאות לפי קטגוריה</h2>${exp.length ? tbl(exp, sE) : '<p>אין</p>'}
+    ${mc ? `<h2>מעשרות</h2><table><tbody><tr><td>נדרש לתת השנה</td><td class="n">${money(mc.due)}</td></tr><tr><td>ניתן בפועל</td><td class="n">${money(mc.given)}</td></tr><tr class="t"><td>${mc.bal >= 0 ? 'יתרה לזכות' : 'נשאר לתת'}</td><td class="n">${money(Math.abs(mc.bal))}</td></tr></tbody></table>` : ''}
+    ${rc.length ? `<h2>תרומות עם קבלה (סעיף 46)</h2><table><thead><tr><th>תאריך</th><th>למי</th><th>סכום</th></tr></thead><tbody>${rc.map(t => `<tr><td>${gregDate(t.date)}</td><td>${esc(t.note || '')}</td><td class="n">${money(t.amount)}</td></tr>`).join('')}<tr class="t"><td></td><td>סה״כ</td><td class="n">${money(rc.reduce((a, t) => a + t.amount, 0))}</td></tr></tbody></table>` : ''}
+    </div>`;
+}
+function p32SheetHtml() {
+  const d = new Date(), m = d.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }), hm = typeof hebFmt !== 'undefined' && hebFmt ? (() => { try { return new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { month: 'long', year: 'numeric' }).format(d); } catch (e) { return ''; } })() : '';
+  const cats = (S.categories.expense || []).filter(c => c && c !== 'לא מסווג').slice(0, 24);
+  return `<div class="pp sheet"><h1>רישום הוצאות – ${esc(m)}${hm ? ` · ${esc(hm)}` : ''}</h1>
+    <table class="lines"><thead><tr><th style="width:12%">תאריך</th><th>מה / למי</th><th style="width:20%">קטגוריה</th><th style="width:14%">סכום</th><th style="width:14%">אשראי / מזומן</th></tr></thead><tbody>${'<tr><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(26)}
+    <tr class="t"><td></td><td>סה״כ</td><td></td><td></td><td></td></tr></tbody></table>
+    ${cats.length ? `<p class="cats"><b>הקטגוריות שלי:</b> ${cats.map(esc).join(' · ')}</p>` : ''}</div>`;
+}
+// 32: סיכום שבועי לקראת שבת (רביעי–שישי)
+function p32Week() {
+  const d = new Date(), dow = d.getDay(); if (dow < 3 || dow > 5) return null;
+  const sun = new Date(d); sun.setDate(d.getDate() - dow); const iso = x => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+  const s0 = iso(sun), t = today(), ps = new Date(sun); ps.setDate(sun.getDate() - 7); const pe = new Date(ps); pe.setDate(ps.getDate() + dow);
+  const inR = (a, b) => S.transactions.filter(x => x.type === 'expense' && x.date >= a && x.date <= b);
+  const now = inR(s0, t), prev = inR(iso(ps), iso(pe)), sum = l => l.reduce((a, x) => a + x.amount, 0);
+  if (!now.length) return null;
+  const by = {}; now.forEach(x => { const c = x.category || 'לא מסווג'; by[c] = (by[c] || 0) + x.amount; });
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, v]) => `${esc(c)} ${money(v)}`).join(' · ');
+  const a = sum(now), b = sum(prev);
+  return { ico: '🕯️', key: 'week|' + s0, txt: `<b>סיכום השבוע:</b> הוצאת ${money(a)}${b ? ` (בשבוע שעבר עד אותו יום: ${money(b)})` : ''}. הכי הרבה: ${top}. שבת שלום!`, go: 'tx', btn: 'לפירוט' };
+}
+function p32Items() {
+  const H = typeof p31Hide === 'function' ? p31Hide() : {}, t = today(), out = [];
+  p32Arr('lent').filter(x => !x.back && x.due && x.due <= t && !H['lent|' + x.id + '|' + monthKey(new Date())]).slice(0, 3)
+    .forEach(x => out.push({ ico: '🤝', key: 'lent|' + x.id + '|' + monthKey(new Date()), txt: `<b>הלוואה:</b> ${esc(x.who)} היה אמור להחזיר ${money(x.amt)} עד ${gregDate(x.due)}`, go: 'assets', btn: 'להלוואות', anchor: 'p32Lent' }));
+  const Y = String(new Date().getFullYear()), ck = S.settings.insCheck;
+  if (p32Insurances().length && (!ck || p32Days(ck, t) > 365) && !H['ins|' + Y])
+    out.push({ ico: '🛡️', key: 'ins|' + Y, txt: ck ? `<b>עברה שנה</b> מהבדיקה האחרונה של הביטוחים (${gregDate(ck)}). כדאי לבדוק שאין כפל ושהמחיר עדיין טוב` : '<b>בדיקת ביטוחים שנתית:</b> כדאי לבדוק פעם בשנה שאין כפל ביטוחים ושהמחיר עדיין טוב', go: 'assets', btn: 'לתמונת המצב', anchor: 'p32Ins' });
+  const w = p32Week(); if (w && !H[w.key]) out.push(w);
+  return out;
+}
+// 34: צילום קבלה ליד הוצאה
+async function p32Shrink(file) {
+  if (!/^image\//.test(file.type)) return file;
+  try {
+    const url = URL.createObjectURL(file), img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    return await new Promise(res => c.toBlob(b => res(b || file), 'image/jpeg', 0.72));
+  } catch (e) { return file; }
+}
+async function p32Upload(file, label) {
+  const blob = await p32Shrink(file); if (blob.size > 8e6) throw new Error('הקובץ גדול מדי (עד 8MB)');
+  const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+  const ext = /^image\//.test(file.type) ? '.jpg' : (file.name.match(/\.[a-z0-9]{2,5}$/i) || [''])[0];
+  const r = await (await fetch(P32_FILE_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'קבלה-' + String(label || '').replace(/[\\/:*?"<>|]/g, '').slice(0, 30) + ext, data: b64 }) })).json();
+  if (!r || !r.ok || !r.file) throw new Error((r && r.error) || 'השמירה נכשלה');
+  return r.file;
+}
+async function p32ShowPhoto(t) {
+  let box = document.getElementById('p32Photo'); if (!box) { box = document.createElement('div'); box.id = 'p32Photo'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); document.body.appendChild(box); }
+  box.innerHTML = `<div class="p32-pv"><div class="p32-ph"><b>🧾 ${esc(t.note || t.category || 'קבלה')} · ${money(t.amount)} · ${gregDate(t.date)}</b><button type="button" class="btn sm" data-action="p32PhotoClose" aria-label="סגירה">✕</button></div><div class="p32-pb"><p class="sub">טוען…</p></div>
+    <div class="actions"><label class="btn">📷 החלפה<input type="file" accept="image/*,application/pdf" class="p32-pf" data-id="${t.id}" hidden></label><button type="button" class="btn danger" data-action="p32PhotoDel" data-id="${t.id}">הסרת הצילום</button></div></div>`;
+  box.hidden = false; box.querySelector('[data-action="p32PhotoClose"]').focus();
+  try {
+    const r = await fetch(P32_FILE_API + '?f=' + encodeURIComponent(t.photo)); if (!r.ok) throw 0;
+    const b = await r.blob(), u = URL.createObjectURL(b), pb = box.querySelector('.p32-pb');
+    pb.innerHTML = /^image\//.test(b.type) ? `<img src="${u}" alt="צילום הקבלה">` : `<a class="btn primary" href="${u}" target="_blank" rel="noopener">📄 פתיחת הקובץ</a>`;
+  } catch (e) { box.querySelector('.p32-pb').innerHTML = '<p class="sub">⚠️ הצילום לא נמצא במחשב הזה. אולי הוא נשמר במחשב או בדפדפן אחר.</p>'; }
+}
+async function p32Attach(id, file) {
+  const t = S.transactions.find(x => x.id === id); if (!t || !file) return;
+  toast('📷 שומר את הצילום…');
+  try { t.photo = await p32Upload(file, t.note || t.category); save(); render(); toast('✓ הצילום נשמר ליד ההוצאה'); const b = document.getElementById('p32Photo'); if (b && !b.hidden) p32ShowPhoto(t); }
+  catch (e) { toast('⚠️ ' + (e.message || 'השמירה נכשלה')); }
+}
+// 13: הסכום הכולל מקובץ הפירוט של האשראי
+const p32Num = v => { if (typeof v === 'number') return v; const s = String(v == null ? '' : v).replace(/[₪\s,]/g, '').replace(/^\((.*)\)$/, '-$1'); return /^-?\d+(\.\d+)?-?$/.test(s) ? (s.endsWith('-') ? -parseFloat(s) : parseFloat(s)) : NaN; };
+function p32BillTotal(sheets) {
+  let best = null;
+  for (const sh of sheets) {
+    const R = sh.rows || []; let hi = -1, col = -1;
+    for (let i = 0; i < Math.min(R.length, 25) && col < 0; i++) {
+      const row = (R[i] || []).map(x => String(x == null ? '' : x).trim());
+      let c = row.findIndex(x => /סכום\s*(ה)?חיוב|סכום\s*לחיוב|חיוב\s*ב?ש["״']?ח|סכום\s*בש["״']?ח/.test(x));
+      if (c < 0) c = row.findIndex(x => /^סכום/.test(x));
+      if (c >= 0) { hi = i; col = c; }
+    }
+    if (col < 0) continue;
+    let sum = 0, n = 0, tot = null;
+    for (let i = hi + 1; i < R.length; i++) {
+      const row = R[i] || [], v = p32Num(row[col]); if (isNaN(v)) continue;
+      if (row.some(x => /סה["״']?כ|סך\s*הכל|total/i.test(String(x == null ? '' : x)))) { tot = v; continue; }
+      sum += v; n++;
+    }
+    const val = tot != null ? tot : sum;
+    if (n || tot != null) { if (!best || n > best.n) best = { val: Math.round(val * 100) / 100, n, fromTotal: tot != null }; }
+  }
+  return best;
+}
+async function p32ReadSheets(file) {
+  const buf = await file.arrayBuffer(), h = new Uint8Array(buf.slice(0, 8));
+  if (h[0] === 0x50 && h[1] === 0x4b) return await readXlsx(buf);
+  if (h[0] === 0xd0 && h[1] === 0xcf && typeof readXls === 'function') return readXls(buf);
+  const txt = decodeText(buf); return /<table/i.test(txt) ? readHtmlTables(txt, file.name) : [{ name: file.name, rows: parseCSV(txt) }];
+}
+document.addEventListener('change', async e => {
+  const c = e.target; if (!c || !c.classList) return;
+  if (c.classList.contains('p32-son')) { const x = p32Shab().find(i => i.id === c.dataset.id); if (x) { x.on = c.checked; save(); render(); } return; }
+  if (c.classList.contains('p32-sp')) { const x = p32Shab().find(i => i.id === c.dataset.id); if (x) { x.price = c.value === '' ? '' : Math.max(0, +c.value || 0); save(); render(); } return; }
+  if (c.classList.contains('p32-pf')) { const f = c.files && c.files[0]; c.value = ''; p32Attach(c.dataset.id, f); return; }
+  if (c.classList.contains('p32-bf')) {
+    const f = c.files && c.files[0]; c.value = ''; if (!f) return;
+    try {
+      const r = p32BillTotal(await p32ReadSheets(f)), tr = document.querySelector(`#p29Bills tr[data-card="${c.dataset.card}"]`);
+      if (!r) return toast('⚠️ לא מצאתי בקובץ עמודת "סכום חיוב". אפשר להקליד את הסכום ידנית');
+      if (tr) { const inp = tr.querySelector('.p29-amt'); inp.value = r.val; inp.classList.add('p32-filled'); inp.focus(); }
+      toast(`📄 נמצא בקובץ: ${money(r.val)}${r.fromTotal ? ' (משורת הסה״כ)' : ` (סכום של ${r.n} שורות)`}. בודקים ולוחצים "שמירה וחישוב"`);
+    } catch (err) { toast('⚠️ לא הצלחתי לקרוא את הקובץ'); }
+  }
+});
+document.addEventListener('submit', e => {
+  const f = e.target;
+  if (f.id === 'p32LentForm') {
+    e.preventDefault(); const d = new FormData(f), amt = +d.get('amt'), who = String(d.get('who') || '').trim();
+    if (!who || !(amt > 0)) return toast('⚠️ חסר שם או סכום');
+    p32Arr('lent').push({ id: uid(), who, amt, date: d.get('date') || today(), due: d.get('due') || '', back: '', note: String(d.get('note') || '').trim() });
+    save(); render(); toast('🤝 ההלוואה נרשמה');
+  } else if (f.id === 'p32ShabAdd') {
+    e.preventDefault(); const n = String(new FormData(f).get('n') || '').trim(); if (!n) return;
+    p32Shab().push({ id: uid(), name: n, price: '', on: false }); save(); render();
+  }
+});
+Object.assign(ACTIONS, {
+  p32InsDone: () => { S.settings.insCheck = today(); save(); render(); toast('✓ נרשם. נזכיר שוב בעוד שנה'); },
+  p32LentBack: el => { const x = p32Arr('lent').find(i => i.id === el.dataset.id); if (x) { x.back = today(); save(); render(); toast('✓ סומן כהוחזר'); } },
+  p32LentUndo: el => { const x = p32Arr('lent').find(i => i.id === el.dataset.id); if (x) { x.back = ''; save(); render(); } },
+  p32LentDel: el => { const L = p32Arr('lent'), i = L.findIndex(x => x.id === el.dataset.id); if (i >= 0 && confirm(`למחוק את ההלוואה ל${L[i].who}?`)) { L.splice(i, 1); save(); render(); toast('נמחק'); } },
+  p32ShabDel: el => { const L = p32Shab(), i = L.findIndex(x => x.id === el.dataset.id); if (i >= 0) { L.splice(i, 1); save(); render(); } },
+  p32ShabReset: () => { p32Shab().forEach(x => { x.on = false; }); save(); render(); toast('↺ הרשימה מוכנה לשבוע הבא'); },
+  p32ShabRec: () => {
+    const on = p32Shab().filter(x => x.on), sum = on.reduce((a, x) => a + (+x.price || 0), 0); if (!on.length) return;
+    if (!(sum > 0)) return toast('⚠️ לא רשמת מחיר לפריטים שסומנו');
+    const sel = document.getElementById('p32ShabCatSel'), cat = sel ? sel.value : p32ShabCat(); ensureCat('expense', cat);
+    S.transactions.push({ id: uid(), type: 'expense', amount: Math.round(sum * 100) / 100, date: today(), category: cat, note: '🕯️ קניות לשבת (משוער)' });
+    p32Shab().forEach(x => { x.on = false; }); save(); render(); toast(`🧾 נרשמה הוצאה של ${money(sum)}. אפשר לתקן את הסכום במסך ההוצאות`);
+  },
+  p32PrintYear: () => { const s = document.getElementById('p32Year'); p32DoPrint(p32YearHtml(s ? s.value : String(new Date().getFullYear()))); },
+  p32PrintSheet: () => p32DoPrint(p32SheetHtml()),
+  p32Photo: el => { const t = S.transactions.find(x => x.id === el.dataset.id); if (!t) return; if (t.photo) return p32ShowPhoto(t); const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,application/pdf'; i.onchange = () => p32Attach(t.id, i.files[0]); i.click(); },
+  p32PhotoClose: () => { const b = document.getElementById('p32Photo'); if (b) { b.hidden = true; b.innerHTML = ''; } },
+  p32PhotoDel: el => { const t = S.transactions.find(x => x.id === el.dataset.id); if (t && confirm('להסיר את הצילום מההוצאה? (הקובץ עצמו נשאר שמור במחשב)')) { delete t.photo; save(); ACTIONS.p32PhotoClose(); render(); toast('הצילום הוסר מההוצאה'); } }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.getElementById('p32Photo'); if (b && !b.hidden) ACTIONS.p32PhotoClose(); } });
+{
+  if (typeof p31Items === 'function') { const _p31ItemsP32 = p31Items; p31Items = () => [..._p31ItemsP32(), ...p32Items()]; }
+  const _assetsP32 = VIEWS.assets;
+  VIEWS.assets = (...a) => _assetsP32(...a) + p32InsCard() + p32LentCard();
+  const _planP32 = VIEWS.plan;
+  VIEWS.plan = (...a) => _planP32(...a) + p32ShabCard();
+  const _repP32 = VIEWS.report;
+  VIEWS.report = (...a) => { const h = _repP32(...a), c = p32PrintCard(), i = h.indexOf('<section'); return i >= 0 ? h.slice(0, i) + c + h.slice(i) : h + c; };
+  // הטבלה של מסך ההוצאות נבנית אחרי הציור, לכן מוסיפים את כפתור הצילום ישירות לכפתורי "עריכה"
+  const p32Cams = () => document.querySelectorAll('button[data-action="editTx"]').forEach(bt => {
+    const id = bt.dataset.id, t = S.transactions.find(x => x.id === id), nx = bt.nextElementSibling;
+    if (!t || t.type !== 'expense') return;
+    const want = t.photo ? 'has' : 'no';
+    if (nx && nx.classList.contains('p32-cam')) { if (nx.dataset.st === want) return; nx.remove(); }
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'btn sm p32-cam' + (t.photo ? ' has' : ''); c.dataset.action = 'p32Photo'; c.dataset.id = id; c.dataset.st = want;
+    c.title = c.ariaLabel = t.photo ? 'הצגת צילום הקבלה' : 'צירוף צילום קבלה'; c.setAttribute('aria-label', c.title); c.textContent = t.photo ? '🧾' : '📷';
+    bt.after(c);
+  });
+  let p32CamT = 0;
+  new MutationObserver(() => { if (p32CamT) return; p32CamT = setTimeout(() => { p32CamT = 0; p32Cams(); }, 30); }).observe(document.body, { childList: true, subtree: true });
+  const _recP32 = VIEWS.rec;
+  VIEWS.rec = (...a) => _recP32(...a).replace(/(<tr data-card="([^"]+)">[\s\S]*?<input class="p29-amt"[^>]*>)/g, (m, b, id) => b + `<label class="btn sm p32-bfl" title="מילוי הסכום מקובץ הפירוט של חברת האשראי (אקסל או CSV)">📄 מקובץ<input type="file" class="p32-bf" data-card="${id}" accept=".xlsx,.xls,.csv,.html,.htm" hidden></label>`);
+}
+(() => { const st = document.createElement('style'); st.id = 'p32Css'; st.textContent = `
+  .p32-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+  .p32-two h3{margin:4px 0 8px;font-size:16px}
+  .p32-ins{border:2px solid #bcd3f5;background:linear-gradient(180deg,#f5f9ff,#fff)}
+  .p32-foot{margin-top:10px;font-size:13px}
+  .p32-lf{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .p32-back td{opacity:.6}
+  .p32-sl{list-style:none;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+  .p32-sl li{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:12px;padding:6px 10px;background:var(--card)}
+  .p32-sl li.on{background:#ecfdf3;border-color:#a7e3bf}
+  .p32-sl li.on span{text-decoration:line-through;opacity:.7}
+  .p32-sl .p32-chk{flex:1;display:flex;flex-direction:row!important;align-items:center;gap:8px;cursor:pointer;margin:0;font-weight:600}
+  .p32-chk input{width:20px;height:20px;flex:none}
+  .p32-sp{width:80px!important;flex:none}
+  .p32-x{padding:2px 8px!important}
+  .p32-sadd{display:flex;gap:8px;max-width:360px;align-items:center}
+  .p32-sadd .btn,.p32-bfl{flex-direction:row!important;white-space:nowrap}
+  .p32-stot{margin:10px 0}
+  .p32-inl{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;margin:0}
+  .p32-inl select{width:auto}
+  .p32-cam{padding-inline:8px!important}
+  .p32-cam.has{background:#ecfdf3;border-color:#a7e3bf}
+  .p32-bfl{margin-top:4px;cursor:pointer;white-space:nowrap}
+  .p32-filled{outline:2px solid #f59e0b}
+  #p32Photo{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px}
+  #p32Photo[hidden]{display:none}
+  .p32-pv{background:var(--card,#fff);border-radius:16px;max-width:760px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:10px;padding:14px}
+  .p32-ph{display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .p32-pb{overflow:auto;text-align:center;min-height:80px}
+  .p32-pb img{max-width:100%;border-radius:10px}
+  #p32Print{display:none}
+  @media print{
+    body.p32-printing>*:not(#p32Print){display:none!important}
+    body.p32-printing #p32Print{display:block!important}
+    #p32Print .pp{font-family:inherit;color:#000;direction:rtl}
+    #p32Print h1{font-size:22px;margin:0 0 4px}#p32Print h2{font-size:16px;margin:18px 0 6px;border-bottom:2px solid #333}
+    #p32Print .d{color:#555;margin:0 0 10px}
+    #p32Print table{width:100%;border-collapse:collapse;font-size:13px}
+    #p32Print td,#p32Print th{border:1px solid #999;padding:4px 6px;text-align:right}
+    #p32Print .n{text-align:left;white-space:nowrap}
+    #p32Print .t td{font-weight:700;background:#eee}
+    #p32Print .box3{display:flex;gap:10px}#p32Print .box3>div{flex:1;border:2px solid #333;border-radius:8px;padding:8px;text-align:center}#p32Print .box3 span{display:block}#p32Print .box3 b{font-size:18px}
+    #p32Print .lines td{height:26px}
+    #p32Print .cats{font-size:12px;margin-top:10px}
+    .p32-ins,#p32Lent,#p32Shab{display:none}
+  }`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 32 ---------- */
+/* ---------- שלב 33: קו טלפוני – מקש 4 מעשרות, מקש 5 שלוש ההוצאות הגדולות, מקש 6 ביטול הרישום האחרון ----------
+   לשרת נשלחים בנוסף רק: כמה נשאר לתת למעשרות (מספר אחד), ושמות 3 הקטגוריות הגדולות של החודש עם הסכום. */
+{
+  const _phSumP33 = phSum;
+  phSum = function () {
+    const s = _phSumP33(), m = s.month, by = {};
+    S.transactions.forEach(t => { if (t.type === 'expense' && t.date.startsWith(m)) { const c = t.category || 'לא מסווג'; by[c] = (by[c] || 0) + t.amount; } });
+    s.top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, v]) => [c, Math.round(v)]);
+    if (typeof maaserCalc === 'function' && S.settings.maaserPct > 0) s.mz = Math.round(-(maaserCalc('').bal + (+S.settings.maaserOpening || 0)));
+    return s;
+  };
+  const _phImportP33 = phImport;
+  phImport = function (items) {
+    let c = 0;
+    const rest = (items || []).filter(x => {
+      if (!x || x.type !== 'cancel') return true;
+      const i = S.transactions.findIndex(t => t.phoneId && t.phoneId === x.ref);
+      if (i >= 0) { S.transactions.splice(i, 1); c++; }
+      return false;
+    });
+    const n = _phImportP33(rest);
+    if (c) setTimeout(() => toast(`📞 בוטל ${c === 1 ? 'רישום אחד' : c + ' רישומים'} לפי בקשה מהטלפון`), 50);
+    return n + c;
+  };
+  const _phCardP33 = phCard;
+  phCard = function (...a) {
+    return String(_phCardP33(...a)).replace('<b>3</b> כמה נשאר החודש.', '<b>3</b> כמה נשאר החודש · <b>4</b> כמה נשאר לתת למעשרות · <b>5</b> שלוש ההוצאות הגדולות של החודש · <b>6</b> ביטול הרישום האחרון.');
+  };
+}
+/* ---------- סוף שלב 33 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
