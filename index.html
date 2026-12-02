@@ -6632,7 +6632,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612020920';
+const P18_BUILD = '202612021147';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -8752,6 +8752,81 @@ function p34TextCol(h, c) {
   };
 }
 /* ---------- סוף שלב 34 ---------- */
+/* ---------- שלב 35: קבועות – מציאת חודשים שחסר בהם רישום, והשלמה בלחיצה ----------
+   קבועה נרשמת רק מהחודש שבו הוגדרה והלאה, ופעם אחת בכל חודש. חודש נשאר ריק אם: מחקו בו את השורה, ייבאו קובץ שחסרו בו חודשים,
+   או הקבועה הייתה מושהית. כאן מוצגים החודשים החסרים (עד שנתיים אחורה), ואפשר להשלים אותם או לסמן "לא היה חיוב". */
+const p35Skip = () => (S.settings.p35Skip = S.settings.p35Skip || {});
+function p35Missing() {
+  const cur = monthKey(new Date()), now = new Date(), K = p35Skip(), out = [], ids = new Set(S.recurring.map(x => x.id));
+  S.recurring.forEach(r => {
+    if (!r.active || r.variable || !(r.amount > 0) || !r.startMonth) return;
+    const last = r.lastApplied && r.lastApplied < cur ? r.lastApplied : cur, miss = [];
+    let m = r.startMonth < shiftMonth(cur, -24) ? shiftMonth(cur, -24) : r.startMonth;
+    for (; m <= last; m = shiftMonth(m, 1)) {
+      if (r.endMonth && m > r.endMonth) break;
+      const [y, mm] = m.split('-').map(Number), day = Math.min(r.day, new Date(y, mm, 0).getDate()), date = `${m}-${pad(day)}`;
+      if (m === cur && now.getDate() < day) break;
+      if ((r.months && !r.months.includes(mm)) || K[r.id + '|' + m] || (r.varSkip || []).includes(m)) continue;
+      if (S.transactions.some(t => t.recurringId === r.id && t.date.startsWith(m))) continue;
+      // עסקה זהה שנרשמה ביד או מייבוא (לא של קבועה אחרת) – נחשבת כרישום
+      if (S.transactions.some(t => !(t.recurringId && ids.has(t.recurringId)) && t.date.startsWith(m) && t.amount === r.amount && t.type === r.type && t.note === r.note)) continue;
+      miss.push(date);
+    }
+    if (miss.length) out.push({ r, miss });
+  });
+  return out;
+}
+function p35Fill(id) {
+  let n = 0;
+  p35Missing().filter(x => !id || x.r.id === id).forEach(({ r, miss }) => miss.forEach(date => {
+    S.transactions.push({ id: uid(), type: r.type, amount: r.amount, date, category: r.category, note: r.note, recurringId: r.id }); n++;
+  }));
+  return n;
+}
+function p35Section() {
+  const L = p35Missing(), part = (typeof P18_IS_DIRA !== 'undefined' && P18_IS_DIRA);
+  const lim = S.recurring.filter(r => r.active && !r.variable && Array.isArray(r.months) && r.months.length && r.months.length < 12);
+  const limTxt = lim.length ? `<p class="sub">ℹ️ ${lim.length === 1 ? 'קבועה אחת נרשמת' : lim.length + ' קבועות נרשמות'} רק בחלק מהחודשים (לפי מה שסומן בה, למשל "שנת לימודים" – בלי יולי ואוגוסט): ` +
+    lim.slice(0, 6).map(r => `<b>${esc(r.note || r.category)}</b> (${monthsText(r.months)})`).join(' · ') + (lim.length > 6 ? ' …' : '') + `. כדי לשנות – "עריכה" בקבועה ולסמן את כל החודשים.</p>` : '';
+  if (!L.length) return limTxt ? `<section class="card" id="p35Miss"><h2>🔁 בדיקת רישום הקבועות</h2><p class="sub">✓ כל הקבועות נרשמו בכל החודשים שלהן.</p>${limTxt}</section>` : '';
+  const tot = L.reduce((a, x) => a + x.miss.length, 0);
+  return `<section class="card" id="p35Miss"><h2>⚠️ חודשים שחסר בהם רישום של קבועה</h2>
+    <p class="sub">בחודשים האלה הקבועה לא רשומה (למשל כי השורה נמחקה, או שהיא לא הייתה בקובץ שיובא). אם באמת ירד באותו חודש – לוחצים "להשלים". אם לא היה חיוב – "לא היה חיוב", והחודש לא יוצג שוב.</p>
+    <div class="table-wrap"><table><thead><tr><th>קבועה</th><th>סכום</th><th>חודשים חסרים</th><th></th></tr></thead><tbody>
+    ${L.map(({ r, miss }) => `<tr data-id="${r.id}"><td><b>${esc(r.note || r.category)}</b><span class="heb">${esc(r.category)}</span></td><td class="amount ${r.type === 'income' ? 'pos' : 'neg'}">${money(r.amount)}</td>
+      <td>${miss.map(d => shortMonth(d.slice(0, 7))).join(' · ')}</td>
+      <td class="actions"><button type="button" class="btn sm primary" data-action="p35Fill" data-id="${r.id}">להשלים (${miss.length})</button><button type="button" class="btn sm" data-action="p35Skip" data-id="${r.id}">לא היה חיוב</button></td></tr>`).join('')}
+    </tbody></table></div>
+    ${L.length > 1 ? `<div class="actions"><button type="button" class="btn primary" data-action="p35Fill" data-id="">להשלים את כל ${tot} החסרים</button></div>` : ''}${limTxt}</section>`;
+}
+Object.assign(ACTIONS, {
+  p35Fill: el => {
+    const id = el.dataset.id || '', L = p35Missing().filter(x => !id || x.r.id === id), k = L.reduce((a, x) => a + x.miss.length, 0);
+    if (!k || !confirm(`לרשום ${k === 1 ? 'רישום אחד' : k + ' רישומים'} שחסרו?`)) return;
+    const n = p35Fill(id); save(); render(); toast(`✓ נרשמו ${n} חודשים שחסרו`);
+  },
+  p35Skip: el => {
+    const x = p35Missing().find(x => x.r.id === el.dataset.id); if (!x) return;
+    const K = p35Skip(); x.miss.forEach(d => { K[x.r.id + '|' + d.slice(0, 7)] = 1; }); save(); render(); toast('סומן – החודשים האלה לא יוצגו שוב');
+  }
+});
+{
+  const _recP35 = VIEWS.rec;
+  VIEWS.rec = (...a) => {
+    const h = _recP35(...a), s = p35Section(); if (!s) return h;
+    return s + h;
+  };
+  if (typeof p31Items === 'function') {
+    const _p31ItemsP35 = p31Items;
+    p31Items = () => {
+      const out = _p31ItemsP35(); if (typeof P18_IS_DIRA !== 'undefined' && P18_IS_DIRA) return out;
+      const L = p35Missing(), k = L.reduce((a, x) => a + x.miss.length, 0), ym = monthKey(new Date());
+      if (k && !p31Hide()['recmiss|' + ym]) out.push({ ico: '🔁', key: 'recmiss|' + ym, txt: `<b>${L.length === 1 ? 'קבועה אחת לא נרשמה' : L.length + ' קבועות לא נרשמו'}</b> ב-${k === 1 ? 'חודש אחד' : k + ' חודשים'} (למשל ${esc(L[0].r.note || L[0].r.category)}). אפשר להשלים בלחיצה`, go: 'rec', btn: 'לבדיקה' });
+      return out;
+    };
+  }
+}
+/* ---------- סוף שלב 35 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
