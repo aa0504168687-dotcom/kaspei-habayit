@@ -6632,7 +6632,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612022025';
+const P18_BUILD = '202612032022';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -9017,6 +9017,69 @@ function p37Hero(h) {
   .p37-tile:has(input:focus-visible){outline:3px solid #a5b4fc;outline-offset:2px}
   .p37-in .actions{justify-content:center}`; document.head.appendChild(st); })();
 /* ---------- סוף שלב 37 ---------- */
+/* ---------- שלב 38: קו טלפוני – כל אחד בוחר לבד את הקוד הסודי, ואפשר לשנות אותו ---------- */
+const P38_MSG = { format: 'הקוד צריך להיות בדיוק 6 ספרות', weak: 'הקוד קל מדי לניחוש (כמו 111111 או 123456). בחרו קוד אחר', taken: 'הקוד הזה כבר תפוס. בחרו קוד אחר', rate: 'יותר מדי ניסיונות. נסו שוב בעוד שעה' };
+function p38Check(c) {
+  if (!/^[0-9]{6}$/.test(c)) return 'format';
+  if (/^(\d)\1+$/.test(c) || '0123456789012'.includes(c) || '9876543210987'.includes(c)) return 'weak';
+  return '';
+}
+// כמו phPost, אבל קורא את סיבת הדחייה מהשרת
+async function p38Post(path, body, tok) {
+  const r = await fetch(phApi() + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const e = new Error(j.error || 'server'); e.p38 = j.error || ''; throw e; }
+  return j;
+}
+const p38Err = e => P38_MSG[e && e.p38] || 'אין חיבור לשרת הקו הטלפוני – נסו שוב מאוחר יותר';
+function p38Val(id) { const el = document.getElementById(id); return el ? el.value.replace(/\s/g, '') : ''; }
+function p38Say(id, msg) { const el = document.getElementById(id); if (el) el.textContent = msg ? '⚠️ ' + msg : ''; }
+let p38Open = false; // תיבת שינוי הקוד נשארת פתוחה גם כשהמסך מתרענן
+document.addEventListener('click', e => { const m = e.target.closest && e.target.closest('.p38-change > summary'); if (m) p38Open = !m.parentElement.open; }, true);
+const p38Input = (id) => `<input id="${id}" class="p38-in" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••••" aria-label="קוד סודי בן 6 ספרות">`;
+{
+  const _phCardP38 = phCard;
+  phCard = (...a) => {
+    let h = _phCardP38(...a);
+    const off = '<div class="actions"><button type="button" class="btn primary" data-action="phOn">📞 חיבור לקו הטלפוני</button></div>';
+    if (h.includes(off)) h = h.replace(off, `<div class="p38-pick"><label for="p38Code"><b>🔑 בחרו קוד סודי בן 6 ספרות</b></label>
+      <p class="sub">את הקוד הזה תקישו בכל פעם שתתקשרו לקו. בחרו קוד שקל לכם לזכור ושאחרים לא ינחשו (לא 111111 או 123456).</p>
+      ${p38Input('p38Code')}<p class="sub p38-err" id="p38CodeErr"></p></div>` + off);
+    const on = '<div class="actions"><button type="button" class="btn primary" data-action="phSyncNow">';
+    if (h.includes(on)) h = h.replace(on, `<details class="p38-change"${p38Open ? ' open' : ''}><summary>🔑 שינוי הקוד הסודי</summary>
+      <p class="sub">כתבו קוד חדש בן 6 ספרות. מהרגע ששומרים, הקוד הישן מפסיק לעבוד.</p>
+      ${p38Input('p38New')} <button type="button" class="btn sm primary" data-action="p38Change">שמירת הקוד החדש</button><p class="sub p38-err" id="p38NewErr"></p></details>` + on);
+    return h;
+  };
+}
+ACTIONS.phOn = async () => {
+  const c = p38Val('p38Code'), bad = p38Check(c);
+  if (bad) { p38Say('p38CodeErr', P38_MSG[bad]); const el = document.getElementById('p38Code'); if (el) el.focus(); return; }
+  p38Say('p38CodeErr', '');
+  if (!confirm('לחבר את התוכנה לקו הטלפוני עם הקוד שבחרתם?\n\nבשרת הקו יישמרו: הקוד, שמות הקטגוריות וסיכום החודש (כמה נכנס ויצא).\nשאר הנתונים לא יוצאים מהמחשב.')) return;
+  const p = phSet(), tok = p.tok || phToken();
+  try { const r = await p38Post('/api/register', { token: tok, code: c }); p.tok = tok; p.code = r.code; save(); await phSync(); render(); toast('📞 החיבור הצליח – הקוד הסודי שלכם: ' + r.code); }
+  catch (e) { p38Say('p38CodeErr', p38Err(e)); toast('📞 ' + p38Err(e)); }
+};
+ACTIONS.p38Change = async () => {
+  const p = phSet(), c = p38Val('p38New'), bad = p38Check(c);
+  if (!p.tok) return;
+  if (bad) { p38Say('p38NewErr', P38_MSG[bad]); return; }
+  if (c === p.code) { p38Say('p38NewErr', 'זה הקוד שכבר יש לכם'); return; }
+  try { const r = await p38Post('/api/code', { code: c }, p.tok); p.code = r.code; p38Open = false; save(); render(); toast('🔑 הקוד הסודי הוחלף. מעכשיו מקישים: ' + r.code); }
+  catch (e) { p38Say('p38NewErr', p38Err(e)); }
+};
+{
+  const st = document.createElement('style');
+  st.textContent = `.p38-pick{margin:10px 0}.p38-pick label{display:block;margin-bottom:4px}
+  .p38-in{font-size:22px;letter-spacing:8px;width:11em;max-width:100%;text-align:center;direction:ltr;padding:8px 10px;border:2px solid var(--line,#d1d5db);border-radius:10px;background:var(--card,#fff);color:inherit}
+  .p38-in:focus{outline:none;border-color:var(--primary,#4f46e5)}
+  .p38-err{color:#b91c1c;font-weight:600;min-height:1em}
+  .p38-change{margin:10px 0;padding:8px 12px;border:1px solid var(--line,#e5e7eb);border-radius:10px}
+  .p38-change summary{cursor:pointer;font-weight:700}`;
+  document.head.appendChild(st);
+}
+/* ---------- סוף שלב 38 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
