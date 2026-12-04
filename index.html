@@ -6632,7 +6632,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612032022';
+const P18_BUILD = '202612040738';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -9080,6 +9080,157 @@ ACTIONS.p38Change = async () => {
   document.head.appendChild(st);
 }
 /* ---------- סוף שלב 38 ---------- */
+/* ---------- שלב 39: הוספת הוצאות מצילומי חשבוניות (גם כמה ביחד) + הסבר על רישום בקול בלי מקשים ----------
+   הצילום נשלח לשרת הקו רק לקריאה (סכום, תאריך, שם העסק, קטגוריה), ולא נשמר שם. לפני השמירה רואים הכול ומתקנים. */
+const P39_MAX = 30;
+let p39Rows = [], p39Busy = false;
+const p39Api = () => (typeof phApi === 'function' ? phApi() : 'https://kaspei-phone.blueyeai-copilot-worker.workers.dev') + '/api/invoice';
+function p39DaysOff(d) { return Math.round((new Date(d + 'T12:00') - new Date(today() + 'T12:00')) / 864e5); }
+async function p39Shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.82));
+    return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+  } finally { URL.revokeObjectURL(url); }
+}
+const p39Sum = L => L.reduce((a, r) => a + Number(r.amount), 0);
+const p39SaveTxt = L => !L.length ? '💾 שמירה' : `💾 שמירת ${L.length === 1 ? 'הוצאה אחת' : L.length + ' הוצאות'} · ${money(p39Sum(L))}`;
+const p39On = () => p39Rows.filter(r => r.on && r.amount > 0);
+function p39Dup(r) {
+  if (!(r.amount > 0) || !r.date) return '';
+  const t = S.transactions.find(t => t.type === 'expense' && Math.abs(t.amount - r.amount) < 0.01 && Math.abs((new Date(t.date) - new Date(r.date)) / 864e5) <= 3);
+  if (t) return `ייתכן שכבר רשום: ${money(t.amount)} ב-${gregDate(t.date)}${t.note ? ' (' + t.note + ')' : ''}`;
+  const me = p39Rows.indexOf(r);
+  const o = p39Rows.find((x, j) => j < me && (x.st === 'ok' || x.st === 'err') && Math.abs(x.amount - r.amount) < 0.01 && x.date === r.date);
+  return o ? 'נראה כמו אותה חשבונית פעמיים' : '';
+}
+async function p39ReadOne(r) {
+  r.st = 'read'; p39Draw();
+  try {
+    const image = await p39Shrink(r.file);
+    const res = await fetch(p39Api(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image, cats: S.categories.expense.filter(c => c && c !== 'לא מסווג') }) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) { r.st = 'err'; r.msg = j.error === 'rate' ? 'יותר מדי צילומים בשעה האחרונה. אפשר למלא ביד, או לנסות שוב מאוחר יותר' : j.error === 'image' ? 'הצילום גדול מדי או לא תקין. אפשר למלא ביד' : 'לא הצלחתי לקרוא את הצילום. אפשר למלא ביד'; }
+    else {
+      r.store = j.store || ''; r.amount = j.total > 0 ? j.total : '';
+      r.cat = j.category || (r.store && typeof suggestCat === 'function' ? suggestCat(r.store, 'expense') : '') || '';
+      r.date = j.date || ''; r.dateWarn = false;
+      if (!r.date || p39DaysOff(r.date) > 2 || p39DaysOff(r.date) < -400) { r.date = today(); r.dateWarn = true; }
+      r.st = 'ok'; r.msg = r.amount ? '' : 'לא מצאתי סכום – מלאו ביד';
+    }
+  } catch (e) { r.st = 'err'; r.msg = 'אין חיבור לשרת. אפשר למלא ביד'; }
+  if (r.st === 'err') r.date = r.date || today();
+  r.dup = p39Dup(r); r.on = !!(r.amount > 0) && !r.dup; p39Draw();
+}
+async function p39Start(files) {
+  const all = [...(files || [])], list = all.filter(f => /^image\//.test(f.type)), skipped = all.length - list.length;
+  if (!list.length) { if (all.length) toast('🧾 אפשר להעלות רק צילומים (תמונות). לקובץ PDF – צלמו את הדף או את המסך'); return; }
+  if (!S.settings.p39Ok && !confirm('הצילומים יישלחו לשרת של כספי הבית רק כדי לקרוא מהם את הסכום, התאריך ושם העסק.\nהם לא נשמרים שם, ושאר הנתונים שלכם לא נשלחים.\n\nלהמשיך?')) return;
+  S.settings.p39Ok = 1; save();
+  p39Rows.forEach(r => r.url && URL.revokeObjectURL(r.url));
+  p39Rows = list.slice(0, P39_MAX).map(f => ({ file: f, url: URL.createObjectURL(f), st: 'wait', msg: '', store: '', amount: '', date: '', cat: '', on: false, dup: '' }));
+  p39Busy = true; p39Draw();
+  if (skipped || list.length > P39_MAX) toast(`🧾 ${skipped ? (skipped === 1 ? 'קובץ אחד שאינו תמונה דולג. ' : skipped + ' קבצים שאינם תמונה דולגו. ') : ''}${list.length > P39_MAX ? 'נקראים ' + P39_MAX + ' הצילומים הראשונים' : ''}`);
+  const rows = p39Rows; let i = 0;
+  const run = async () => { while (i < rows.length && p39Rows === rows) await p39ReadOne(rows[i++]); };
+  await Promise.all([run(), run()]);
+  if (p39Rows === rows) { p39Busy = false; p39Draw(); }
+}
+function p39Draw() {
+  if (!p39Rows.length) return;
+  let d = document.getElementById('p39Dlg');
+  if (!d) { d = document.createElement('div'); d.id = 'p39Dlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'הוספה מצילומי חשבוניות'); document.body.appendChild(d); }
+  const done = p39Rows.filter(r => r.st === 'ok' || r.st === 'err').length, n = p39Rows.length, on = p39On();
+  const cats = S.categories.expense.filter(c => c && c !== 'לא מסווג'), act = document.activeElement;
+  const keep = act && d.contains(act) && act.dataset && act.dataset.k ? [act.dataset.i, act.dataset.k, act.selectionStart] : null, top = (d.querySelector('.p39-box') || {}).scrollTop, sc = d.scrollTop;
+  d.innerHTML = `<div class="p39-box"><div class="p39-head"><h2>🧾 הוספה מצילומי חשבוניות</h2><button type="button" class="btn sm" data-action="p39Close" aria-label="סגירה">✕</button></div>
+    <p class="sub">${done < n ? `⏳ קורא את הצילומים… ${done} מתוך ${n}` : `✓ ${n === 1 ? 'הצילום נקרא' : 'נקראו ' + n + ' צילומים'}. בדקו ותקנו אם צריך, ואז "שמירה".`}</p>
+    <div class="p39-list">${p39Rows.map((r, i) => `<div class="p39-row${r.on ? '' : ' off'}">
+      <img src="${r.url}" alt="צילום ${i + 1}" class="p39-th" data-action="p39Zoom" title="הגדלה">
+      ${r.st === 'wait' || r.st === 'read' ? `<div class="p39-wait">${r.st === 'read' ? '⏳ קורא…' : 'ממתין…'}</div>` : `<div class="p39-f">
+        <label class="p39-on"><input type="checkbox" data-k="on" data-i="${i}"${r.on ? ' checked' : ''}> להוסיף</label>
+        <label>סכום (₪)<input type="number" step="0.01" min="0" inputmode="decimal" data-k="amount" data-i="${i}" value="${esc(String(r.amount))}"></label>
+        <label>תאריך<input type="date" data-k="date" data-i="${i}" value="${esc(r.date)}"></label>
+        <label>קטגוריה<select data-k="cat" data-i="${i}"><option value="">לא מסווג</option>${cats.map(c => `<option${c === r.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+        <label class="wide">הערה<input maxlength="120" data-k="store" data-i="${i}" value="${esc(r.store)}" placeholder="שם העסק"></label>
+        ${r.msg || r.dateWarn || r.dup ? `<p class="p39-msg">${[r.msg, r.dateWarn ? 'לא מצאתי תאריך ברור – שמתי את היום. בדקו' : '', r.dup ? '⚠️ ' + r.dup : ''].filter(Boolean).map(esc).join(' · ')}</p>` : ''}</div>`}</div>`).join('')}</div>
+    <div class="actions p39-foot"><button type="button" class="btn primary" data-action="p39Save"${on.length && !p39Busy ? '' : ' disabled'}>${p39SaveTxt(on)}</button>
+      <button type="button" class="btn" data-action="p39Close">ביטול</button></div></div>`;
+  d.scrollTop = sc; const b = d.querySelector('.p39-box'); if (b && top) b.scrollTop = top;
+  if (keep) { const el = d.querySelector(`[data-i="${keep[0]}"][data-k="${keep[1]}"]`); if (el) { el.focus(); try { if (keep[2] != null) el.setSelectionRange(keep[2], keep[2]); } catch (e) {} } }
+}
+function p39Close() { const d = document.getElementById('p39Dlg'); if (d) d.remove(); p39Rows.forEach(r => r.url && URL.revokeObjectURL(r.url)); p39Rows = []; p39Busy = false; }
+function p39Pick() { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true; i.onchange = () => p39Start(i.files); i.click(); }
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.closest || !el.closest('#p39Dlg') || !el.dataset.k) return;
+  const r = p39Rows[+el.dataset.i]; if (!r) return; const k = el.dataset.k;
+  if (k === 'on') r.on = el.checked; else if (k === 'amount') r.amount = el.value === '' ? '' : Math.round(Number(el.value) * 100) / 100; else r[k] = el.value;
+  if (k === 'date') r.dateWarn = false;
+  if (k === 'amount' && r.amount > 0 && !r.dup) r.on = true;
+  if (k === 'amount' && !(r.amount > 0)) r.on = false;
+  if (k === 'on' || k === 'cat' || k === 'date') p39Draw();
+  else { const b = document.querySelector('#p39Dlg [data-action=p39Save]'), on = p39On(); if (b) { b.disabled = !on.length || p39Busy; b.textContent = p39SaveTxt(on); }
+    const row = el.closest('.p39-row'), cb = row && row.querySelector('[data-k=on]'); if (cb) cb.checked = r.on; if (row) row.classList.toggle('off', !r.on); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('p39Dlg')) { const z = document.querySelector('#p39Dlg .p39-th.big'); if (z) z.classList.remove('big'); else p39Close(); } });
+Object.assign(ACTIONS, {
+  p39Pick: () => p39Pick(),
+  p39Close: () => p39Close(),
+  p39Zoom: el => el.classList.toggle('big'),
+  p39Save: async () => {
+    const L = p39On().filter(r => r.date); if (!L.length || p39Busy) return;
+    const add = L.map(r => ({ f: r.file, t: { id: uid(), type: 'expense', amount: Number(r.amount), date: r.date, category: r.cat || 'לא מסווג', note: (r.store || 'חשבונית').slice(0, 120) } }));
+    add.forEach(x => S.transactions.push(x.t)); save(); p39Close(); render();
+    toast(`🧾 נוספו ${add.length === 1 ? 'הוצאה אחת' : add.length + ' הוצאות'} מהחשבוניות`);
+    // בתוכנה המותקנת – שומרים גם את הצילום ליד ההוצאה
+    if (!P18_LINK && typeof p32Upload === 'function') {
+      let ok = 0; for (const x of add) { const t = S.transactions.find(y => y.id === x.t.id); if (!t) continue; try { t.photo = await p32Upload(x.f, t.note); ok++; } catch (e) {} }
+      if (ok) { save(); render(); }
+    }
+  }
+});
+{
+  const _txP39 = VIEWS.tx;
+  VIEWS.tx = (...a) => {
+    const h = _txP39(...a); if (ui.editTx) return h;
+    const f = '<form id="txForm"'; if (!h.includes(f)) return h;
+    return h.replace(f, `<div class="p39-bar"><button type="button" class="btn" data-action="p39Pick">🧾 הוספה מצילומי חשבוניות</button><span class="sub">צלמו חשבונית או קבלה – הסכום, התאריך והקטגוריה יתמלאו לבד. אפשר לבחור כמה צילומים ביחד.</span></div>` + f);
+  };
+  if (typeof phCard === 'function') {
+    const _phCardP39 = phCard;
+    phCard = (...a) => {
+      const h = _phCardP39(...a), i = h.indexOf('</h2>'); if (i < 0) return h;
+      return h.slice(0, i + 5) + `<p class="p39-voice">🎙️ <b>הכי פשוט:</b> מתקשרים, מקישים את הקוד הסודי, ומיד אומרים מה לרשום – למשל "הוצאה מאתיים שקל מזון" או "סכום 120 קטגוריה חינוך" – ומקישים סולמית. הרישום נשמר מיד, ואפשר לומר עוד אחד. מי שמעדיף מקשים – מקיש סולמית בלי לדבר ומגיע לתפריט.</p>` + h.slice(i + 5);
+    };
+  }
+}
+{
+  const st = document.createElement('style');
+  st.textContent = `.p39-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 14px;padding:10px 12px;border:1px dashed var(--primary,#4f46e5);border-radius:12px;background:color-mix(in srgb,var(--primary,#4f46e5) 6%,transparent)}
+  .p39-bar .sub{margin:0}
+  #p39Dlg{position:fixed;inset:0;z-index:9000;background:#0007;display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px;overflow:auto}
+  .p39-box{background:var(--card,#fff);color:inherit;border-radius:16px;max-width:860px;width:100%;padding:16px 18px;box-shadow:0 10px 40px #0005}
+  .p39-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.p39-head h2{margin:0}
+  .p39-list{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+  .p39-row{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:10px;border:1px solid var(--line,#e5e7eb);border-radius:12px}
+  .p39-row.off{opacity:.65}
+  .p39-th{width:96px;height:120px;object-fit:cover;border-radius:8px;cursor:zoom-in;background:#f3f4f6}
+  .p39-th.big{position:fixed;inset:3vh 3vw;width:94vw;height:94vh;object-fit:contain;z-index:9100;background:#000c;cursor:zoom-out}
+  .p39-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 10px;align-items:end}
+  .p39-f label{display:flex;flex-direction:column;gap:3px;font-size:13px}.p39-f .wide{grid-column:1/-1}
+  .p39-f input,.p39-f select{font-size:15px;padding:6px 8px;min-width:0}
+  .p39-on{flex-direction:row!important;align-items:center;gap:6px!important;font-weight:700}.p39-on input{width:auto}
+  .p39-msg{grid-column:1/-1;margin:0;font-size:13px;color:#b45309;font-weight:600}
+  .p39-wait{align-self:center;font-weight:600;color:var(--muted,#6b7280)}
+  .p39-foot{position:sticky;bottom:-4vh;background:var(--card,#fff);padding:8px 0 4px}
+  .p39-voice{margin:6px 0 10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--primary,#4f46e5) 8%,transparent);line-height:1.6}
+  @media (max-width:560px){.p39-row{grid-template-columns:64px 1fr}.p39-th{width:64px;height:84px}.p39-f{grid-template-columns:1fr 1fr}.p39-f label:nth-child(3),.p39-f label:nth-child(4){grid-column:1/-1}}`;
+  document.head.appendChild(st);
+}
+/* ---------- סוף שלב 39 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
