@@ -6632,7 +6632,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612040810';
+const P18_BUILD = '202612041013';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -9082,7 +9082,7 @@ ACTIONS.p38Change = async () => {
 /* ---------- סוף שלב 38 ---------- */
 /* ---------- שלב 39: הוספת הוצאות מצילומי חשבוניות (גם כמה ביחד) + הסבר על רישום בקול בלי מקשים ----------
    הצילום נשלח לשרת הקו רק לקריאה (סכום, תאריך, שם העסק, קטגוריה), ולא נשמר שם. לפני השמירה רואים הכול ומתקנים. */
-const P39_MAX = 30;
+const P39_MAX = 100; // בכל פעם. השרת מגביל ל-150 צילומים בשעה מאותה רשת
 let p39Rows = [], p39Busy = false;
 const p39Api = () => (typeof phApi === 'function' ? phApi() : 'https://kaspei-phone.blueyeai-copilot-worker.workers.dev') + '/api/invoice';
 function p39DaysOff(d) { return Math.round((new Date(d + 'T12:00') - new Date(today() + 'T12:00')) / 864e5); }
@@ -9096,16 +9096,22 @@ async function p39Shrink(file) {
     return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
   } finally { URL.revokeObjectURL(url); }
 }
+// טביעת אצבע של הקובץ: אותו צילום בדיוק יזוהה גם אם יועלה שוב אחרי חודש
+async function p39Hash(file) {
+  const u = new Uint8Array(await file.arrayBuffer()); let a = 0x811c9dc5, b = 0x01000193 ^ u.length;
+  for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 16777619); b = Math.imul(b ^ u[i], 2246822519); }
+  return (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36) + '-' + u.length.toString(36);
+}
 const p39Sum = L => L.reduce((a, r) => a + Number(r.amount), 0);
 const p39SaveTxt = L => !L.length ? '💾 שמירה' : `💾 שמירת ${L.length === 1 ? 'הוצאה אחת' : L.length + ' הוצאות'} · ${money(p39Sum(L))}`;
 const p39On = () => p39Rows.filter(r => r.on && r.amount > 0);
 function p39Dup(r) {
   if (!(r.amount > 0) || !r.date) return '';
   const t = S.transactions.find(t => t.type === 'expense' && Math.abs(t.amount - r.amount) < 0.01 && Math.abs((new Date(t.date) - new Date(r.date)) / 864e5) <= 3);
-  if (t) return `ייתכן שכבר רשום: ${money(t.amount)} ב-${gregDate(t.date)}${t.note ? ' (' + t.note + ')' : ''}`;
+  if (t) return `${t.invHash ? 'חשבונית עם אותו סכום כבר הועלתה' : 'כבר רשומה הוצאה עם אותו סכום'}: ${money(t.amount)} ב-${gregDate(t.date)}${t.note ? ' (' + t.note + ')' : ''}`;
   const me = p39Rows.indexOf(r);
-  const o = p39Rows.find((x, j) => j < me && (x.st === 'ok' || x.st === 'err') && Math.abs(x.amount - r.amount) < 0.01 && x.date === r.date);
-  return o ? 'נראה כמו אותה חשבונית פעמיים' : '';
+  const o = p39Rows.find((x, j) => j < me && (x.st === 'ok' || x.st === 'err') && !x.same && Math.abs(x.amount - r.amount) < 0.01 && x.date === r.date);
+  return o ? 'נראית כמו חשבונית שכבר נמצאת ברשימה הזו (צילום ' + (p39Rows.indexOf(o) + 1) + ')' : '';
 }
 async function p39ReadOne(r) {
   r.st = 'read'; p39Draw();
@@ -9123,6 +9129,7 @@ async function p39ReadOne(r) {
     }
   } catch (e) { r.st = 'err'; r.msg = 'אין חיבור לשרת. אפשר למלא ביד'; }
   if (r.st === 'err') r.date = r.date || today();
+  if (r.same) return p39Draw();
   r.dup = p39Dup(r); r.on = !!(r.amount > 0) && !r.dup; p39Draw();
 }
 async function p39Start(files) {
@@ -9131,12 +9138,24 @@ async function p39Start(files) {
   if (!S.settings.p39Ok && !confirm('הצילומים יישלחו לשרת של כספי הבית רק כדי לקרוא מהם את הסכום, התאריך ושם העסק.\nהם לא נשמרים שם, ושאר הנתונים שלכם לא נשלחים.\n\nלהמשיך?')) return;
   S.settings.p39Ok = 1; save();
   p39Rows.forEach(r => r.url && URL.revokeObjectURL(r.url));
-  p39Rows = list.slice(0, P39_MAX).map(f => ({ file: f, url: URL.createObjectURL(f), st: 'wait', msg: '', store: '', amount: '', date: '', cat: '', on: false, dup: '' }));
+  p39Rows = list.slice(0, P39_MAX).map(f => ({ file: f, url: URL.createObjectURL(f), st: 'wait', msg: '', store: '', amount: '', date: '', cat: '', on: false, dup: '', hash: '' }));
   p39Busy = true; p39Draw();
+  // צילום שכבר הועלה (אותו קובץ בדיוק) – מזהים מיד, בלי לשלוח שוב לקריאה
+  const seen = {};
+  for (const [j, r] of p39Rows.entries()) {
+    try { r.hash = await p39Hash(r.file); } catch (e) { r.hash = ''; }
+    if (!r.hash) continue;
+    const t = S.transactions.find(t => t.invHash === r.hash);
+    if (t) Object.assign(r, { st: 'ok', amount: t.amount, date: t.date, cat: t.category === 'לא מסווג' ? '' : t.category, store: t.note || '', on: false, same: true, dup: `הצילום הזה כבר הועלה, ונרשם ב-${gregDate(t.date)}: ${money(t.amount)}${t.note ? ' (' + t.note + ')' : ''}` });
+    else if (seen[r.hash] != null) Object.assign(r, { st: 'ok', on: false, same: true, dup: 'אותו צילום נבחר פעמיים (כמו צילום ' + (seen[r.hash] + 1) + ')' });
+    else seen[r.hash] = j;
+  }
+  p39Draw();
   if (skipped || list.length > P39_MAX) toast(`🧾 ${skipped ? (skipped === 1 ? 'קובץ אחד שאינו תמונה דולג. ' : skipped + ' קבצים שאינם תמונה דולגו. ') : ''}${list.length > P39_MAX ? 'נקראים ' + P39_MAX + ' הצילומים הראשונים' : ''}`);
   const rows = p39Rows; let i = 0;
-  const run = async () => { while (i < rows.length && p39Rows === rows) await p39ReadOne(rows[i++]); };
-  await Promise.all([run(), run()]);
+  const todo = rows.filter(r => r.st === 'wait');
+  const run = async () => { while (i < todo.length && p39Rows === rows) await p39ReadOne(todo[i++]); };
+  await Promise.all([run(), run(), run()]);
   if (p39Rows === rows) { p39Busy = false; p39Draw(); }
 }
 function p39Draw() {
@@ -9148,7 +9167,8 @@ function p39Draw() {
   const keep = act && d.contains(act) && act.dataset && act.dataset.k ? [act.dataset.i, act.dataset.k, act.selectionStart] : null, top = (d.querySelector('.p39-box') || {}).scrollTop, sc = d.scrollTop;
   d.innerHTML = `<div class="p39-box"><div class="p39-head"><h2>🧾 הוספה מצילומי חשבוניות</h2><button type="button" class="btn sm" data-action="p39Close" aria-label="סגירה">✕</button></div>
     <p class="sub">${done < n ? `⏳ קורא את הצילומים… ${done} מתוך ${n}` : `✓ ${n === 1 ? 'הצילום נקרא' : 'נקראו ' + n + ' צילומים'}. בדקו ותקנו אם צריך, ואז "שמירה".`}</p>
-    <div class="p39-list">${p39Rows.map((r, i) => `<div class="p39-row${r.on ? '' : ' off'}">
+    ${(k => k ? `<p class="p39-dupsum">⚠️ ${k === 1 ? 'חשבונית אחת נראית כפולה' : k + ' חשבוניות נראות כפולות'} – ${k === 1 ? 'היא לא סומנה' : 'הן לא סומנו'} להוספה. אם בכל זאת צריך, מסמנים "להוסיף".</p>` : '')(p39Rows.filter(r => r.dup).length)}
+    <div class="p39-list">${p39Rows.map((r, i) => `<div class="p39-row${r.on ? '' : ' off'}${r.dup ? ' dup' : ''}">
       <img src="${r.url}" alt="צילום ${i + 1}" class="p39-th" data-action="p39Zoom" title="הגדלה">
       ${r.st === 'wait' || r.st === 'read' ? `<div class="p39-wait">${r.st === 'read' ? '⏳ קורא…' : 'ממתין…'}</div>` : `<div class="p39-f">
         <label class="p39-on"><input type="checkbox" data-k="on" data-i="${i}"${r.on ? ' checked' : ''}> להוסיף</label>
@@ -9182,7 +9202,7 @@ Object.assign(ACTIONS, {
   p39Zoom: el => el.classList.toggle('big'),
   p39Save: async () => {
     const L = p39On().filter(r => r.date); if (!L.length || p39Busy) return;
-    const add = L.map(r => ({ f: r.file, t: { id: uid(), type: 'expense', amount: Number(r.amount), date: r.date, category: r.cat || 'לא מסווג', note: (r.store || 'חשבונית').slice(0, 120) } }));
+    const add = L.map(r => ({ f: r.file, t: { id: uid(), type: 'expense', amount: Number(r.amount), date: r.date, category: r.cat || 'לא מסווג', note: (r.store || 'חשבונית').slice(0, 120), ...(r.hash ? { invHash: r.hash } : {}) } }));
     add.forEach(x => S.transactions.push(x.t)); save(); p39Close(); render();
     toast(`🧾 נוספו ${add.length === 1 ? 'הוצאה אחת' : add.length + ' הוצאות'} מהחשבוניות`);
     // בתוכנה המותקנת – שומרים גם את הצילום ליד ההוצאה
@@ -9197,7 +9217,7 @@ Object.assign(ACTIONS, {
   VIEWS.tx = (...a) => {
     const h = _txP39(...a); if (ui.editTx) return h;
     const f = '<form id="txForm"'; if (!h.includes(f)) return h;
-    return h.replace(f, `<div class="p39-bar"><button type="button" class="btn" data-action="p39Pick">🧾 הוספה מצילומי חשבוניות</button><span class="sub">צלמו חשבונית או קבלה – הסכום, התאריך והקטגוריה יתמלאו לבד. אפשר לבחור כמה צילומים ביחד.</span></div>` + f);
+    return h.replace(f, `<div class="p39-bar"><button type="button" class="btn" data-action="p39Pick">🧾 הוספה מצילומי חשבוניות</button><span class="sub">צלמו חשבונית או קבלה – הסכום, התאריך והקטגוריה יתמלאו לבד. אפשר לבחור כמה צילומים ביחד (עד 100 בכל פעם), וצילום שכבר הועלה יזוהה.</span></div>` + f);
   };
   if (typeof phCard === 'function') {
     const _phCardP39 = phCard;
@@ -9216,7 +9236,8 @@ Object.assign(ACTIONS, {
   .p39-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.p39-head h2{margin:0}
   .p39-list{display:flex;flex-direction:column;gap:10px;margin:10px 0}
   .p39-row{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:10px;border:1px solid var(--line,#e5e7eb);border-radius:12px}
-  .p39-row.off{opacity:.65}
+  .p39-row.off{opacity:.65}.p39-row.dup{opacity:1;border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 9%,transparent)}
+  .p39-dupsum{margin:6px 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#f59e0b 16%,transparent);font-weight:700}
   .p39-th{width:96px;height:120px;object-fit:cover;border-radius:8px;cursor:zoom-in;background:#f3f4f6}
   .p39-th.big{position:fixed;inset:3vh 3vw;width:94vw;height:94vh;object-fit:contain;z-index:9100;background:#000c;cursor:zoom-out}
   .p39-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 10px;align-items:end}
@@ -9231,370 +9252,6 @@ Object.assign(ACTIONS, {
   document.head.appendChild(st);
 }
 /* ---------- סוף שלב 39 ---------- */
-/* ---------- שלב 40: מראה חדש וסדר חדש – תפריט בקבוצות צבעוניות, "הבית שלי" (קצר/מפורט), קבלות במסך משלהן, מפת התמצאות ----------
-   5 אזורים, לכל אחד צבע: הבית שלי (כחול), הכסף של החודש (ירוק), מעשרות וצדקה (זהב), תכנון לעתיד (סגול), סיכומים (כתום).
-   שום מסך לא נמחק: "מבט מהיר" ו"לוח מחוונים" התאחדו ל"הבית שלי" עם מתג קצר/מפורט (h40 = קצר, dash = מפורט).
-   קבוצה בתפריט אף פעם לא נסגרת כשהמסך הנוכחי בתוכה, וסגירה לא נשמרת – כדי שלא ייראה שמסך נעלם.
-   מחליף את "עוד" של שלב 37 (p37Nav). localStorage: kaspei_home40 = 'short' | 'full'. */
-const P40_AREAS = [
-  { k: 'home', n: 'הבית שלי', c: '#2f6fe4', ico: '🏠', tabs: ['h40', 'dash'] },
-  { k: 'money', n: 'הכסף של החודש', c: '#1f9d6b', ico: '💰', tabs: ['tx', 'rec', 'imp'] },
-  { k: 'mz', n: 'מעשרות וצדקה', c: '#d39a1e', ico: '🤲', tabs: ['maaser', 'rcpt'] },
-  { k: 'plan', n: 'תכנון לעתיד', c: '#7b4fd6', ico: '🎯', tabs: ['budget', 'plan', 'assets', 'funds'] },
-  { k: 'sum', n: 'סיכומים', c: '#e2703a', ico: '📑', tabs: ['report'] }
-];
-const P40_ITEMS = {
-  h40: ['🏠', 'הבית שלי'], tx: ['📝', 'הוצאות והכנסות'], rec: ['🔁', 'קבועות ואשראי'], imp: ['📥', 'ייבוא מהבנק'],
-  maaser: ['🤲', 'מעשרות'], rcpt: ['🧾', 'קבלות לזיכוי ממס'], budget: ['💼', 'תקציב חודשי'], plan: ['🎯', 'חיסכון ויעדים'],
-  assets: ['🏦', 'נכסים והלוואות'], report: ['📑', 'דוחות והדפסות']
-};
-// כותרות המסכים מתאימות לשמות החדשים בתפריט
-const P40_TITLES = { 'לוח מחוונים': 'הבית שלי · תצוגה מפורטת', 'עסקאות': 'הוצאות והכנסות', 'הוצאות והכנסות קבועות': 'קבועות ואשראי', 'ייבוא מקובץ': 'ייבוא מהבנק',
-  'תקציב חודשי': 'תקציב חודשי', 'תכנון וחיסכון': 'חיסכון ויעדים', 'נכסים והתחייבויות': 'נכסים והלוואות', 'דוחות': 'דוחות והדפסות', 'הגדרות וגיבוי': 'הגדרות' };
-const p40IsDira = () => typeof P18_IS_DIRA !== 'undefined' && P18_IS_DIRA;
-const p40Area = tab => P40_AREAS.find(a => a.tabs.includes(tab)) || null;
-const p40Tint = (c, a) => typeof lookA === 'function' ? lookA(c, a) : c;
-const p40Open = {};
-function p40Mode() { try { const v = localStorage.getItem('kaspei_home40'); if (v === 'short' || v === 'full') return v; return localStorage.getItem('kaspei_quick_start') === '0' ? 'full' : 'short'; } catch (e) { return 'short'; } }
-function p40SetMode(v) { try { localStorage.setItem('kaspei_home40', v); } catch (e) {} }
-if (!p40IsDira() && (ui.tab === 'simple' || ui.tab === 'dash')) ui.tab = p40Mode() === 'full' ? 'dash' : 'h40';
-
-/* פעם אחת: תפריט הצד הלבן של העיצוב החדש הוא ברירת המחדל (אפשר לחזור לצבעוני ב"🎨 התאמת מראה") */
-if (!p40IsDira() && typeof LOOK_DEFAULT !== 'undefined') {
-  try {
-    LOOK_DEFAULT.side = 'light';
-    if (!localStorage.getItem('kaspei_p40_side')) {
-      const raw = localStorage.getItem(LOOK_KEY);
-      if (raw) { const L = JSON.parse(raw) || {}; if (!L.side || L.side === 'color') { L.side = 'light'; localStorage.setItem(LOOK_KEY, JSON.stringify(L)); } }
-      localStorage.setItem('kaspei_p40_side', '1');
-    }
-    lookApply(lookGet());
-  } catch (e) { console.warn('שלב 40 – מראה:', e); }
-}
-
-/* ---------- תפריט הצד בקבוצות ---------- */
-function p40Btn(b, tab, area) {
-  const it = P40_ITEMS[tab]; if (!it) return b;
-  b.classList.add('p40-it'); b.style.setProperty('--ac', area.c); b.style.setProperty('--act', p40Tint(area.c, 0.16)); b.style.setProperty('--act2', p40Tint(area.c, 0.13));
-  if (b.dataset.p40 !== tab) { b.dataset.p40 = tab; b.innerHTML = `<span class="p40-ic" aria-hidden="true">${it[0]}</span><span class="p40-tx">${it[1]}</span>`; }
-  return b;
-}
-function p40Nav() {
-  const a = document.querySelector('aside'); if (!a || p40IsDira() || !S || !S.settings) return;
-  let nav = a.querySelector('#p40Nav');
-  if (!nav) {
-    // מסתירים את המבנה הישן (שום כפתור לא נמחק – הם עוברים לקבוצות או למגירה מוסתרת)
-    const hid = document.createElement('div'); hid.id = 'p40Hid'; hid.hidden = true;
-    nav = document.createElement('nav'); nav.id = 'p40Nav'; nav.className = 'p40-nav'; nav.setAttribute('aria-label', 'תפריט ראשי');
-    const foot = document.createElement('div'); foot.id = 'p40Foot'; foot.className = 'p40-foot';
-    const logo = a.querySelector('.logo');
-    if (logo) logo.after(nav); else a.prepend(nav);
-    nav.after(foot); foot.after(hid);
-    const tabBtn = t => a.querySelector(`button[data-tab="${t}"]:not(.p40-new)`);
-    const home = document.createElement('button'); home.type = 'button'; home.dataset.tab = 'h40'; home.className = 'p40-new';
-    nav.appendChild(p40Btn(home, 'h40', P40_AREAS[0]));
-    P40_AREAS.slice(1).forEach(ar => {
-      const g = document.createElement('div'); g.className = 'p40-grp'; g.dataset.g = ar.k; g.style.setProperty('--ac', ar.c);
-      g.innerHTML = `<button type="button" class="p40-gh" data-p40g="${ar.k}" aria-expanded="true"><span>${ar.n}</span><span class="p40-chev" aria-hidden="true"></span></button><div class="p40-gb" role="group" aria-label="${ar.n}"></div>`;
-      const body = g.querySelector('.p40-gb');
-      ar.tabs.forEach(t => {
-        if (!P40_ITEMS[t]) return;
-        let b = tabBtn(t);
-        if (!b) { b = document.createElement('button'); b.type = 'button'; b.dataset.tab = t; b.className = 'p40-new'; }
-        body.appendChild(p40Btn(b, t, ar));
-      });
-      nav.appendChild(g);
-    });
-    // כפתורים תחתונים: מפה, עזרה, הגדרות, מראה, שתפו
-    const mini = (ico, txt, attrs) => `<button type="button" class="p40-mb" ${attrs} title="${txt}" aria-label="${txt}"><span class="p40-mi" aria-hidden="true">${ico}</span><span class="p40-ml">${txt}</span></button>`;
-    foot.innerHTML = mini('🗺️', 'מפה', 'data-tab="map"') +
-      `<details class="p40-help"><summary class="p40-mb" title="עזרה" aria-label="עזרה"><span class="p40-mi" aria-hidden="true">❓</span><span class="p40-ml">עזרה</span></summary>
-        <div class="p40-pop" role="menu"><button type="button" role="menuitem" data-action="guideOpen">📘 מדריך למשתמש</button><button type="button" role="menuitem" data-action="vidOpen">🎬 סרטוני הדרכה</button><button type="button" role="menuitem" data-tab="map">🗺️ מפת התמצאות</button><button type="button" role="menuitem" data-action="p37Pick">🧭 מה מעניין אותי</button></div></details>` +
-      mini('⚙️', 'הגדרות', 'data-tab="settings" data-p40f="settings"') + mini('🎨', 'מראה', 'data-action="lookOpen"') + mini('💝', 'שתפו', 'data-action="shareOpen"');
-    // כל השאר (מבט מהיר, לוח מחוונים, הגדרות הישן, כותרות הקבוצות הישנות, "עוד" של שלב 37, השורה התחתונה הישנה) – למגירה המוסתרת
-    [...a.children].forEach(el => { if (el !== nav && el !== foot && el !== hid && !el.classList.contains('logo')) hid.appendChild(el); });
-    a.classList.add('p40-side');
-    a.addEventListener('click', e => {
-      const h = e.target.closest('.p40-gh'); if (h) { const k = h.dataset.p40g; p40Open[k] = !p40GroupOpen(k); p40Nav(); return; }
-      if (e.target.closest('.p40-pop button')) { const d = a.querySelector('.p40-help'); if (d) d.open = false; }
-    });
-    document.addEventListener('click', e => { const d = a.querySelector('.p40-help[open]'); if (d && !d.contains(e.target)) d.open = false; });
-  }
-  // פתוח/סגור: הקבוצה של המסך הנוכחי תמיד פתוחה. ברירת מחדל – לפי "מה מעניין אותך?"
-  nav.querySelectorAll('.p40-grp').forEach(g => {
-    const open = p40GroupOpen(g.dataset.g), cur = (p40Area(ui.tab) || {}).k === g.dataset.g;
-    g.classList.toggle('closed', !open); g.classList.toggle('cur', cur);
-    const h = g.querySelector('.p40-gh'); h.setAttribute('aria-expanded', open ? 'true' : 'false');
-    h.title = cur ? 'המסך הנוכחי נמצא כאן' : (open ? 'לסגור את הקבוצה' : 'לפתוח את הקבוצה');
-  });
-  const homeOn = ui.tab === 'h40' || ui.tab === 'dash';
-  a.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === ui.tab || (homeOn && b.dataset.tab === 'h40')));
-  a.querySelectorAll('[data-tab]').forEach(b => { if (b.classList.contains('active')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-}
-function p40GroupOpen(k) {
-  if ((p40Area(ui.tab) || {}).k === k) return true;
-  if (k in p40Open) return p40Open[k];
-  const main = typeof p37Main === 'function' ? p37Main() : null; if (!main) return true;
-  const ar = P40_AREAS.find(x => x.k === k); return !ar || ar.tabs.some(t => main.has(t));
-}
-// "עוד" של שלב 37 כבר לא בשימוש – התפריט בקבוצות מחליף אותו
-if (!p40IsDira() && typeof p37Nav === 'function') p37Nav = function () {};
-
-/* ---------- "הבית שלי" – התצוגה הקצרה ---------- */
-function p40Switch(cur) {
-  return `<div class="seg p40-seg" role="group" aria-label="תצוגה"><button type="button" data-action="p40Mode" data-v="short" class="${cur === 'short' ? 'on' : ''}" aria-pressed="${cur === 'short'}">קצר</button><button type="button" data-action="p40Mode" data-v="full" class="${cur === 'full' ? 'on' : ''}" aria-pressed="${cur === 'full'}">מפורט</button></div>`;
-}
-function p40Wait() {
-  const rows = [];
-  try { if (typeof p31Items === 'function') p31Items().forEach(x => rows.push(`<li><span class="p40-wi" aria-hidden="true">${x.ico}</span><span class="p40-wt">${x.txt}</span><span class="p40-wa"><button type="button" class="btn sm primary" data-action="p31Go" data-tab2="${x.go}"${x.anchor ? ` data-anchor="${x.anchor}"` : ''}>${x.btn}</button><button type="button" class="btn sm" data-action="p31Hide" data-k="${esc(x.key)}" title="להסתיר עד החודש הבא">הבנתי</button></span></li>`)); } catch (e) { console.warn('שלב 40 – הודעות:', e); }
-  try {
-    if (typeof hcRemList === 'function') hcRemList().slice(0, 4).forEach(x => {
-      const when = x.i === 0 ? 'היום' : x.i === 1 ? 'מחר' : `בעוד ${x.i} ימים`;
-      rows.push(`<li><span class="p40-wi" aria-hidden="true">${x.inc ? '💵' : '💳'}</span><span class="p40-wt"><b>${when}</b> ${x.inc ? 'נכנס' : 'יורד'}: ${esc(x.name)}${x.n > 1 ? ` (${x.n})` : ''} · <b class="${x.inc ? 'pos' : 'neg'}">${money(x.sum)}</b></span><span class="p40-wa"><button type="button" class="btn sm primary" data-tab="rec">לקבועות</button><button type="button" class="btn sm" data-action="hcRemDone" data-k="${esc(x.key)}">✓ טופל</button></span></li>`);
-    });
-  } catch (e) { console.warn('שלב 40 – תזכורות:', e); }
-  return `<section class="card p40-wait" id="p40Wait"><h2>🔔 דברים שמחכים לך</h2>${rows.length ? `<ul class="p40-wl">${rows.slice(0, 6).join('')}</ul>` : '<p class="empty p40-none">אין כרגע שום דבר שמחכה לך 👍</p>'}</section>`;
-}
-function p40Where(m) {
-  const sums = {};
-  S.transactions.forEach(t => { if (t.type === 'expense' && t.date && t.date.startsWith(m)) { const c = t.category || 'לא מסווג'; sums[c] = (sums[c] || 0) + t.amount; } });
-  const L = Object.entries(sums).sort((a, b) => b[1] - a[1]), top = L.slice(0, 5), max = top.length ? top[0][1] : 0;
-  const pal = ['#2f6fe4', '#1f9d6b', '#7b4fd6', '#e2703a', '#d39a1e'];
-  return `<section class="card p40-where"><h2>🥧 לאן הלך הכסף</h2>${top.length ? `<ul class="p40-cl">${top.map(([c, v], i) => `<li><span class="p40-cn">${esc(c)}</span><span class="p40-cb" aria-hidden="true"><i style="width:${max ? Math.max(4, Math.round(v / max * 100)) : 0}%;background:${pal[i]}"></i></span><b>${money(v)}</b></li>`).join('')}</ul>
-    ${L.length > 5 ? `<p class="sub" style="margin:8px 0 0">ועוד ${L.length - 5} קטגוריות</p>` : ''}` : '<p class="empty">עוד לא נרשמו הוצאות בחודש הזה</p>'}
-    <div class="actions"><button type="button" class="btn sm" data-action="p40Mode" data-v="full">לפירוט המלא</button></div></section>`;
-}
-VIEWS.h40 = () => {
-  const m = ui.month || monthKey(new Date()), inc = sumMonth(m, 'income'), exp = sumMonth(m, 'expense'), left = inc - exp;
-  const pct = inc > 0 ? Math.min(100, Math.round(exp / inc * 100)) : (exp > 0 ? 100 : 0);
-  let mzLeft = 0, mzOn = false;
-  try { if (typeof maaserCalc === 'function' && S.settings.maaserPct > 0) { mzOn = true; mzLeft = -(maaserCalc('').bal + (+S.settings.maaserOpening || 0)); } } catch (e) {}
-  const funds = S.funds || [], save = funds.reduce((a, f) => a + (+f.monthly || 0), 0);
-  const card = (k, c, ico, lbl, val, sub, go) => `<button type="button" class="p40-k" data-tab="${go}" style="--ac:${c};--act:${p40Tint(c, 0.14)}"><span class="p40-ki" aria-hidden="true">${ico}</span><span class="p40-kl">${lbl}</span><b class="p40-kv">${val}</b><span class="p40-ks">${sub}</span></button>`;
-  const tools = `<div class="tb-tools p40-tools">${p40Switch('short')}${monthNav(false)}<button type="button" class="btn sm p40-mapb" data-tab="map" title="מפת התמצאות" aria-label="מפת התמצאות">🗺️</button></div>`;
-  return topbar('הבית שלי', tools) +
-    `<section class="p40-hero"><div class="p40-hm"><div class="p40-hl">${left >= 0 ? 'כמה נשאר החודש' : 'חסר החודש'} · ${monthName(m)}</div>
-      <div class="p40-hv ${left >= 0 ? 'pos' : 'neg'}">${money(Math.abs(left))}</div>
-      <div class="p40-bar" role="img" aria-label="הוצאת ${pct} אחוז ממה שנכנס"><i style="width:${pct}%"></i><span>${pct}%</span></div>
-      <div class="p40-ht">${inc || exp ? `הוצאת ${money(exp)} מתוך ${money(inc)} שנכנסו` : 'עוד לא נרשם כלום בחודש הזה – מתחילים בכפתור "רישום הוצאה" או "רישום הכנסה"'}</div></div>
-      <div class="p40-ha"><button type="button" class="btn primary" data-action="smAdd" data-t="expense">➕ רישום הוצאה</button><button type="button" class="btn" data-action="smAdd" data-t="income">➕ רישום הכנסה</button></div></section>
-    <div class="p40-k4">
-      ${card('inc', '#1f9d6b', '💵', 'הכנסות החודש', money(inc), 'לכל ההכנסות ←', 'tx')}
-      ${card('exp', '#e0533d', '🧾', 'הוצאות החודש', money(exp), 'לכל ההוצאות ←', 'tx')}
-      ${card('mz', '#d39a1e', '🤲', mzLeft > 0 ? 'מעשרות – נשאר לתת' : 'מעשרות', mzOn ? (mzLeft > 0 ? money(mzLeft) : '✓ ' + money(0)) : '—', mzOn ? (mzLeft > 0 ? 'למסך המעשרות ←' : 'אין חוב – כל הכבוד') : 'עוד לא הוגדר אחוז', 'maaser')}
-      ${card('sv', '#7b4fd6', '🐷', 'חיסכון החודש', money(save), funds.length ? `הפקדה ל־${funds.length === 1 ? 'יעד אחד' : funds.length + ' יעדים'} ←` : 'להגדרת יעד חיסכון ←', 'plan')}
-    </div>
-    <div class="p40-row">${p40Wait()}${p40Where(m)}</div>`;
-};
-BIND.h40 = () => {};
-
-/* ---------- קבלות לזיכוי ממס – מסך משלהן (אותו כרטיס שבמסך המעשרות) ---------- */
-VIEWS.rcpt = () => {
-  let card = '';
-  try { const w = document.createElement('template'); w.innerHTML = VIEWS.maaser(); const c = w.content.querySelector('#rcptCard'); if (c) card = c.outerHTML; } catch (e) { console.warn('שלב 40 – קבלות:', e); }
-  return topbar('קבלות לזיכוי ממס') + (card || `<section class="card"><h2>🧾 קבלות לזיכוי ממס (סעיף 46)</h2><p class="empty">עוד לא נרשמו נתינות בשנה הזו. כשרושמים נתינה (הוצאה בקטגוריית המעשרות), היא מופיעה כאן, ומסמנים עליה "יש קבלה".</p><div class="actions"><button type="button" class="btn primary" data-tab="maaser">למסך המעשרות</button></div></section>`) +
-    `<p class="sub" style="margin-top:10px">את אותה רשימה אפשר לראות גם בתחתית <button type="button" class="linkbtn" data-tab="maaser">מסך המעשרות</button>.</p>`;
-};
-BIND.rcpt = () => {};
-
-/* ---------- מפת התמצאות ---------- */
-// [שם, לשונית, עוגן (id) או לשונית בהגדרות, מילות חיפוש]
-const P40_MAP = {
-  home: [['כמה נשאר החודש', 'h40', '', 'נשאר יתרה תזרים'], ['דברים שמחכים לך', 'h40', 'p40Wait', 'תזכורות הודעות התראות'], ['תצוגה מפורטת', 'dash', '', 'לוח מחוונים גרפים פילוח שווי נקי']],
-  money: [['הוצאות והכנסות', 'tx', '', 'עסקאות רישום חיפוש הוצאה הכנסה'], ['קבועות ואשראי', 'rec', '', 'כרטיס אשראי בנק מזומן משכורת שכר דירה'], ['ייבוא מהבנק', 'imp', '', 'אקסל קובץ פירוט אשראי']],
-  mz: [['כמה נשאר לתת', 'maaser', '', 'מעשר חומש צדקה'], ['למי ניתן', 'maaser', 'p26GiveCard', 'סוגי נתינות תרומות'], ['קבלות לזיכוי ממס', 'rcpt', '', 'סעיף 46 קבלה מס']],
-  plan: [['תקציב חודשי', 'budget', '', 'תקציב לפי קטגוריה'], ['חיסכון ויעדים', 'plan', '', 'יעד חתונה בר מצווה קופות'], ['נכסים והלוואות', 'assets', '', 'שווי נקי משכנתא חובות']],
-  sum: [['דוח חודשי', 'report', '', 'דוחות'], ['סיכום שנה', 'report', '', 'שנתי רואה חשבון'], ['הדפסות', 'report', 'p32Prints', 'הדפסה דף חודשי']]
-};
-const P40_EXTRA = [
-  ['גיבוי ושחזור', 'settings', '@bak', 'גיבוי שחזור קובץ'], ['סיסמה ונעילה', 'settings', '@bak', 'סיסמה נעילה'], ['קטגוריות', 'settings', '@fam', 'קטגוריה'], ['ילדים במשפחה', 'settings', '@fam', 'ילד ילדים'],
-  ['קו טלפוני', 'settings', '@fam', 'טלפון קו מקשים קול'], ['הגדרות מעשרות', 'settings', '@mz', 'אחוז מעשר חומש'], ['התאמת מראה', '', 'lookOpen', 'צבעים גופן אותיות גדולות לילה כהה'],
-  ['סרטוני הדרכה', '', 'vidOpen', 'סרטון הדרכה'], ['מדריך למשתמש', '', 'guideOpen', 'מדריך עזרה'], ['שתפו חבר', '', 'shareOpen', 'שיתוף חבר'],
-  ['חיסכון לכל ילד', 'plan', 'p30Kids', 'ילד חיסכון'], ['רשימת קניות לשבת', 'plan', 'p32Shab', 'שבת קניות'], ['הלוואות שנתתי (גמ"ח)', 'assets', 'p32Lent', 'גמח הלוואה החזר'],
-  ['ביטוחים ופנסיה', 'assets', 'p32Ins', 'ביטוח פנסיה גמל השתלמות'], ['קופות ייעודיות', 'funds', '', 'קופה פסח חגים'], ['מה מעניין אותי', '', 'p37Pick', 'תפריט נושאים']
-];
-function p40Chip(x, cls) {
-  const [n, tab, anc] = x;
-  const attrs = !tab ? `data-action="${anc}"` : `data-action="p40Go" data-t="${tab}"${anc ? ` data-a="${anc}"` : ''}`;
-  return `<button type="button" class="${cls}" ${attrs}><span>${esc(n)}</span><span class="p40-arr" aria-hidden="true">‹</span></button>`;
-}
-VIEWS.map = () => topbar('🗺️ מפת התמצאות') +
-  `<p class="sub p40-msub">כל התוכנה במבט אחד. לוחצים על מה שרוצים – ומגיעים לשם.</p>
-  <div class="p40-search"><span aria-hidden="true">🔍</span><input type="search" id="p40Q" placeholder="מה אתה מחפש? למשל: מעשרות, גיבוי, כרטיס אשראי" aria-label="חיפוש בתוכנה" autocomplete="off"></div>
-  <div id="p40Res" class="p40-res" hidden></div>
-  <div class="p40-map">${P40_AREAS.map(ar => `<section class="p40-mc" style="--ac:${ar.c};--act:${p40Tint(ar.c, 0.14)}">
-    <div class="p40-mci" aria-hidden="true">${ar.ico}</div><h2>${ar.n}</h2>
-    <div class="p40-chips">${(P40_MAP[ar.k] || []).map(x => p40Chip(x, 'p40-chip')).join('')}</div></section>`).join('')}</div>
-  <div class="p40-mfoot">${p40Chip(['⚙️ הגדרות וגיבוי', 'settings', ''], 'p40-ml2')}${p40Chip(['📘 מדריך', '', 'guideOpen'], 'p40-ml2')}${p40Chip(['🎬 סרטונים', '', 'vidOpen'], 'p40-ml2')}${p40Chip(['🎨 התאמת מראה', '', 'lookOpen'], 'p40-ml2')}${p40Chip(['💝 שתפו חבר', '', 'shareOpen'], 'p40-ml2')}</div>`;
-BIND.map = () => {
-  const q = document.getElementById('p40Q'), res = document.getElementById('p40Res'); if (!q || !res) return;
-  const all = [...P40_AREAS.flatMap(ar => (P40_MAP[ar.k] || []).map(x => [...x, ar.n])), ...P40_EXTRA.map(x => [...x, 'עוד'])];
-  const norm = s => String(s || '').replace(/["'״׳]/g, '').toLowerCase();
-  q.addEventListener('input', () => {
-    const w = norm(q.value).trim().split(/\s+/).filter(Boolean);
-    if (!w.length) { res.hidden = true; res.innerHTML = ''; return; }
-    const hit = all.filter(x => { const h = norm(x[0] + ' ' + x[3] + ' ' + x[4]); return w.every(t => h.includes(t)); }).slice(0, 8);
-    res.hidden = false;
-    res.innerHTML = hit.length ? hit.map(x => p40Chip([x[0] + ' · ' + x[4], x[1], x[2]], 'p40-hit')).join('') : '<p class="empty" style="margin:6px 0">לא נמצא. אפשר לנסות מילה אחרת, או לבחור מהכרטיסים שלמטה.</p>';
-  });
-  q.addEventListener('keydown', e => { if (e.key === 'Enter') { const f = res.querySelector('button'); if (f) { e.preventDefault(); f.click(); } } });
-};
-
-Object.assign(ACTIONS, {
-  p40Mode: el => { const v = el.dataset.v === 'full' ? 'full' : 'short'; p40SetMode(v); ui.tab = v === 'full' ? 'dash' : 'h40'; render(); window.scrollTo(0, 0); },
-  p40Go: el => {
-    const t = el.dataset.t, a = el.dataset.a || '';
-    if (a.startsWith('@')) ui.p37Set = a.slice(1);
-    ui.tab = t; ui.editTx = null; ui.editRec = null; render(); window.scrollTo(0, 0);
-    if (a && !a.startsWith('@')) setTimeout(() => { const x = document.getElementById(a); if (x) { x.scrollIntoView({ behavior: 'smooth', block: 'start' }); x.classList.add('p40-flash'); setTimeout(() => x.classList.remove('p40-flash'), 1800); } }, 60);
-  }
-});
-
-/* ---------- אחרי כל ציור: תפריט, צבע האזור, כותרות, מתג קצר/מפורט ---------- */
-function p40After() {
-  if (p40IsDira()) return;
-  p40Nav();
-  const ar = p40Area(ui.tab), r = document.documentElement;
-  if (ar) { r.dataset.area = ar.k; r.style.setProperty('--area', ar.c); } else { delete r.dataset.area; r.style.removeProperty('--area'); }
-  const v = document.getElementById('view'); if (!v) return;
-  const h1 = v.querySelector(':scope > .topbar h1');
-  if (h1 && !h1.dataset.p40) { const t = h1.textContent.trim(); if (P40_TITLES[t] && P40_TITLES[t] !== t) h1.textContent = P40_TITLES[t]; h1.dataset.p40 = 1; }
-  if (ui.tab === 'dash' && !v.querySelector('.p40-seg')) {
-    const top = v.querySelector(':scope > .topbar');
-    if (top) { const w = document.createElement('div'); w.innerHTML = p40Switch('full'); const s = w.firstElementChild; const tools = top.querySelector('.tb-tools, .inline'); if (tools) tools.prepend(s); else top.appendChild(s); }
-  }
-  // תזכורת גיבוי גם ב"הבית שלי" (כמו שהייתה ב"מבט מהיר")
-  try { if (ui.tab === 'h40' && typeof P18_LINK !== 'undefined' && P18_LINK && typeof backupDue === 'function' && backupDue() && !v.querySelector('.backup-alert')) { const w = document.createElement('div'); w.innerHTML = backupBanner(); const el = w.firstElementChild; const top = v.querySelector(':scope > .topbar'); if (el && top) top.after(el); } } catch (e) {}
-  // שלב 37: הנוסח מתאים לתפריט בקבוצות
-  const mc = v.querySelector('.p37-menu-card .sub'); if (mc && !mc.dataset.p40) { mc.dataset.p40 = 1; mc.textContent = 'בוחרים אילו נושאים פתוחים בתפריט הצד. השאר נשאר בתפריט בקבוצה סגורה – לוחצים על שם הקבוצה כדי לפתוח.'; }
-}
-if (!p40IsDira()) {
-  const _renderP40 = render;
-  render = function (...a) {
-    if (ui.tab === 'simple') ui.tab = p40Mode() === 'full' ? 'dash' : 'h40';
-    if (!VIEWS[ui.tab]) ui.tab = 'h40';
-    const r = _renderP40.apply(this, a);
-    try { p40After(); } catch (e) { console.warn('שלב 40:', e); }
-    return r;
-  };
-  const _p37PickP40 = p37Pick;
-  p37Pick = function (...a) {
-    const r = _p37PickP40.apply(this, a);
-    const s = document.querySelector('#p37Dlg .p37-in > .sub'); if (s) s.textContent = 'מה מעניין אותך? הנושאים שתבחר יהיו פתוחים בתפריט. השאר נשאר בתפריט בקבוצה סגורה, ואפשר לשנות בכל זמן.';
-    return r;
-  };
-}
-(() => { if (p40IsDira()) return; const st = document.createElement('style'); st.id = 'p40Css'; st.textContent = `
-  /* תפריט הצד */
-  aside.p40-side{width:250px;padding:20px 12px 14px;display:flex;flex-direction:column}
-  aside.p40-side .logo{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;padding:0 6px 14px;margin-bottom:8px;border-bottom:1px solid var(--border,#e5e7eb)}
-  aside.p40-side .logo-ico{width:40px;height:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;color:#fff;background:linear-gradient(135deg,#2f6fe4,#7b4fd6)!important}
-  .p40-nav{display:flex;flex-direction:column;gap:2px;flex:1}
-  aside.p40-side .p40-it{position:relative;gap:11px;padding:8px 10px;border-radius:12px;font-size:15.5px;font-weight:500;margin:0;box-shadow:none}
-  aside.p40-side .p40-it:hover{background:var(--act2);transform:none}
-  aside.p40-side .p40-ic{width:32px;height:32px;flex-shrink:0;border-radius:10px;background:var(--act);display:inline-flex;align-items:center;justify-content:center;font-size:17px}
-  aside.p40-side .p40-it.active,html[data-mode] aside.p40-side .p40-it.active:hover{background:var(--act);color:inherit;font-weight:700;box-shadow:inset -4px 0 0 var(--ac);transform:none}
-  html[data-side=light] aside.p40-side .p40-it.active{color:var(--text,#1a1f36)}
-  .p40-grp{margin-top:6px}
-  aside.p40-side .p40-gh{font-size:12.5px;font-weight:700;opacity:.62;padding:5px 10px 3px;margin:0;border-radius:8px;justify-content:flex-start;gap:6px;letter-spacing:.2px}
-  aside.p40-side .p40-gh:hover{opacity:.95;background:none;transform:none}
-  .p40-grp.cur .p40-gh{opacity:.85}
-  .p40-chev{width:0;height:0;border-inline:4px solid transparent;border-top:5px solid currentColor;opacity:.7;transition:transform .2s}
-  .p40-grp.closed .p40-chev{transform:rotate(90deg)}
-  .p40-grp.closed .p40-gb{display:none}
-  .p40-grp.closed .p40-gh{opacity:.8}
-  .p40-foot{display:flex;justify-content:space-between;gap:2px;border-top:1px solid var(--border,#e5e7eb);padding-top:10px;margin-top:10px;position:relative}
-  aside.p40-side .p40-mb{flex-direction:column;gap:3px;width:auto;flex:1;padding:6px 2px;border-radius:10px;font-size:11px;margin:0;list-style:none}
-  aside.p40-side .p40-mb::-webkit-details-marker{display:none}
-  .p40-mi{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:16px;background:rgba(127,127,140,.13)}
-  aside.p40-side .p40-mb.active .p40-mi,aside.p40-side .p40-mb.active:hover .p40-mi{background:#2f6fe4;color:#fff;box-shadow:0 4px 12px rgba(47,111,228,.35)}
-  aside.p40-side .p40-mb.active,html[data-mode] aside.p40-side .p40-mb.active:hover,aside.p40-side .p40-mb:hover{background:none;box-shadow:none;color:inherit;transform:none}
-  aside.p40-side .p40-mb:hover .p40-mi{background:rgba(127,127,140,.22)}
-  .p40-ml{opacity:.8}
-  .p40-help{flex:1;display:flex}
-  .p40-help > summary{cursor:pointer}
-  .p40-pop{position:absolute;bottom:100%;inset-inline:0;margin-bottom:6px;background:var(--card,#fff);color:var(--text,#1a1f36);border:1px solid var(--border,#e5e7eb);border-radius:14px;box-shadow:0 14px 40px rgba(20,24,60,.18);padding:6px;z-index:20}
-  aside.p40-side .p40-pop button{padding:9px 10px;border-radius:9px;font-size:14px;margin:0}
-  aside.p40-side .p40-pop button:hover{background:rgba(47,111,228,.09)}
-  @media (max-width:820px){
-    aside.p40-side{width:auto;flex-direction:row;align-items:center;padding:8px 10px}
-    aside.p40-side .logo{border:0;padding:0 4px;margin:0;font-size:0;gap:0} aside.p40-side .logo-ico{width:34px;height:34px}
-    .p40-nav,.p40-grp,.p40-gb,.p40-grp.closed .p40-gb{display:contents}
-    aside.p40-side .p40-gh{display:none}
-    aside.p40-side .p40-it{width:auto;white-space:nowrap;flex-shrink:0;padding:6px 8px;font-size:14px}
-    aside.p40-side .p40-ic{width:26px;height:26px;font-size:14px}
-    .p40-foot{display:contents} aside.p40-side .p40-mb{flex:0 0 auto;flex-direction:row;font-size:13px;white-space:nowrap} .p40-mi{width:26px;height:26px;font-size:13px}
-    .p40-pop{position:fixed;inset:auto 10px 10px 10px;bottom:10px}
-  }
-  /* צבע האזור בכותרת המסך */
-  html[data-area] #view > .topbar h1::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--area);margin-inline-end:10px;vertical-align:middle;box-shadow:0 0 0 4px color-mix(in srgb,var(--area) 18%,transparent)}
-  html[data-mode][data-area] #view > .topbar h1::after{background:var(--area)}
-  /* הבית שלי */
-  .p40-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .p40-seg button{min-width:64px}
-  .p40-mapb{border-radius:50%!important;width:40px;height:40px;padding:0!important;font-size:18px}
-  .p40-hero{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;border-radius:22px;padding:26px 30px;margin-bottom:18px;
-    background:linear-gradient(120deg,rgba(47,111,228,.10),rgba(123,79,214,.13));border:1px solid rgba(47,111,228,.14);box-shadow:var(--shadow)}
-  .p40-hm{flex:1 1 380px;min-width:0}
-  .p40-hl{font-size:16px;font-weight:600;opacity:.8}
-  .p40-hv{font-size:54px;font-weight:800;line-height:1.1;margin:4px 0 10px;letter-spacing:-.5px}
-  .p40-hv.pos{color:#13804f} .p40-hv.neg{color:#d43a3a}
-  html[data-mode=dark] .p40-hv.pos{color:#4ade80} html[data-mode=dark] .p40-hv.neg{color:#f87171}
-  .p40-bar{position:relative;height:14px;border-radius:99px;background:rgba(127,127,140,.18);max-width:560px}
-  .p40-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22c55e,#16a34a)}
-  .p40-bar span{position:absolute;inset-inline-end:-46px;top:-3px;font-size:13px;font-weight:700;opacity:.8}
-  .p40-ht{font-size:14px;margin-top:8px;opacity:.85}
-  .p40-ha{display:flex;flex-direction:column;gap:10px;min-width:200px}
-  .p40-ha .btn{justify-content:center;padding:12px 22px;font-size:16px;border-radius:14px}
-  .p40-k4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
-  .p40-k{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:var(--card,#fff);color:inherit;font:inherit;border:1px solid var(--border,#e5e7eb);border-top:5px solid var(--ac);border-radius:18px;padding:18px 12px 14px;box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,box-shadow .15s}
-  .p40-k:hover{transform:translateY(-2px);box-shadow:var(--shadow-hi,var(--shadow))}
-  .p40-ki{width:52px;height:52px;border-radius:50%;background:var(--act);display:flex;align-items:center;justify-content:center;font-size:25px;margin-bottom:4px}
-  .p40-kl{font-weight:600;font-size:15px}
-  .p40-kv{font-size:27px;font-weight:800;color:var(--ac)}
-  .p40-ks{font-size:12.5px;opacity:.65}
-  .p40-row{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
-  .p40-row > .card{margin:0}
-  .p40-wl{list-style:none;margin:0;padding:0}
-  .p40-wl li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border,#e5e7eb)}
-  .p40-wl li:last-child{border-bottom:0}
-  .p40-wi{font-size:20px;flex-shrink:0}
-  .p40-wt{flex:1;min-width:0;font-size:14.5px}
-  .p40-wa{display:flex;gap:6px;flex-shrink:0}
-  .p40-none{text-align:center;padding:18px 0}
-  .p40-cl{list-style:none;margin:0;padding:0}
-  .p40-cl li{display:grid;grid-template-columns:minmax(90px,1fr) 1.3fr auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border,#e5e7eb)}
-  .p40-cl li:last-child{border-bottom:0}
-  .p40-cb{height:9px;border-radius:99px;background:rgba(127,127,140,.14);overflow:hidden}
-  .p40-cb i{display:block;height:100%;border-radius:99px}
-  @media (max-width:1100px){.p40-k4{grid-template-columns:repeat(2,1fr)} .p40-row{grid-template-columns:1fr}}
-  @media (max-width:640px){.p40-hero{padding:20px} .p40-hv{font-size:42px} .p40-ha{flex-direction:row;width:100%} .p40-ha .btn{flex:1;padding:12px 10px;font-size:15px}
-    .p40-k4{gap:10px} .p40-kv{font-size:22px} .p40-wl li{flex-wrap:wrap} .p40-wa{width:100%;justify-content:flex-end} .p40-bar span{display:none}}
-  /* מפת התמצאות */
-  .p40-msub{margin:-6px 0 14px}
-  .p40-search{display:flex;align-items:center;gap:10px;background:var(--card,#fff);border:1px solid var(--border,#e5e7eb);border-radius:99px;padding:6px 18px;box-shadow:var(--shadow);margin-bottom:12px}
-  .p40-search input{border:0!important;background:none!important;box-shadow:none!important;font-size:16px;padding:8px 0;flex:1;outline:none}
-  .p40-search:focus-within{outline:3px solid rgba(47,111,228,.25)}
-  .p40-res{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-  .p40-map{display:grid;grid-template-columns:repeat(6,1fr);gap:18px;margin-top:8px}
-  .p40-mc{grid-column:span 2;background:var(--card,#fff);border:1px solid var(--border,#e5e7eb);border-top:6px solid var(--ac);border-radius:20px;padding:18px 18px 16px;box-shadow:var(--shadow);text-align:center}
-  .p40-mc:nth-child(4){grid-column:2 / span 2} .p40-mc:nth-child(5){grid-column:4 / span 2}
-  .p40-mci{width:68px;height:68px;border-radius:50%;background:var(--act);display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto 8px}
-  .p40-mc h2{margin:0 0 12px;font-size:19px}
-  .p40-chips{display:flex;flex-direction:column;gap:7px}
-  .p40-chip,.p40-hit,.p40-ml2{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;font:inherit;font-size:14.5px;color:inherit;background:var(--act,rgba(47,111,228,.1));border:0;border-radius:99px;padding:8px 16px;cursor:pointer;transition:filter .15s,transform .15s}
-  .p40-chip:hover,.p40-hit:hover,.p40-ml2:hover{filter:brightness(.95);transform:translateX(-2px)}
-  .p40-hit{width:auto;background:rgba(47,111,228,.1);font-weight:600}
-  .p40-arr{opacity:.6;font-weight:700}
-  .p40-mfoot{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px;padding:12px;border-radius:16px;background:rgba(127,127,140,.08)}
-  .p40-ml2{width:auto;background:var(--card,#fff);border:1px solid var(--border,#e5e7eb)}
-  .p40-ml2 .p40-arr{display:none}
-  @media (max-width:900px){.p40-map{grid-template-columns:1fr 1fr} .p40-mc,.p40-mc:nth-child(4),.p40-mc:nth-child(5){grid-column:auto}}
-  @media (max-width:560px){.p40-map{grid-template-columns:1fr}}
-  .p40-flash{animation:p40f 1.8s ease}
-  @keyframes p40f{0%,60%{box-shadow:0 0 0 4px rgba(47,111,228,.45)}100%{box-shadow:var(--shadow)}}
-  @media print{.p40-tools,.p40-ha,.p40-search,.p40-mfoot{display:none!important}}`; document.head.appendChild(st); })();
-/* ---------- סוף שלב 40 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
