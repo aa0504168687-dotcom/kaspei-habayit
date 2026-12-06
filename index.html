@@ -4154,7 +4154,12 @@ document.addEventListener('dragover', e => { if ([...((e.dataTransfer || {}).typ
 document.addEventListener('drop', e => {
   if (![...((e.dataTransfer || {}).types || [])].includes('Files')) return;
   if (e.target.closest && e.target.closest('#hDrop')) return;  // אזור הגרירה בלשונית כבר מטפל בזה
-  e.preventDefault(); window.homeDrop(e.dataTransfer);
+  e.preventDefault();
+  if (typeof window.homeDrop === 'function') return window.homeDrop(e.dataTransfer);
+  // כאן אין לשונית דירה חדשה: תמונות שנגררו נקראות כמו בכפתור "הוספה מצילומי חשבוניות"
+  const files = [...(e.dataTransfer.files || [])];
+  if (typeof p39Start === 'function' && files.length) return p39Start(files);
+  toast('📎 כדי להוסיף הוצאות מחשבוניות – לחצו "הוספה מצילומי חשבוניות" במסך הוצאות והכנסות');
 });
 
 // שגיאת תצוגה: לא מפילים את כל הדף. מציגים הודעה, והשאר ממשיך לעבוד
@@ -6632,7 +6637,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612060753';
+const P18_BUILD = '202612061103';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
