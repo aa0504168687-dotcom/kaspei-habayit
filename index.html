@@ -6637,7 +6637,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612132302';
+const P18_BUILD = '202612132322';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -9557,7 +9557,7 @@ function p41Rows(y) {
     const a = autoOf(m, i), ov = b.over[k] && m in b.over[k] ? +b.over[k][m] : null;
     return { m, auto: a, man: ov, v: ov !== null ? ov : a };
   });
-  const fin = r => { const o = b.rows[r.k] || {}; r.name = o.name || r.base; r.hide = !!o.hide; r.ord = typeof o.ord === 'number' ? o.ord : null; r.sec = r.kind === 'exp' && o.sec && p41Secs().some(x => x.id === o.sec) ? o.sec : null; r.total = r.cells.reduce((s, c) => s + c.v, 0); r.nMon = r.cells.filter(c => c.v > 0).length; return r; };
+  const fin = r => { const o = b.rows[r.k] || {}; r.name = o.name || r.base; r.hide = !!o.hide; r.ord = typeof o.ord === 'number' ? o.ord : null; r.sec = r.kind === 'emp' ? P41_EMPSEC : o.sec && p41Secs().some(x => x.id === o.sec) ? o.sec : null; r.total = r.cells.reduce((s, c) => s + c.v, 0); r.nMon = r.cells.filter(c => c.v > 0).length; return r; };
   list.forEach(r => { r.cells = cellsOf(r.k, m => (auto[r.k] || {})[m] || 0); fin(r); });
   // שורות מאוחדות: שורה אחת שהסכום שלה = סכום השורות שבתוכה
   const inGrp = new Set();
@@ -9573,9 +9573,15 @@ function p41Rows(y) {
   out.sort(b.manualOrder ? (a, z) => (a.ord ?? 1e6) - (z.ord ?? 1e6) || autoCmp(a, z) : autoCmp);
   return out;
 }
+// מפתחות השורות שבקטגוריה (לסימון של כל הקטגוריה)
+function p41SecKeys(id) { return p41Rows(ui.p41Y || new Date().getFullYear()).filter(r => !r.hide && (r.sec || P41_NOSEC) === id).map(r => r.k); }
 function p41Num(v) { return v ? Math.round(v).toLocaleString('he-IL') : '—'; }
 // קטגוריות של העסק (קבוצה של כמה סוגי הוצאות, עם סכום כולל): b.secs = [{id, name}], ושיוך שורה: b.rows[מפתח].sec
-function p41Secs() { const b = p41B(); if (!Array.isArray(b.secs)) b.secs = []; return b.secs; }
+// קטגוריה קבועה: כל העובדים נכנסים אליה לבד, ואפשר לשייך אליה גם הוצאות (ביטוח לאומי, פנסיה וכו'). אפשר לשנות לה שם, לא לבטל
+const P41_EMPSEC = '__emp', P41_NOSEC = '__none';
+function p41Secs() { const b = p41B(); if (!Array.isArray(b.secs)) b.secs = []; if (!b.secs.some(s => s.id === P41_EMPSEC)) b.secs.unshift({ id: P41_EMPSEC, name: 'משכורות עובדים והוצאות נלוות', sys: 1 }); return b.secs; }
+// קטגוריה פתוחה (רואים את הפירוט) או סגורה. ברירת המחדל: סגורה – רואים רק את הסכום של כל קטגוריה
+function p41IsOpen(id) { const o = ui.p41Open || {}; return id in o ? !!o[id] : !!ui.p41All; }
 // תפריט קטן ליד כפתור "⋯": רשימת פעולות. נסגר בלחיצה בחוץ או ב-Esc
 function p41Pop(anchor, items) {
   document.querySelectorAll('.p41-pop').forEach(x => x.remove());
@@ -9610,6 +9616,7 @@ function p41DoMerge(ks, name) {
 }
 // בחירת קטגוריה לשורה אחת או לכמה שורות
 async function p41SecPick(ks) {
+  ks = ks.filter(k => !k.startsWith('e:')); if (!ks.length) return;
   const b = p41B(), secs = p41Secs(), cur = ks.length === 1 ? ((b.rows[ks[0]] || {}).sec || null) : null;
   const opts = [...secs.map(s => ({ v: s.id, t: '📁 ' + esc(s.name) })), { v: '__new', t: '➕ קטגוריה חדשה…', s: 'למשל: שיווק, משרד, רכב' }];
   if (ks.some(k => (b.rows[k] || {}).sec)) opts.push({ v: '__none', t: 'בלי קטגוריה', s: 'השורה תחזור להיות לבד בטבלה' });
@@ -9732,42 +9739,40 @@ VIEWS.biz = () => {
   const rows = p41Rows(y), vis = rows.filter(r => !r.hide), ex = vis.filter(r => r.kind === 'exp'), em = vis.filter(r => r.kind === 'emp');
   const sumM = L => P41_MONTHS.map((_, i) => L.reduce((s, r) => s + r.cells[i].v, 0));
   const all = sumM(vis), tot = all.reduce((a, v) => a + v, 0), nAll = all.filter(v => v > 0).length;
-  const empTot = em.reduce((a, r) => a + r.total, 0), exTot = ex.reduce((a, r) => a + r.total, 0);
+  const salSec = p41Secs().find(x => x.id === P41_EMPSEC), salR = vis.filter(r => r.sec === P41_EMPSEC), salTot = salR.reduce((a, r) => a + r.total, 0);
   const card = (c, ico, l, v, s) => `<div class="p41-k" style="--ac:${c}"><span class="p41-ki" aria-hidden="true">${ico}</span><div><div class="p41-kl">${l}</div><b class="p41-kv">${v}</b>${s ? `<div class="p41-ks">${s}</div>` : ''}</div></div>`;
-  // טבלה אחת (הוצאות או משכורות): כותרת, שורות, סה"כ לחודש וממוצע
-  const table = (L, o) => {
-    const mt = sumM(L), t = mt.reduce((a, v) => a + v, 0), nM = mt.filter(v => v > 0).length;
-    const max = Math.max(1, ...L.flatMap(r => r.cells.map(c => c.v)));
-    const tr = (r, sub) => `<tr data-k="${esc(r.k)}"${sub ? ' class="p41-sub"' : ''}><th scope="row" class="p41-rn"><button type="button" class="p41-rm" data-action="p41Menu" data-k="${esc(r.k)}" aria-label="${esc('אפשרויות: ' + r.name)}" title="מחיקה · איחוד · שינוי שם${r.kind === 'exp' ? ' · קטגוריה' : ''}">⋯</button><span class="p41-rnt">${esc(r.name)}</span>${r.src === 'man' ? ' <span class="p41-tag" title="שורה ידנית">ידני</span>' : r.src === 'grp' ? ` <span class="p41-tag p41-tg" title="${esc('מאוחד: ' + r.members.join(', '))}">🔗 ${r.members.length}</span>` : ''}<span class="p41-mon" title="בכמה חודשים יש סכום">${r.nMon}/12</span></th>${r.cells.map((c, i) =>
-      `<td class="p41-c${c.man !== null ? ' man' : ''}${c.v ? '' : ' z'}" data-m="${c.m}" tabindex="0" role="button" style="--h:${c.v ? Math.round(5 + 17 * c.v / max) : 0}%" aria-label="${esc(r.name)}, ${P41_MONTHS[i]}: ${c.v ? money(c.v) : 'אין'}${c.man !== null ? ' (הוקלד ידנית)' : ''}. לחיצה לשינוי" title="${c.man !== null ? `הוקלד ידנית. מההוצאות: ${p41Num(c.auto)}` : 'לחיצה לשינוי'}">${p41Num(c.v)}${c.man !== null ? '<i aria-hidden="true">✎</i>' : ''}</td>`).join('')}<td class="p41-t">${p41Num(r.total)}</td><td class="p41-avg">${nM ? p41Num(r.total / nM) : '—'}</td></tr>`;
-    // קטגוריות: שורת כותרת עם הסכום הכולל, ומתחתיה סוגי ההוצאות שבתוכה
-    const body = () => {
-      const secs = o.kind === 'exp' ? p41Secs() : [], used = new Set(), units = [];
-      secs.forEach(sc => { const mem = L.filter(r => r.sec === sc.id); if (!mem.length) return; mem.forEach(r => used.add(r.k));
-        const cells = P41_MONTHS.map((_, i) => mem.reduce((a, r) => a + r.cells[i].v, 0)), total = cells.reduce((a, v) => a + v, 0);
-        units.push({ sc, mem, cells, total, nMon: cells.filter(v => v > 0).length, name: sc.name, idx: L.indexOf(mem[0]) }); });
-      if (!units.length) return L.map(r => tr(r)).join('');
-      L.filter(r => !used.has(r.k)).forEach(r => units.push({ r, total: r.total, nMon: r.nMon, name: r.name, idx: L.indexOf(r) }));
-      units.sort(b.manualOrder ? (a, z) => a.idx - z.idx : (a, z) => z.nMon - a.nMon || z.total - a.total || a.name.localeCompare(z.name, 'he'));
-      const col = ui.p41Col || {};
-      return units.map(u => {
-        if (u.r) return tr(u.r);
-        const open = !col[u.sc.id];
-        return `<tr class="p41-sec" data-sec="${esc(u.sc.id)}"><th scope="row" class="p41-rn"><button type="button" class="p41-rm" data-action="p41SecMenu" data-sec="${esc(u.sc.id)}" aria-label="${esc('אפשרויות לקטגוריה: ' + u.name)}" title="שינוי שם · ביטול הקטגוריה">⋯</button><button type="button" class="p41-tog" data-action="p41SecTog" data-sec="${esc(u.sc.id)}" aria-expanded="${open}" aria-label="${open ? 'לסגור' : 'לפתוח'}: ${esc(u.name)}">${open ? '▾' : '◂'}</button><span class="p41-snm">📁 ${esc(u.name)}</span><span class="p41-mon" title="בכמה חודשים יש סכום">${u.nMon}/12</span><span class="p41-sml">${u.mem.length} סוגים: ${esc(u.mem.map(r => r.name).join(' · '))}</span></th>${u.cells.map(v => `<td class="p41-sc">${p41Num(v)}</td>`).join('')}<td class="p41-t">${p41Num(u.total)}</td><td class="p41-avg">${nM ? p41Num(u.total / nM) : '—'}</td></tr>` + (open ? u.mem.map(r => tr(r, true)).join('') : '');
-      }).join('');
-    };
-    return `<section class="card p41-card" id="${o.id}" style="--ac:${o.c}">
-      <div class="p41-ch"><span class="p41-chi" aria-hidden="true">${o.ico}</span><div class="p41-cht"><h2>${o.title}</h2><div class="p41-chs">${L.length} ${o.unit} · ${money(t)} בשנה${nM ? ` · ממוצע ${money(Math.round(t / nM))} לחודש` : ''}</div></div>
-      <button type="button" class="btn sm" data-action="p41Add" data-kind="${o.kind}">➕ ${o.add}</button></div>
-      <div class="p41-wrap"><table class="p41-tb"><thead><tr><th scope="col" class="p41-rn">${o.col}</th>${P41_MONTHS.map(m => `<th scope="col">${m}</th>`).join('')}<th scope="col" class="p41-t">סה״כ</th><th scope="col" class="p41-avg" title="סה״כ ÷ מספר החודשים שיש בהם סכום">ממוצע לחודש</th></tr></thead>
-      <tbody>${L.length ? body() : `<tr class="p41-none"><td colspan="15">${o.empty}</td></tr>`}</tbody>
+  const sel = ui.p41Sel instanceof Set ? ui.p41Sel : (ui.p41Sel = new Set());
+  [...sel].forEach(k => { if (!vis.some(r => r.k === k)) sel.delete(k); });
+  // טבלה אחת: שורה לכל קטגוריה עם העלות בכל חודש. הפירוט (סוגי ההוצאות והעובדים) נפתח בלחיצה על הקטגוריה
+  const L = vis, mt = all, t = tot, nM = nAll;
+  const max = Math.max(1, ...L.flatMap(r => r.cells.map(c => c.v)));
+  const tr = r => `<tr data-k="${esc(r.k)}" data-kind="${r.kind}" class="p41-sub"><th scope="row" class="p41-rn"><input type="checkbox" class="p41-pick" data-p41pick="${esc(r.k)}"${sel.has(r.k) ? ' checked' : ''} aria-label="${esc('לסמן לאיחוד: ' + r.name)}"><button type="button" class="p41-rm" data-action="p41Menu" data-k="${esc(r.k)}" aria-label="${esc('אפשרויות: ' + r.name)}" title="מחיקה · איחוד · שינוי שם${r.kind === 'exp' ? ' · קטגוריה' : ''}">⋯</button><span class="p41-rnt">${esc(r.name)}</span>${r.kind === 'emp' ? ' <span class="p41-tag p41-te" title="עובד">👤</span>' : ''}${r.src === 'man' ? ' <span class="p41-tag" title="שורה ידנית">ידני</span>' : r.src === 'grp' ? ` <span class="p41-tag p41-tg" title="${esc('מאוחד: ' + r.members.join(', '))}">🔗 ${r.members.length}</span>` : ''}<span class="p41-mon" title="בכמה חודשים יש סכום">${r.nMon}/12</span></th>${r.cells.map((c, i) =>
+    `<td class="p41-c${c.man !== null ? ' man' : ''}${c.v ? '' : ' z'}" data-m="${c.m}" tabindex="0" role="button" style="--h:${c.v ? Math.round(5 + 17 * c.v / max) : 0}%" aria-label="${esc(r.name)}, ${P41_MONTHS[i]}: ${c.v ? money(c.v) : 'אין'}${c.man !== null ? ' (הוקלד ידנית)' : ''}. לחיצה לשינוי" title="${c.man !== null ? `הוקלד ידנית. מההוצאות: ${p41Num(c.auto)}` : 'לחיצה לשינוי'}">${p41Num(c.v)}${c.man !== null ? '<i aria-hidden="true">✎</i>' : ''}</td>`).join('')}<td class="p41-t">${p41Num(r.total)}</td><td class="p41-avg">${nM ? p41Num(r.total / nM) : '—'}</td></tr>`;
+  const units = [];
+  [...p41Secs(), { id: P41_NOSEC, name: 'שאר ההוצאות (בלי קטגוריה)' }].forEach(sc => {
+    const mem = L.filter(r => (r.sec || P41_NOSEC) === sc.id); if (!mem.length) return;
+    const cells = sumM(mem), total = cells.reduce((a, v) => a + v, 0);
+    units.push({ sc, mem, cells, total, nMon: cells.filter(v => v > 0).length, name: sc.name, idx: L.indexOf(mem[0]) });
+  });
+  units.sort(b.manualOrder ? (a, z) => a.idx - z.idx : (a, z) => (a.sc.id === P41_NOSEC) - (z.sc.id === P41_NOSEC) || z.nMon - a.nMon || z.total - a.total || a.name.localeCompare(z.name, 'he'));
+  const nOpen = units.filter(u => p41IsOpen(u.sc.id)).length;
+  const body = units.map(u => {
+    const open = p41IsOpen(u.sc.id), id = u.sc.id, nm = u.mem.map(r => r.name), allSel = u.mem.every(r => sel.has(r.k));
+    const list = nm.length > 6 ? nm.slice(0, 6).join(' · ') + ` · ועוד ${nm.length - 6}` : nm.join(' · ');
+    return `<tr class="p41-sec${open ? ' open' : ''}" data-sec="${esc(id)}" title="${open ? 'לחיצה סוגרת את הפירוט' : 'לחיצה פותחת את הפירוט'}"><th scope="row" class="p41-rn"><input type="checkbox" class="p41-pick" data-p41pickall="${esc(id)}"${allSel ? ' checked' : ''} aria-label="${esc('לסמן את כל השורות בקטגוריה ' + u.name)}">${id === P41_NOSEC ? '<span class="p41-rm0" aria-hidden="true"></span>' : `<button type="button" class="p41-rm" data-action="p41SecMenu" data-sec="${esc(id)}" aria-label="${esc('אפשרויות לקטגוריה: ' + u.name)}" title="שינוי שם${u.sc.sys ? '' : ' · ביטול הקטגוריה'}">⋯</button>`}<button type="button" class="p41-tog" data-action="p41SecTog" data-sec="${esc(id)}" aria-expanded="${open}" aria-label="${open ? 'לסגור' : 'לפתוח'} את הפירוט: ${esc(u.name)}"><span class="p41-arr" aria-hidden="true">${open ? '▾' : '◂'}</span> <span class="p41-snm">${id === P41_EMPSEC ? '👥' : '📁'} ${esc(u.name)}</span></button><span class="p41-mon" title="בכמה חודשים יש סכום">${u.nMon}/12</span><span class="p41-sml">${u.mem.length === 1 ? (id === P41_EMPSEC ? 'שורה אחת' : 'סוג אחד') : u.mem.length + (id === P41_EMPSEC ? ' שורות' : ' סוגים')}: ${esc(list)}</span></th>${u.cells.map(v => `<td class="p41-sc">${p41Num(v)}</td>`).join('')}<td class="p41-t">${p41Num(u.total)}</td><td class="p41-avg">${nM ? p41Num(u.total / nM) : '—'}</td></tr>` + (open ? u.mem.map(tr).join('') : '');
+  }).join('');
+  const selBar = `<div class="p41-selbar" id="p41SelBar"${sel.size ? '' : ' hidden'} role="region" aria-label="שורות מסומנות"><b id="p41SelN">${sel.size} שורות מסומנות</b><button type="button" class="btn sm primary" data-action="p41SelMerge">🔗 איחוד לשורה אחת</button><button type="button" class="btn sm" data-action="p41SelSec">📁 שיוך לקטגוריה</button><button type="button" class="btn sm" data-action="p41SelClear">ביטול הסימון</button></div>`;
+  const table = `<section class="card p41-card" id="p41Exp" style="--ac:#e2703a">
+      <div class="p41-ch"><span class="p41-chi" aria-hidden="true">🧾</span><div class="p41-cht"><h2>הוצאות העסק לפי קטגוריות</h2><div class="p41-chs">${units.length} קטגוריות · ${L.length} שורות · ${money(t)} בשנה${nM ? ` · ממוצע ${money(Math.round(t / nM))} לחודש` : ''}</div></div>
+      ${units.length ? `<button type="button" class="btn sm" data-action="p41OpenAll">${nOpen === units.length ? '📁 לסגור את כל הפירוט' : '📂 לפתוח את כל הפירוט'}</button>` : ''}<button type="button" class="btn sm" data-action="p41Add" data-kind="exp">➕ שורה חדשה</button><button type="button" class="btn sm" data-action="p41Add" data-kind="emp">➕ עובד חדש</button></div>
+      ${selBar}
+      <div class="p41-wrap"><table class="p41-tb"><thead><tr><th scope="col" class="p41-rn">קטגוריה</th>${P41_MONTHS.map(m => `<th scope="col">${m}</th>`).join('')}<th scope="col" class="p41-t">סה״כ</th><th scope="col" class="p41-avg" title="סה״כ ÷ מספר החודשים שיש בהם סכום">ממוצע לחודש</th></tr></thead>
+      <tbody>${L.length ? body : `<tr class="p41-none"><td colspan="15">עוד אין הוצאות. רושמים הוצאה בקטגוריה "הוצאות עסק" (ובהערה מה זה), או משכורת בקטגוריה "${esc(b.empCat)}" (בהערה – שם העובד). אפשר גם ללחוץ "➕ שורה חדשה" או "➕ עובד חדש".</td></tr>`}</tbody>
       <tfoot><tr><th scope="row" class="p41-rn">סה״כ לחודש</th>${mt.map(v => `<td>${p41Num(v)}</td>`).join('')}<td class="p41-t">${p41Num(t)}</td><td class="p41-avg">${nM ? p41Num(t / nM) : '—'}</td></tr></tfoot></table></div>
-      ${nM ? `<p class="sub p41-legend">ממוצע לחודש = סה״כ ÷ ${nM} חודשים שיש בהם סכום בטבלה הזו</p>` : ''}</section>`;
-  };
+      ${nM ? `<p class="sub p41-legend">לחיצה על קטגוריה פותחת את הפירוט שלה · ☑ מסמנים כמה שורות ומאחדים אותן ביחד · ממוצע לחודש = סה״כ ÷ ${nM} חודשים שיש בהם סכום</p>` : ''}</section>`;
   return head + (ui.p41Set ? p41SetCard(rows) : '') +
-    `<div class="p41-k3">${card('#e2703a', '💼', `סה״כ העסק ב־${y} (הוצאות + משכורות)`, money(tot), `הוצאות ${money(exTot)} · משכורות ${money(empTot)}`)}${card('#7b4fd6', '👥', 'משכורות העובדים', money(empTot), em.length ? `${em.length} עובדים` : 'עוד אין עובדים')}${card('#2f6fe4', '📅', 'ממוצע לחודש', money(nAll ? Math.round(tot / nAll) : 0), nAll ? `${money(tot)} ÷ ${nAll} חודשים עם הוצאות` : 'עוד אין הוצאות בשנה הזו')}</div>` +
-    table(ex, { id: 'p41Exp', c: '#e2703a', ico: '🧾', title: 'הוצאות העסק', unit: 'סוגי הוצאות', col: 'סוג ההוצאה', kind: 'exp', add: 'שורה חדשה', empty: 'עוד אין סוגי הוצאות. רושמים הוצאה בקטגוריה "הוצאות עסק" (ובהערה מה זה), או לוחצים "⚙️ סוגי הוצאות".' }) +
-    table(em, { id: 'p41Emp', c: '#7b4fd6', ico: '👥', title: 'משכורות העובדים', unit: 'עובדים', col: 'שם העובד', kind: 'emp', add: 'עובד חדש', empty: `עוד אין עובדים. רושמים הוצאה בקטגוריה "${esc(b.empCat)}" (או "הוצאות עסק" עם הערה "משכורת – שם"), או מוסיפים עובד כאן.` }) +
+    `<div class="p41-k3">${card('#e2703a', '💼', `סה״כ העסק ב־${y}`, money(tot), `${units.length} קטגוריות`)}${card('#7b4fd6', '👥', esc(salSec ? salSec.name : 'משכורות'), money(salTot), em.length ? `${em.length} עובדים${salR.length > em.length ? ` + ${salR.length - em.length} הוצאות נלוות` : ''}` : 'עוד אין עובדים')}${card('#2f6fe4', '📅', 'ממוצע לחודש', money(nAll ? Math.round(tot / nAll) : 0), nAll ? `${money(tot)} ÷ ${nAll} חודשים עם הוצאות` : 'עוד אין הוצאות בשנה הזו')}</div>` +
+    table +
     `<p class="sub p41-legend p41-leg2"><span class="p41-sw" aria-hidden="true"></span> ✎ צהוב = סכום שהוקלד ידנית · לחיצה על תא משנה אותו · מחיקת המספר מחזירה לסכום מההוצאות · צבע התא כהה יותר = סכום גבוה יותר</p>`;
 };
 
@@ -9780,13 +9785,13 @@ function p41SetCard(rows) {
     <div class="p41-new"><input id="p41NewCat" maxlength="40" placeholder="סוג הוצאה חדש, למשל: שכירות משרד" aria-label="סוג הוצאה חדש"><button type="button" class="btn sm" data-action="p41NewCat">➕ להוסיף</button></div>
     <label class="p41-emp">קטגוריית השכר (שם העובד נכתב בהערה): <input id="p41EmpCat" list="cats-expense" maxlength="40" value="${esc(b.empCat)}"></label>
     <h3>📁 קטגוריות של העסק</h3><p class="sub">קטגוריה מקבצת כמה סוגי הוצאות (למשל "שיווק" = לידים + פרסום + דפוס). בטבלה רואים שורה של הקטגוריה עם הסכום הכולל, ומתחתיה את ההוצאות שבתוכה.</p>
-    <div class="p41-secs">${p41Secs().map(sc => `<span class="p41-sw2"><input class="p41-nm" value="${esc(sc.name)}" maxlength="40" aria-label="שם הקטגוריה" data-p41snm="${esc(sc.id)}"><button type="button" class="btn sm danger" data-action="p41SecDel" data-sec="${esc(sc.id)}" aria-label="${esc('ביטול הקטגוריה ' + sc.name)}">✕</button></span>`).join('')}
+    <div class="p41-secs">${p41Secs().map(sc => `<span class="p41-sw2"><input class="p41-nm" value="${esc(sc.name)}" maxlength="40" aria-label="שם הקטגוריה" data-p41snm="${esc(sc.id)}">${sc.sys ? '<span class="p41-sys" title="העובדים נכנסים לכאן לבד. אפשר לשייך לכאן גם הוצאות נלוות">👥 קבועה</span>' : `<button type="button" class="btn sm danger" data-action="p41SecDel" data-sec="${esc(sc.id)}" aria-label="${esc('ביטול הקטגוריה ' + sc.name)}">✕</button>`}</span>`).join('')}
       <span class="p41-new"><input id="p41NewSec" maxlength="40" placeholder="קטגוריה חדשה, למשל: שיווק" aria-label="קטגוריה חדשה"><button type="button" class="btn sm" data-action="p41NewSec">➕ קטגוריה</button></span></div>
     ${rows.length ? `<h3>השורות בטבלה</h3><p class="sub">אפשר גם ישר בטבלה: לוחצים על ⋯ ליד שם השורה. כאן: מסמנים ☑ כמה שורות ולוחצים "🔗 איחוד" (יהפכו לשורה אחת) או "📁 שיוך לקטגוריה". "מחיקה" מורידה שורה מהטבלה; ההוצאות עצמן לא נמחקות.</p>
     <div class="actions p41-ra"><button type="button" class="btn sm primary" data-action="p41Merge">🔗 איחוד השורות המסומנות</button><button type="button" class="btn sm" data-action="p41SecAssign">📁 שיוך המסומנות לקטגוריה</button>${b.manualOrder ? '<button type="button" class="btn sm" data-action="p41AutoOrder">↕️ חזרה לסדר האוטומטי</button>' : ''}</div>
     ${[['exp', '🧾 הוצאות העסק'], ['emp', '👥 משכורות העובדים']].map(([kd, ttl]) => { const R = rows.filter(r => r.kind === kd); return R.length ? `<h4 class="p41-rlh">${ttl}</h4><ul class="p41-rl">${R.map(r => { const i = rows.indexOf(r); return `<li data-k="${esc(r.k)}"><input type="checkbox" class="p41-mg" data-p41mg="${esc(r.k)}" aria-label="לסמן: ${esc(r.name)}"><span class="p41-kind">${r.src === 'grp' ? '🔗' : r.kind === 'emp' ? '👥' : '🧾'}</span>
       <input class="p41-nm" value="${esc(r.name)}" maxlength="40" aria-label="שם השורה" data-p41nm="${esc(r.k)}">
-      ${kd === 'exp' ? `<select class="p41-ss" data-p41sec="${esc(r.k)}" aria-label="${esc('קטגוריה של ' + r.name)}"><option value="">📁 בלי קטגוריה</option>${p41Secs().map(sc => `<option value="${esc(sc.id)}"${r.sec === sc.id ? ' selected' : ''}>📁 ${esc(sc.name)}</option>`).join('')}<option value="__new">➕ קטגוריה חדשה…</option></select>` : ''}
+      ${kd === 'exp' ? `<select class="p41-ss" data-p41sec="${esc(r.k)}" aria-label="${esc('קטגוריה של ' + r.name)}"><option value="">📁 בלי קטגוריה</option>${p41Secs().map(sc => `<option value="${esc(sc.id)}"${r.sec === sc.id ? ' selected' : ''}>📁 ${esc(sc.name)}</option>`).join('')}<option value="__new">➕ קטגוריה חדשה…</option></select>` : `<span class="p41-sys">📁 ${esc((p41Secs().find(x => x.id === P41_EMPSEC) || {}).name || '')}</span>`}
       <label class="p41-chk"><input type="checkbox" data-p41hide="${esc(r.k)}"${r.hide ? ' checked' : ''}> להסתיר</label>
       <button type="button" class="btn sm" data-action="p41Move" data-k="${esc(r.k)}" data-d="-1"${i ? '' : ' disabled'} aria-label="למעלה">▲</button><button type="button" class="btn sm" data-action="p41Move" data-k="${esc(r.k)}" data-d="1"${i < rows.length - 1 ? '' : ' disabled'} aria-label="למטה">▼</button>
       ${r.src === 'grp' ? `<button type="button" class="btn sm" data-action="p41Unmerge" data-k="${esc(r.k)}" title="${esc('כולל: ' + r.members.join(', '))}">פירוק האיחוד</button>` : ''}<button type="button" class="btn sm danger" data-action="p41Del" data-k="${esc(r.k)}">מחיקה</button>
@@ -9827,6 +9832,21 @@ BIND.biz = () => {
     td.addEventListener('click', () => edit(td));
     td.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === td) { e.preventDefault(); edit(td); } });
   });
+  // לחיצה על שורת קטגוריה (לא על כפתור או תיבת סימון) פותחת או סוגרת את הפירוט
+  v.querySelectorAll('tr.p41-sec').forEach(tr => tr.addEventListener('click', e => { if (e.target.closest('button, input, a, label')) return; ACTIONS.p41SecTog({ dataset: { sec: tr.dataset.sec } }); }));
+  // סימון שורות לאיחוד: בלי לצייר מחדש את המסך (שלא יקפוץ)
+  const selSync = () => {
+    const sel = ui.p41Sel, bar = v.querySelector('#p41SelBar'); if (!bar) return;
+    bar.hidden = !sel.size; const n = bar.querySelector('#p41SelN'); if (n) n.textContent = sel.size === 1 ? 'שורה אחת מסומנת' : sel.size + ' שורות מסומנות';
+    v.querySelectorAll('[data-p41pick]').forEach(i => { i.checked = sel.has(i.dataset.p41pick); });
+    v.querySelectorAll('[data-p41pickall]').forEach(i => { const ks = p41SecKeys(i.dataset.p41pickall); i.checked = ks.length > 0 && ks.every(k => sel.has(k)); i.indeterminate = !i.checked && ks.some(k => sel.has(k)); });
+  };
+  v.querySelectorAll('[data-p41pick], [data-p41pickall]').forEach(i => i.addEventListener('change', () => {
+    const sel = ui.p41Sel instanceof Set ? ui.p41Sel : (ui.p41Sel = new Set());
+    const ks = i.dataset.p41pick !== undefined ? [i.dataset.p41pick] : p41SecKeys(i.dataset.p41pickall);
+    ks.forEach(k => i.checked ? sel.add(k) : sel.delete(k)); selSync();
+  }));
+  selSync();
   const up = v.querySelector('#p41Up'); if (up) up.addEventListener('change', () => { const f = up.files && up.files[0]; up.value = ''; if (f) p41Upload(f); });
   const set = v.querySelector('#p41Set'); if (!set) return;
   set.addEventListener('change', e => {
@@ -9904,16 +9924,31 @@ Object.assign(ACTIONS, {
     items.push({ t: r.src === 'man' ? '🗑 מחיקת השורה' : '🗑 מחיקה מהטבלה', danger: true, fn: () => ACTIONS.p41Del({ dataset: { k } }) });
     p41Pop(el, items);
   },
-  p41SecTog: el => { ui.p41Col = ui.p41Col || {}; const id = el.dataset.sec; ui.p41Col[id] = !ui.p41Col[id]; render(); },
+  p41SecTog: el => { const id = el.dataset.sec; ui.p41Open = ui.p41Open || {}; ui.p41Open[id] = !p41IsOpen(id); render(); },
+  p41SelClear: () => { ui.p41Sel = new Set(); render(); },
+  p41SelMerge: () => {
+    const ks = [...(ui.p41Sel || [])], y = ui.p41Y || new Date().getFullYear(), sel = p41Rows(y).filter(r => ks.includes(r.k));
+    if (sel.length < 2) { toast('מסמנים ☑ לפחות שתי שורות, ואז לוחצים "איחוד"'); return; }
+    if (!sel.every(r => r.kind === sel[0].kind)) { toast('אי אפשר לאחד עובד עם סוג הוצאה. מאחדים עובדים עם עובדים, והוצאות עם הוצאות'); return; }
+    const name = (prompt(`שם לשורה המאוחדת (${sel.length} שורות):`, (sel.find(r => r.src === 'grp') || sel[0]).name) || '').trim().slice(0, 40); if (!name) return;
+    if (p41DoMerge(ks, name)) { ui.p41Sel = new Set(); render(); }
+  },
+  p41SelSec: () => {
+    const y = ui.p41Y || new Date().getFullYear(), rows = p41Rows(y), ks = [...(ui.p41Sel || [])].filter(k => (rows.find(r => r.k === k) || {}).kind === 'exp');
+    if (!ks.length) { toast('עובדים נמצאים תמיד בקטגוריה של המשכורות. מסמנים ☑ שורות של הוצאות'); return; }
+    ui.p41Sel = new Set(); p41SecPick(ks);
+  },
+  p41OpenAll: () => { ui.p41All = !ui.p41All; ui.p41Open = {}; render(); },
   p41SecMenu: el => {
     const b = p41B(), id = el.dataset.sec, sc = p41Secs().find(x => x.id === id); if (!sc) return;
     p41Pop(el, [
       { t: '✏️ שינוי שם הקטגוריה', fn: () => { const n = (prompt('שם הקטגוריה:', sc.name) || '').trim().slice(0, 40); if (!n) return; sc.name = n; save(); render(); } },
       { t: '➕ להוסיף לקטגוריה עוד שורות', fn: () => { ui.p41Set = true; render(); setTimeout(() => { const x = document.getElementById('p41Set'); if (x) x.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30); toast('בכל שורה בוחרים את הקטגוריה מהרשימה'); } },
-      { t: '🗑 ביטול הקטגוריה', danger: true, fn: () => ACTIONS.p41SecDel({ dataset: { sec: id } }) }]);
+      ...(sc.sys ? [] : [{ t: '🗑 ביטול הקטגוריה', danger: true, fn: () => ACTIONS.p41SecDel({ dataset: { sec: id } }) }])]);
   },
   p41SecDel: el => {
     const b = p41B(), id = el.dataset.sec, sc = p41Secs().find(x => x.id === id); if (!sc) return;
+    if (sc.sys) { toast('את הקטגוריה של המשכורות אי אפשר לבטל. אפשר לשנות לה שם'); return; }
     if (!confirm(`לבטל את הקטגוריה "${sc.name}"?\nהשורות שבתוכה יישארו בטבלה, בלי קטגוריה. ההוצאות לא משתנות.`)) return;
     b.secs = p41Secs().filter(x => x !== sc); Object.values(b.rows).forEach(o => { if (o.sec === id) delete o.sec; }); save(); render(); toast('הקטגוריה בוטלה');
   },
@@ -10093,7 +10128,23 @@ if (!p41IsDira() && typeof P40_AREAS !== 'undefined') {
   .p41-sw2 .p41-nm{width:130px}
   .p41-rlh{margin:12px 0 2px;font-size:14px}
   .p41-ss{max-width:170px}
-  @media print{.p41-rm,.p41-tog{display:none!important}.p41-tools,.p41-set,.p41-addrow,.p41-legend{display:none!important}.p41-c.man{background:none!important}.p41-tb .p41-rn{position:static}.p41-tb{font-size:10px}.p41-tb th,.p41-tb td{padding:4px 3px}}
+  /* שלב 41ה: טבלה אחת לפי קטגוריות, פירוט בלחיצה, סימון כמה שורות לאיחוד */
+  .p41-tb tr.p41-sec{cursor:pointer}
+  .p41-tb tr.p41-sec .p41-rn{min-width:280px;max-width:340px}
+  .p41-arr{display:inline-block;font-size:16px;width:16px;color:var(--ac)}
+  .p41-tb tr.p41-sec:hover th,.p41-tb tr.p41-sec:hover td{background:color-mix(in srgb,var(--ac) 19%,var(--card,#fff))!important}
+  .p41-tb tr.p41-sec .p41-tog{font-weight:800;font-size:14px;padding:2px 4px;border-radius:8px}
+  .p41-tb tr.p41-sec .p41-tog:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+  .p41-tb tr.p41-sub .p41-rn{padding-inline-start:30px}
+  .p41-pick{width:16px;height:16px;accent-color:#e2703a;margin-inline-end:6px;vertical-align:middle;cursor:pointer}
+  .p41-rm0{display:inline-block;width:24px;margin-inline-end:6px}
+  .p41-te{background:color-mix(in srgb,#7b4fd6 14%,transparent)}
+  .p41-sys{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,#7b4fd6 12%,transparent);color:#6a40c4}
+  .p41-selbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 18px;background:color-mix(in srgb,#e2703a 9%,var(--card,#fff));border-bottom:1px solid color-mix(in srgb,#e2703a 25%,transparent);position:sticky;top:0;z-index:3}
+  .p41-selbar[hidden]{display:none}
+  .p41-selbar b{margin-inline-end:6px}
+  @media print{.p41-pick,.p41-selbar{display:none!important}}
+  @media print{.p41-rm,.p41-arr{display:none!important}.p41-tog{all:unset;font-weight:800}.p41-tools,.p41-set,.p41-addrow,.p41-legend{display:none!important}.p41-c.man{background:none!important}.p41-tb .p41-rn{position:static}.p41-tb{font-size:10px}.p41-tb th,.p41-tb td{padding:4px 3px}}
   `;
   document.head.appendChild(st);
 }
