@@ -6637,7 +6637,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612061103';
+const P18_BUILD = '202612130842';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -9653,6 +9653,497 @@ if (!p40IsDira()) {
   @keyframes p40f{0%,60%{box-shadow:0 0 0 4px rgba(47,111,228,.45)}100%{box-shadow:var(--shadow)}}
   @media print{.p40-tools,.p40-ha,.p40-search,.p40-mfoot{display:none!important}}`; document.head.appendChild(st); })();
 /* ---------- סוף שלב 40 ---------- */
+/* ---------- שלב 41: הוצאות העסק – טבלה שנתית: סוגי הוצאות + שכר לכל עובד, מתמלאת לבד מההוצאות ----------
+   הנתונים ב-S.settings.biz:
+     on    – להציג בתפריט ("יש לי עסק")
+     cats  – הקטגוריות של העסק (כל אחת = שורה)
+     empCat – קטגוריית השכר. כל הוצאה בה = שכר; שם העובד נלקח מההערה
+     emps  – עובדים שנוספו ידנית
+     extra – שורות ידניות [{id, name, kind:'exp'|'emp'}]
+     rows  – לכל שורה: name (שם להצגה), hide, ord
+     over  – סכום שהוקלד ידנית: over[מפתח שורה][YYYY-MM] = סכום
+   מפתח שורה: c:קטגוריה · e:שם עובד · x:מזהה שורה ידנית.
+   החישובים של הבית (הוצאות החודש וכו') לא משתנים. */
+const P41_MONTHS = ['ינו׳', 'פבר׳', 'מרץ', 'אפר׳', 'מאי', 'יוני', 'יולי', 'אוג׳', 'ספט׳', 'אוק׳', 'נוב׳', 'דצמ׳'];
+const p41IsDira = () => typeof P18_IS_DIRA !== 'undefined' && P18_IS_DIRA;
+function p41B() {
+  const s = S.settings;
+  if (!s.biz || typeof s.biz !== 'object') s.biz = {};
+  const b = s.biz;
+  if (!Array.isArray(b.cats)) b.cats = [];
+  if (!b.empCat) b.empCat = 'שכר עובדים';
+  if (!Array.isArray(b.emps)) b.emps = [];
+  if (!Array.isArray(b.extra)) b.extra = [];
+  if (!b.rows || typeof b.rows !== 'object') b.rows = {};
+  if (!b.over || typeof b.over !== 'object') b.over = {};
+  return b;
+}
+// קטגוריה כללית של העסק (למשל "הוצאות עסק") מתפרקת לשורות לפי ההערה. אפשר לשנות ב"סוגי הוצאות"
+function p41Split(c) { const b = p41B(); return b.split && c in b.split ? !!b.split[c] : /עסק/.test(c); }
+const P41_HEB_M = /(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר|תשרי|חשון|חשוון|כסלו|טבת|שבט|אדר|ניסן|אייר|סיון|סיוון|תמוז|אב|אלול|חודש)(?![\u0590-\u05FF])/g;
+// "חשמל נובמבר 2026" ו"חשמל – 10/26" → "חשמל"
+function p41NoteKey(note) {
+  const n = String(note || '').replace(/📞\s*נרשם בטלפון/g, '').replace(P41_HEB_M, ' ').replace(/[\d/.\-–:,()"'״׳#*]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return n || 'שונות (בלי הערה)';
+}
+// הוצאה בקטגוריה הכללית שההערה שלה מתחילה ב"משכורת" / "שכר" – נכנסת לשכר עובדים
+const P41_SAL = /^\s*(משכורת|שכר(?!\s*דירה)|תלוש)/;
+// שם העובד מתוך ההערה: "משכורת – משה לוי" → "משה לוי"
+function p41EmpName(note) {
+  const n = String(note || '').replace(/^\s*(משכורת|שכר|תשלום|מקדמה)(\s+(ל|עבור|של))?\s*[-–:]?\s*/, '').replace(/\s+/g, ' ').trim();
+  return n || 'בלי שם בהערה';
+}
+// לאיזו שורה בטבלה שייכת הוצאה (או null)
+function p41TxKey(t, b) {
+  if (!t || t.type !== 'expense') return null;
+  if (t.category === b.empCat) return 'e:' + p41EmpName(t.note);
+  if (!b.cats.includes(t.category)) return null;
+  if (!p41Split(t.category)) return 'c:' + t.category;
+  if (P41_SAL.test(t.note || '')) return 'e:' + p41EmpName(t.note);
+  return 'n:' + t.category + '|' + p41NoteKey(t.note);
+}
+// כל השורות של השנה, מסודרות, כולל הסכום בכל חודש
+function p41Rows(y) {
+  const b = p41B(), ms = P41_MONTHS.map((_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
+  const auto = {}, add = (k, m, v) => { (auto[k] = auto[k] || {})[m] = (auto[k][m] || 0) + v; };
+  const empNames = new Set(b.emps), noteRows = {};
+  S.transactions.forEach(t => {
+    if (t.type !== 'expense' || !t.date || !t.date.startsWith(y + '-')) return;
+    const m = t.date.slice(0, 7), v = +t.amount || 0;
+    const k = p41TxKey(t, b); if (!k) return;
+    if (k.startsWith('e:')) empNames.add(k.slice(2));
+    else if (k.startsWith('n:')) { noteRows[k] = noteRows[k] || { k, cat: t.category, base: k.slice(k.indexOf('|') + 1), sum: 0 }; noteRows[k].sum += v; }
+    add(k, m, v);
+  });
+  // שורה מפורקת שיש לה רק סכום ידני בשנה הזו
+  Object.keys(b.over).forEach(k => { if (k.startsWith('n:') && !noteRows[k] && ms.some(m => m in b.over[k])) { const cat = k.slice(2, k.indexOf('|')); if (b.cats.includes(cat) && p41Split(cat)) noteRows[k] = { k, cat, base: k.slice(k.indexOf('|') + 1), sum: 0 }; } });
+  // עובד שיש לו רק סכום ידני בשנה הזו
+  Object.keys(b.over).forEach(k => { if (k.startsWith('e:') && ms.some(m => m in b.over[k])) empNames.add(k.slice(2)); });
+  const list = [
+    ...b.cats.filter(c => c !== b.empCat).flatMap(c => p41Split(c) ? Object.values(noteRows).filter(r => r.cat === c).sort((x, z) => z.sum - x.sum).map(r => ({ k: r.k, kind: 'exp', base: r.base, src: 'note', cat: c })) : [{ k: 'c:' + c, kind: 'exp', base: c, src: 'cat' }]),
+    ...b.extra.filter(x => x.kind !== 'emp').map(x => ({ k: 'x:' + x.id, kind: 'exp', base: x.name, src: 'man' })),
+    ...[...empNames].map(n => ({ k: 'e:' + n, kind: 'emp', base: n, src: 'emp' })),
+    ...b.extra.filter(x => x.kind === 'emp').map(x => ({ k: 'x:' + x.id, kind: 'emp', base: x.name, src: 'man' }))
+  ];
+  const cellsOf = (k, autoOf) => ms.map((m, i) => {
+    const a = autoOf(m, i), ov = b.over[k] && m in b.over[k] ? +b.over[k][m] : null;
+    return { m, auto: a, man: ov, v: ov !== null ? ov : a };
+  });
+  const fin = r => { const o = b.rows[r.k] || {}; r.name = o.name || r.base; r.hide = !!o.hide; r.ord = typeof o.ord === 'number' ? o.ord : null; r.total = r.cells.reduce((s, c) => s + c.v, 0); r.nMon = r.cells.filter(c => c.v > 0).length; return r; };
+  list.forEach(r => { r.cells = cellsOf(r.k, m => (auto[r.k] || {})[m] || 0); fin(r); });
+  // שורות מאוחדות: שורה אחת שהסכום שלה = סכום השורות שבתוכה
+  const inGrp = new Set();
+  const grp = (Array.isArray(b.groups) ? b.groups : []).map(g => {
+    const mem = list.filter(r => g.members.includes(r.k)); mem.forEach(r => inGrp.add(r.k));
+    const r = { k: 'g:' + g.id, kind: g.kind || 'exp', base: g.name, src: 'grp', members: mem.map(x => x.name) };
+    r.cells = cellsOf(r.k, (m, i) => mem.reduce((s, x) => s + x.cells[i].v, 0));
+    return fin(r);
+  });
+  const out = [...list.filter(r => !inGrp.has(r.k)), ...grp];
+  // סדר: קודם מה שיש בכל החודשים, אחר כך מה שיש בפחות חודשים; בשוויון – הסכום הגדול קודם. אחרי סידור ידני – לפי הסדר שנקבע
+  const autoCmp = (a, z) => z.nMon - a.nMon || z.total - a.total || a.name.localeCompare(z.name, 'he');
+  out.sort(b.manualOrder ? (a, z) => (a.ord ?? 1e6) - (z.ord ?? 1e6) || autoCmp(a, z) : autoCmp);
+  return out;
+}
+function p41Num(v) { return v ? Math.round(v).toLocaleString('he-IL') : '—'; }
+
+// חלון שאלה קטן: בחירה אחת מתוך כמה, ואז "אישור". מחזיר את הבחירה או null
+function p41Ask(title, text, opts) {
+  return new Promise(res => {
+    const prev = document.activeElement, d = document.createElement('div'); d.className = 'p41-dlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', title);
+    d.innerHTML = `<div class="p41-dbox"><h3>${title}</h3>${text ? `<p class="sub">${text}</p>` : ''}<div class="p41-dops">${opts.map((o, i) => `<label class="p41-dop"><input type="radio" name="p41dop" value="${o.v}"${i ? '' : ' checked'}><span><b>${o.t}</b>${o.s ? `<small>${o.s}</small>` : ''}</span></label>`).join('')}</div>
+      <div class="actions"><button type="button" class="btn primary" data-p41d="ok">✔ אישור</button><button type="button" class="btn" data-p41d="no">ביטול</button></div></div>`;
+    const done = v => { d.remove(); document.removeEventListener('keydown', key, true); try { if (prev && prev.focus) prev.focus(); } catch (e) {} res(v); };
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(null); } };
+    d.addEventListener('click', e => { const b = e.target.closest('[data-p41d]'); if (b) done(b.dataset.p41d === 'ok' ? (d.querySelector('input:checked') || {}).value || null : null); else if (e.target === d) done(null); });
+    document.addEventListener('keydown', key, true); document.body.appendChild(d); d.querySelector('[data-p41d="ok"]').focus();
+  });
+}
+// ההוצאות שמאחורי תא בטבלה
+function p41CellTx(k, m) { const b = p41B(); return S.transactions.filter(t => t.date && t.date.startsWith(m) && p41TxKey(t, b) === k); }
+// לאיזו קטגוריה ועם איזו הערה נרשמת הוצאה חדשה לשורה
+function p41NewTxFor(k, name) {
+  const b = p41B(), split = b.cats.find(c => p41Split(c)) || b.cats[0];
+  if (k.startsWith('c:')) return { category: k.slice(2), note: '' };
+  if (k.startsWith('n:')) { const i = k.indexOf('|'), nt = k.slice(i + 1); return { category: k.slice(2, i), note: /^שונות \(/.test(nt) ? '' : nt }; }
+  if (k.startsWith('e:')) return { category: b.empCat, note: 'משכורת – ' + k.slice(2) };
+  return name ? { category: split || b.empCat, note: name } : null;
+}
+function p41TxDate(m, list) { const t = today(); if (t.startsWith(m)) return t; const last = list.map(x => x.date).sort().pop(); return last || m + '-01'; }
+// שינוי סכום בתא: לשאול אם לשנות את ההוצאה הקיימת, להוסיף הוצאה, או רק בטבלה
+async function p41CellChange(k, m, name, from, to, auto) {
+  const b = p41B(), canTx = /^[cne]:/.test(k), list = canTx ? p41CellTx(k, m) : [], diff = Math.round((to - auto) * 100) / 100;
+  const setOver = () => { if (to === auto) { if (b.over[k]) { delete b.over[k][m]; if (!Object.keys(b.over[k]).length) delete b.over[k]; } } else (b.over[k] = b.over[k] || {})[m] = to; };
+  const clearOver = () => { if (b.over[k]) { delete b.over[k][m]; if (!Object.keys(b.over[k]).length) delete b.over[k]; } };
+  const mn = P41_MONTHS[+m.slice(5) - 1] + ' ' + m.slice(0, 4), nt = p41NewTxFor(k, name), opts = [];
+  if (canTx && list.length === 1) opts.push({ v: 'edit', t: `לשנות את ההוצאה הקיימת: ${money(list[0].amount)} ← ${money(list[0].amount + diff)}`, s: `${esc(list[0].category)}${list[0].note ? ' · ' + esc(list[0].note) : ''} · ${gregDate(list[0].date)}` });
+  if (canTx && diff > 0 && nt) opts.push({ v: 'add', t: `להוסיף הוצאה חדשה של ${money(diff)}`, s: `בקטגוריה "${esc(nt.category)}"${nt.note ? `, הערה "${esc(nt.note)}"` : ''}` });
+  if (canTx && list.length > 1 && diff < 0) opts.push({ v: 'edit', t: `להקטין את ההוצאה האחרונה ב־${money(-diff)}`, s: `יש ${list.length} הוצאות בחודש הזה בשורה הזו` });
+  opts.push({ v: 'table', t: 'לשנות רק בטבלה', s: 'ההוצאות עצמן לא משתנות. התא יסומן בצהוב' });
+  const pick = opts.length === 1 ? 'table' : await p41Ask(`${esc(name)} · ${mn}`, `הסכום משתנה מ־${money(from)} ל־${money(to)}. מה לעשות?`, opts);
+  if (!pick) { render(); return; }
+  if (pick === 'edit') {
+    const t = list.length === 1 ? list[0] : list.slice().sort((a, z) => a.date.localeCompare(z.date)).pop();
+    const nv = Math.round((t.amount + diff) * 100) / 100;
+    if (nv <= 0) { if (!confirm(`הסכום של ההוצאה ייצא ${money(nv)}. למחוק את ההוצאה הזו?`)) { render(); return; } S.transactions = S.transactions.filter(x => x !== t); }
+    else t.amount = nv;
+    clearOver(); save(); render(); toast(`✔ ההוצאה עודכנה ל־${money(Math.max(0, nv))}`); return;
+  }
+  if (pick === 'add') { S.transactions.push({ id: uid(), type: 'expense', amount: diff, date: p41TxDate(m, list), category: nt.category, note: nt.note }); ensureCat('expense', nt.category); clearOver(); save(); render(); toast(`✔ נוספה הוצאה של ${money(diff)} ב"${nt.category}"`); return; }
+  setOver(); save(); render();
+}
+// העלאת אקסל שמולא: כל סכום שונה מהטבלה נשמר כסכום ידני; שורה בלי קוד = שורה חדשה
+async function p41Upload(file) {
+  let sheets; try { sheets = await readXlsx(await file.arrayBuffer()); } catch (e) { toast('לא הצלחתי לקרוא את הקובץ. צריך קובץ אקסל (.xlsx) שירד מהכפתור "📥 הורדת אקסל"'); return; }
+  const sh = sheets.find(x => x.rows.some(r => String(r[0]).trim() === 'סוג ההוצאה')); if (!sh) { toast('בקובץ אין טבלה של הוצאות העסק. כדאי להוריד קובץ בכפתור "📥 הורדת אקסל" ולמלא אותו'); return; }
+  const R = sh.rows, hi = R.findIndex(r => String(r[0]).trim() === 'סוג ההוצאה'), hd = R[hi].map(x => String(x).trim());
+  const mc = P41_MONTHS.map(m => hd.indexOf(m)), kc = hd.indexOf('קוד שורה');
+  if (mc.some(i => i < 0)) { toast('לא מצאתי בקובץ את עמודות החודשים'); return; }
+  const ym = R.slice(0, hi).map(r => r.join(' ')).join(' ').match(/(20\d\d)/), y = ym ? +ym[1] : (ui.p41Y || new Date().getFullYear());
+  const b = p41B(), cur = p41Rows(y), byK = {}, byN = {}; cur.forEach(r => { byK[r.k] = r; if (!r.hide) byN[r.name] = byN[r.name] || r; });
+  const num = x => { const t = String(x ?? '').replace(/[₪,\s]/g, ''); if (t === '') return null; const n = +t; return isFinite(n) ? Math.max(0, n) : null; };
+  let kind = 'exp'; const ch = [], nw = [];
+  R.slice(hi + 1).forEach(r => {
+    const name = String(r[0] ?? '').trim(); if (!name) return;
+    if (name === 'הוצאות העסק') { kind = 'exp'; return; } if (name === 'משכורות העובדים' || name === 'שכר עובדים') { kind = 'emp'; return; }
+    if (/^סה[״"]כ/.test(name)) return;
+    const vals = mc.map(i => num(r[i])), code = kc >= 0 ? String(r[kc] ?? '').trim() : '';
+    const row = (code && byK[code]) || byN[name];
+    if (!row) { if (vals.some(v => v)) nw.push({ name: name.slice(0, 40), kind, vals }); return; }
+    vals.forEach((v, i) => { if (v === null) return; const c = row.cells[i]; if (Math.abs(v - c.v) < 0.005) return; ch.push({ k: row.k, m: c.m, v, auto: c.auto, name: row.name }); });
+  });
+  if (!ch.length && !nw.length) { toast('אין בקובץ שינויים לעומת הטבלה'); return; }
+  const rowsTxt = [...new Set(ch.map(c => c.name))].slice(0, 6).join(', ');
+  const what = `${ch.length ? `${ch.length} סכומים ישתנו (${esc(rowsTxt)})` : ''}${ch.length && nw.length ? ' · ' : ''}${nw.length ? `${nw.length} שורות חדשות: ${esc(nw.map(x => x.name).slice(0, 6).join(', '))}` : ''}`;
+  const pick = await p41Ask(`עדכון מאקסל · ${y}`, what, [
+    { v: 'tx', t: 'לעדכן גם את ההוצאות', s: 'סכום גבוה יותר: כשיש הוצאה אחת – היא משתנה, אחרת נוספת הוצאה של ההפרש. סכום נמוך יותר: ההוצאה האחרונה מוקטנת. שורה חדשה: נוספת הוצאה' },
+    { v: 'table', t: 'לשנות רק בטבלה', s: 'ההוצאות עצמן לא משתנות. התאים ששונו יסומנו בצהוב' }]);
+  if (!pick) return;
+  const over = c => { if (c.v === c.auto) { if (b.over[c.k]) { delete b.over[c.k][c.m]; if (!Object.keys(b.over[c.k]).length) delete b.over[c.k]; } } else (b.over[c.k] = b.over[c.k] || {})[c.m] = c.v; };
+  const clr = c => { if (b.over[c.k]) { delete b.over[c.k][c.m]; if (!Object.keys(b.over[c.k]).length) delete b.over[c.k]; } };
+  let nTx = 0;
+  ch.forEach(c => {
+    if (pick !== 'tx' || !/^[cne]:/.test(c.k)) return over(c);
+    const list = p41CellTx(c.k, c.m), diff = Math.round((c.v - c.auto) * 100) / 100; if (!diff) return clr(c);
+    if (list.length === 1 && list[0].amount + diff > 0) { list[0].amount = Math.round((list[0].amount + diff) * 100) / 100; clr(c); nTx++; return; }
+    if (diff > 0) { const nt = p41NewTxFor(c.k, c.name); if (!nt) return over(c); S.transactions.push({ id: uid(), type: 'expense', amount: diff, date: p41TxDate(c.m, list), category: nt.category, note: nt.note }); ensureCat('expense', nt.category); clr(c); nTx++; return; }
+    const t = list.slice().sort((x, z) => x.date.localeCompare(z.date)).pop();
+    if (t && t.amount + diff > 0) { t.amount = Math.round((t.amount + diff) * 100) / 100; clr(c); nTx++; } else over(c);
+  });
+  nw.forEach(x => {
+    const nt = pick === 'tx' && b.cats.length ? (x.kind === 'emp' ? { category: b.empCat, note: 'משכורת – ' + x.name } : { category: b.cats.find(c => p41Split(c)) || b.cats[0], note: x.name }) : null;
+    if (nt && (x.kind === 'emp' || p41Split(nt.category))) { ensureCat('expense', nt.category); x.vals.forEach((v, i) => { if (v) { const m = `${y}-${String(i + 1).padStart(2, '0')}`; S.transactions.push({ id: uid(), type: 'expense', amount: v, date: p41TxDate(m, []), category: nt.category, note: nt.note }); nTx++; } }); return; }
+    const id = uid(), k = 'x:' + id; b.extra.push({ id, name: x.name, kind: x.kind }); x.vals.forEach((v, i) => { if (v) (b.over[k] = b.over[k] || {})[`${y}-${String(i + 1).padStart(2, '0')}`] = v; });
+  });
+  b.on = true; ui.p41Y = y; save(); render();
+  toast(`✔ הטבלה עודכנה מהאקסל: ${ch.length} סכומים${nw.length ? `, ${nw.length} שורות חדשות` : ''}${nTx ? ` · ${nTx} הוצאות נוספו או עודכנו` : ''}`);
+}
+VIEWS.biz = () => {
+  const b = p41B(), y = ui.p41Y || new Date().getFullYear();
+  const yb = `<div class="inline p41-year" role="group" aria-label="שנה"><button type="button" class="btn sm" data-action="p41Year" data-d="-1" aria-label="שנה קודמת">›</button><b>${y}</b><button type="button" class="btn sm" data-action="p41Year" data-d="1" aria-label="שנה הבאה">‹</button></div>`;
+  const tools = `<div class="p41-tools">${yb}<button type="button" class="btn sm" data-action="p41Set" aria-expanded="${ui.p41Set ? 'true' : 'false'}">⚙️ סוגי הוצאות</button><button type="button" class="btn sm" data-action="p41Xlsx" title="קובץ אקסל עם הטבלה – אפשר למלא בו סכומים ולהעלות בחזרה">📥 הורדת אקסל</button><label class="btn sm primary p41-upl" title="מעלים קובץ אקסל שמילאת – הטבלה מתעדכנת">📤 העלאת אקסל<input type="file" id="p41Up" accept=".xlsx" hidden></label></div>`;
+  if (!b.autoPick) { const g = S.categories.expense.filter(c => /עסק/.test(c) && c !== b.empCat && !b.cats.includes(c)); b.autoPick = 1; if (g.length) { b.cats.push(...g); b.on = true; } try { save(); } catch (e) {} }
+  const head = topbar('💼 הוצאות העסק', tools) + `<p class="sub p41-lead">מתמלא לבד מההוצאות שרשמת · אפשר לשנות כל תא</p>`;
+  if (!b.on && !b.cats.length && !b.extra.length && !b.emps.length) {
+    return head + `<section class="card p41-intro"><h2>💼 טבלה של הוצאות העסק</h2>
+      <p>לבעלי עסק: טבלה לכל השנה – כל סוג הוצאה של העסק בשורה, ושורה לכל עובד עם השכר שלו. בכל חודש הסכום מתמלא לבד מההוצאות שרשמת, ואפשר לשנות או להוסיף ידנית.</p>
+      <ol class="p41-steps"><li>רושמים את הוצאות העסק בקטגוריה "הוצאות עסק", ובהערה כותבים מה זה (למשל "חשמל", "שכירות").</li><li>שכר עובדים רושמים בקטגוריה "${esc(b.empCat)}", ובהערה – שם העובד.</li><li>הטבלה מתמלאת לבד.</li></ol>
+      <div class="actions"><button type="button" class="btn primary" data-action="p41On">💼 יש לי עסק – להתחיל</button></div></section>`;
+  }
+  const rows = p41Rows(y), vis = rows.filter(r => !r.hide), ex = vis.filter(r => r.kind === 'exp'), em = vis.filter(r => r.kind === 'emp');
+  const sumM = L => P41_MONTHS.map((_, i) => L.reduce((s, r) => s + r.cells[i].v, 0));
+  const all = sumM(vis), tot = all.reduce((a, v) => a + v, 0), nAll = all.filter(v => v > 0).length;
+  const empTot = em.reduce((a, r) => a + r.total, 0), exTot = ex.reduce((a, r) => a + r.total, 0);
+  const card = (c, ico, l, v, s) => `<div class="p41-k" style="--ac:${c}"><span class="p41-ki" aria-hidden="true">${ico}</span><div><div class="p41-kl">${l}</div><b class="p41-kv">${v}</b>${s ? `<div class="p41-ks">${s}</div>` : ''}</div></div>`;
+  // טבלה אחת (הוצאות או משכורות): כותרת, שורות, סה"כ לחודש וממוצע
+  const table = (L, o) => {
+    const mt = sumM(L), t = mt.reduce((a, v) => a + v, 0), nM = mt.filter(v => v > 0).length;
+    const max = Math.max(1, ...L.flatMap(r => r.cells.map(c => c.v)));
+    const tr = r => `<tr data-k="${esc(r.k)}"><th scope="row" class="p41-rn"><span class="p41-rnt">${esc(r.name)}</span>${r.src === 'man' ? ' <span class="p41-tag" title="שורה ידנית">ידני</span>' : r.src === 'grp' ? ` <span class="p41-tag p41-tg" title="${esc('מאוחד: ' + r.members.join(', '))}">🔗 ${r.members.length}</span>` : ''}<span class="p41-mon" title="בכמה חודשים יש סכום">${r.nMon}/12</span></th>${r.cells.map((c, i) =>
+      `<td class="p41-c${c.man !== null ? ' man' : ''}${c.v ? '' : ' z'}" data-m="${c.m}" tabindex="0" role="button" style="--h:${c.v ? Math.round(5 + 17 * c.v / max) : 0}%" aria-label="${esc(r.name)}, ${P41_MONTHS[i]}: ${c.v ? money(c.v) : 'אין'}${c.man !== null ? ' (הוקלד ידנית)' : ''}. לחיצה לשינוי" title="${c.man !== null ? `הוקלד ידנית. מההוצאות: ${p41Num(c.auto)}` : 'לחיצה לשינוי'}">${p41Num(c.v)}${c.man !== null ? '<i aria-hidden="true">✎</i>' : ''}</td>`).join('')}<td class="p41-t">${p41Num(r.total)}</td><td class="p41-avg">${nM ? p41Num(r.total / nM) : '—'}</td></tr>`;
+    return `<section class="card p41-card" id="${o.id}" style="--ac:${o.c}">
+      <div class="p41-ch"><span class="p41-chi" aria-hidden="true">${o.ico}</span><div class="p41-cht"><h2>${o.title}</h2><div class="p41-chs">${L.length} ${o.unit} · ${money(t)} בשנה${nM ? ` · ממוצע ${money(Math.round(t / nM))} לחודש` : ''}</div></div>
+      <button type="button" class="btn sm" data-action="p41Add" data-kind="${o.kind}">➕ ${o.add}</button></div>
+      <div class="p41-wrap"><table class="p41-tb"><thead><tr><th scope="col" class="p41-rn">${o.col}</th>${P41_MONTHS.map(m => `<th scope="col">${m}</th>`).join('')}<th scope="col" class="p41-t">סה״כ</th><th scope="col" class="p41-avg" title="סה״כ ÷ מספר החודשים שיש בהם סכום">ממוצע לחודש</th></tr></thead>
+      <tbody>${L.length ? L.map(tr).join('') : `<tr class="p41-none"><td colspan="15">${o.empty}</td></tr>`}</tbody>
+      <tfoot><tr><th scope="row" class="p41-rn">סה״כ לחודש</th>${mt.map(v => `<td>${p41Num(v)}</td>`).join('')}<td class="p41-t">${p41Num(t)}</td><td class="p41-avg">${nM ? p41Num(t / nM) : '—'}</td></tr></tfoot></table></div>
+      ${nM ? `<p class="sub p41-legend">ממוצע לחודש = סה״כ ÷ ${nM} חודשים שיש בהם סכום בטבלה הזו</p>` : ''}</section>`;
+  };
+  return head + (ui.p41Set ? p41SetCard(rows) : '') +
+    `<div class="p41-k3">${card('#e2703a', '💼', `סה״כ העסק ב־${y} (הוצאות + משכורות)`, money(tot), `הוצאות ${money(exTot)} · משכורות ${money(empTot)}`)}${card('#7b4fd6', '👥', 'משכורות העובדים', money(empTot), em.length ? `${em.length} עובדים` : 'עוד אין עובדים')}${card('#2f6fe4', '📅', 'ממוצע לחודש', money(nAll ? Math.round(tot / nAll) : 0), nAll ? `${money(tot)} ÷ ${nAll} חודשים עם הוצאות` : 'עוד אין הוצאות בשנה הזו')}</div>` +
+    table(ex, { id: 'p41Exp', c: '#e2703a', ico: '🧾', title: 'הוצאות העסק', unit: 'סוגי הוצאות', col: 'סוג ההוצאה', kind: 'exp', add: 'שורה חדשה', empty: 'עוד אין סוגי הוצאות. רושמים הוצאה בקטגוריה "הוצאות עסק" (ובהערה מה זה), או לוחצים "⚙️ סוגי הוצאות".' }) +
+    table(em, { id: 'p41Emp', c: '#7b4fd6', ico: '👥', title: 'משכורות העובדים', unit: 'עובדים', col: 'שם העובד', kind: 'emp', add: 'עובד חדש', empty: `עוד אין עובדים. רושמים הוצאה בקטגוריה "${esc(b.empCat)}" (או "הוצאות עסק" עם הערה "משכורת – שם"), או מוסיפים עובד כאן.` }) +
+    `<p class="sub p41-legend p41-leg2"><span class="p41-sw" aria-hidden="true"></span> ✎ צהוב = סכום שהוקלד ידנית · לחיצה על תא משנה אותו · מחיקת המספר מחזירה לסכום מההוצאות · צבע התא כהה יותר = סכום גבוה יותר</p>`;
+};
+
+// "⚙️ סוגי הוצאות": אילו קטגוריות שייכות לעסק, קטגוריית השכר, ושם / הסתרה / סדר לכל שורה
+function p41SetCard(rows) {
+  const b = p41B(), all = [...new Set([...S.categories.expense, ...b.cats])].filter(c => c && c !== b.empCat);
+  return `<section class="card p41-set" id="p41Set"><h2>⚙️ סוגי ההוצאות של העסק</h2>
+    <p class="sub">מסמנים אילו קטגוריות שייכות לעסק. כל הוצאה שנרשמת בקטגוריה מסומנת נכנסת לטבלה לבד. קטגוריה כללית (כמו "הוצאות עסק") מתפרקת לשורות לפי מה שכתוב בהערה – למשל "חשמל", "שכירות". הערה שמתחילה ב"משכורת" נכנסת לשכר עובדים.</p>
+    <div class="p41-cats">${all.length ? all.map(c => `<span class="p41-cw"><label class="p41-chk"><input type="checkbox" data-p41cat="${esc(c)}"${b.cats.includes(c) ? ' checked' : ''}> ${esc(c)}</label>${b.cats.includes(c) ? `<label class="p41-chk p41-sp" title="כל הערה שונה (למשל חשמל, שכירות) – שורה משלה"><input type="checkbox" data-p41split="${esc(c)}"${p41Split(c) ? ' checked' : ''}> לפרק לפי ההערה</label>` : ''}</span>`).join('') : '<span class="sub">עוד אין קטגוריות של הוצאות.</span>'}</div>
+    <div class="p41-new"><input id="p41NewCat" maxlength="40" placeholder="סוג הוצאה חדש, למשל: שכירות משרד" aria-label="סוג הוצאה חדש"><button type="button" class="btn sm" data-action="p41NewCat">➕ להוסיף</button></div>
+    <label class="p41-emp">קטגוריית השכר (שם העובד נכתב בהערה): <input id="p41EmpCat" list="cats-expense" maxlength="40" value="${esc(b.empCat)}"></label>
+    ${rows.length ? `<h3>השורות בטבלה</h3><p class="sub">מסמנים ☑ שתי שורות או יותר ולוחצים "🔗 איחוד" – והן יהפכו לשורה אחת (למשל כל הוצאות הלידים). "מחיקה" מורידה שורה מהטבלה; ההוצאות עצמן לא נמחקות.</p>
+    <div class="actions p41-ra"><button type="button" class="btn sm primary" data-action="p41Merge">🔗 איחוד השורות המסומנות</button>${b.manualOrder ? '<button type="button" class="btn sm" data-action="p41AutoOrder">↕️ חזרה לסדר האוטומטי</button>' : ''}</div>
+    <ul class="p41-rl">${rows.map((r, i) => `<li data-k="${esc(r.k)}"><input type="checkbox" class="p41-mg" data-p41mg="${esc(r.k)}" aria-label="לסמן לאיחוד: ${esc(r.name)}"><span class="p41-kind">${r.src === 'grp' ? '🔗' : r.kind === 'emp' ? '👥' : '🧾'}</span>
+      <input class="p41-nm" value="${esc(r.name)}" maxlength="40" aria-label="שם השורה" data-p41nm="${esc(r.k)}">
+      <label class="p41-chk"><input type="checkbox" data-p41hide="${esc(r.k)}"${r.hide ? ' checked' : ''}> להסתיר</label>
+      <button type="button" class="btn sm" data-action="p41Move" data-k="${esc(r.k)}" data-d="-1"${i ? '' : ' disabled'} aria-label="למעלה">▲</button><button type="button" class="btn sm" data-action="p41Move" data-k="${esc(r.k)}" data-d="1"${i < rows.length - 1 ? '' : ' disabled'} aria-label="למטה">▼</button>
+      ${r.src === 'grp' ? `<button type="button" class="btn sm" data-action="p41Unmerge" data-k="${esc(r.k)}" title="${esc('כולל: ' + r.members.join(', '))}">פירוק האיחוד</button>` : ''}<button type="button" class="btn sm danger" data-action="p41Del" data-k="${esc(r.k)}">מחיקה</button>
+      ${r.src === 'grp' && r.members.length ? `<span class="p41-mem">כולל: ${esc(r.members.join(' · '))}</span>` : ''}</li>`).join('')}</ul>` : ''}
+    <div class="p41-off"><label class="p41-chk"><input type="checkbox" id="p41OnChk"${b.on ? ' checked' : ''}> להציג את "הוצאות העסק" בתפריט</label>
+    <button type="button" class="btn sm primary" data-action="p41Set">סיום</button></div></section>`;
+}
+
+BIND.biz = () => {
+  const v = document.getElementById('view'); if (!v) return;
+  const b = p41B();
+  // עריכת תא: התא הופך לשדה. Enter / יציאה = שמירה, Esc = ביטול, ריק = חזרה לסכום מההוצאות
+  const edit = td => {
+    if (td.querySelector('input')) return;
+    const k = td.closest('tr').dataset.k, m = td.dataset.m, cur = b.over[k] && m in b.over[k] ? b.over[k][m] : '';
+    const auto = p41Rows(+m.slice(0, 4)).find(r => r.k === k), a = auto ? auto.cells.find(c => c.m === m).auto : 0;
+    td.innerHTML = `<input type="number" inputmode="decimal" min="0" step="any" class="p41-in" value="${cur === '' ? (a || '') : cur}" aria-label="סכום">`;
+    const inp = td.firstChild; inp.focus(); inp.select();
+    let done = false;
+    const fin = ok => {
+      if (done) return; done = true;
+      if (ok) {
+        const raw = inp.value.trim();
+        if (raw === '') { if (b.over[k]) { delete b.over[k][m]; if (!Object.keys(b.over[k]).length) delete b.over[k]; } }
+        else {
+          const n = Math.max(0, +raw || 0), row = p41Rows(+m.slice(0, 4)).find(r => r.k === k), was = row ? row.cells.find(c => c.m === m).v : a;
+          if (n === was) { render(); return; }
+          p41CellChange(k, m, row ? row.name : '', was, n, a); return;
+        }
+        save();
+      }
+      render();
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fin(true); } else if (e.key === 'Escape') { e.preventDefault(); fin(false); } });
+    inp.addEventListener('blur', () => fin(true));
+  };
+  v.querySelectorAll('.p41-c').forEach(td => {
+    td.addEventListener('click', () => edit(td));
+    td.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === td) { e.preventDefault(); edit(td); } });
+  });
+  const up = v.querySelector('#p41Up'); if (up) up.addEventListener('change', () => { const f = up.files && up.files[0]; up.value = ''; if (f) p41Upload(f); });
+  const set = v.querySelector('#p41Set'); if (!set) return;
+  set.addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.p41cat !== undefined) { const c = t.dataset.p41cat; b.cats = t.checked ? [...new Set([...b.cats, c])] : b.cats.filter(x => x !== c); if (t.checked) b.on = true; save(); render(); }
+    else if (t.dataset.p41split !== undefined) { b.split = b.split || {}; b.split[t.dataset.p41split] = t.checked; save(); render(); }
+    else if (t.dataset.p41hide !== undefined) { const k = t.dataset.p41hide; (b.rows[k] = b.rows[k] || {}).hide = t.checked; save(); render(); }
+    else if (t.dataset.p41nm !== undefined) { const k = t.dataset.p41nm, n = t.value.trim(); b.rows[k] = b.rows[k] || {}; if (n) b.rows[k].name = n; else delete b.rows[k].name; save(); render(); }
+    else if (t.id === 'p41EmpCat') { const n = t.value.trim(); if (n) { b.empCat = n; ensureCat('expense', n); b.cats = b.cats.filter(x => x !== n); save(); render(); } }
+    else if (t.id === 'p41OnChk') { b.on = t.checked; save(); render(); }
+  });
+  const nc = set.querySelector('#p41NewCat'); if (nc) nc.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ACTIONS.p41NewCat(); } });
+};
+
+Object.assign(ACTIONS, {
+  p41On: () => { const b = p41B(); b.on = true; ensureCat('expense', b.empCat); ui.p41Set = true; save(); render(); toast('💼 "הוצאות העסק" נוסף לתפריט, בקבוצה "סיכומים"'); },
+  p41Year: el => { ui.p41Y = (ui.p41Y || new Date().getFullYear()) + (+el.dataset.d || 0); render(); },
+  p41Set: () => { ui.p41Set = !ui.p41Set; render(); if (ui.p41Set) setTimeout(() => { const s = document.getElementById('p41Set'); if (s) s.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30); },
+  p41NewCat: () => {
+    const i = document.getElementById('p41NewCat'), n = i ? i.value.trim().slice(0, 40) : ''; if (!n) { if (i) i.focus(); return; }
+    const b = p41B(); ensureCat('expense', n); if (!b.cats.includes(n)) b.cats.push(n); b.on = true; save(); render(); toast(`נוסף סוג הוצאה: ${n}`);
+  },
+  p41Add: el => {
+    const emp = el.dataset.kind === 'emp', n = (prompt(emp ? 'שם העובד:' : 'שם השורה החדשה (למשל: הוצאות נסיעה):') || '').trim().slice(0, 40); if (!n) return;
+    const b = p41B(); b.on = true;
+    if (emp) { if (!b.emps.includes(n)) b.emps.push(n); }
+    else b.extra.push({ id: uid(), name: n, kind: 'exp' });
+    save(); render(); toast(emp ? `נוסף עובד: ${n}. את השכר מקלידים בטבלה, או רושמים הוצאה בקטגוריה "${b.empCat}" עם השם בהערה.` : `נוספה שורה: ${n}. לוחצים על תא כדי להקליד סכום.`);
+  },
+  p41Move: el => {
+    const b = p41B(), y = ui.p41Y || new Date().getFullYear(), rows = p41Rows(y), i = rows.findIndex(r => r.k === el.dataset.k), j = i + (+el.dataset.d || 0);
+    if (i < 0 || j < 0 || j >= rows.length) return;
+    [rows[i], rows[j]] = [rows[j], rows[i]];
+    rows.forEach((r, n) => { (b.rows[r.k] = b.rows[r.k] || {}).ord = n; }); b.manualOrder = true;
+    save(); render();
+  },
+  p41Del: el => {
+    const b = p41B(), k = el.dataset.k, id = k.slice(2);
+    if (k.startsWith('x:')) {
+      const x = b.extra.find(r => r.id === id); if (!x) return;
+      if (!confirm(`למחוק את השורה "${x.name}" ואת הסכומים שהוקלדו בה?`)) return;
+      b.extra = b.extra.filter(r => r.id !== id); delete b.over[k]; delete b.rows[k];
+      (b.groups || []).forEach(g => { g.members = g.members.filter(m => m !== k); });
+      save(); render(); toast('השורה נמחקה'); return;
+    }
+    const r = p41Rows(ui.p41Y || new Date().getFullYear()).find(x => x.k === k), n = r ? r.name : '';
+    if (!confirm(`להוריד את "${n}" מהטבלה?\nההוצאות עצמן לא נמחקות. אפשר להחזיר ב"סוגי הוצאות" (לבטל את "להסתיר").`)) return;
+    (b.rows[k] = b.rows[k] || {}).hide = true; save(); render(); toast(`"${n}" הורד מהטבלה. ההוצאות עצמן נשארו`);
+  },
+  p41Merge: () => {
+    const b = p41B(), ks = [...document.querySelectorAll('#p41Set [data-p41mg]:checked')].map(i => i.dataset.p41mg);
+    if (ks.length < 2) { toast('מסמנים ☑ לפחות שתי שורות, ואז לוחצים "איחוד"'); return; }
+    const y = ui.p41Y || new Date().getFullYear(), rows = p41Rows(y), sel = rows.filter(r => ks.includes(r.k));
+    const name = (prompt('שם לשורה המאוחדת:', sel[0] ? sel[0].name : '') || '').trim().slice(0, 40); if (!name) return;
+    b.groups = Array.isArray(b.groups) ? b.groups : [];
+    // שורה מאוחדת שנבחרה – השורות שבתוכה עוברות לאיחוד החדש
+    let members = [];
+    ks.forEach(k => { if (k.startsWith('g:')) { const g = b.groups.find(x => 'g:' + x.id === k); if (g) members.push(...g.members); b.groups = b.groups.filter(x => 'g:' + x.id !== k); delete b.rows[k]; } else members.push(k); });
+    members = [...new Set(members)];
+    b.groups.forEach(g => { g.members = g.members.filter(m => !members.includes(m)); });
+    b.groups = b.groups.filter(g => g.members.length);
+    b.groups.push({ id: uid(), name, kind: sel.every(r => r.kind === 'emp') ? 'emp' : 'exp', members });
+    save(); render(); toast(`${members.length} שורות אוחדו לשורה "${name}"`);
+  },
+  p41Unmerge: el => {
+    const b = p41B(), k = el.dataset.k, g = (b.groups || []).find(x => 'g:' + x.id === k); if (!g) return;
+    if (!confirm(`לפרק את "${g.name}" בחזרה לשורות נפרדות?`)) return;
+    b.groups = b.groups.filter(x => x !== g); delete b.over[k]; delete b.rows[k]; save(); render(); toast('האיחוד פורק');
+  },
+  p41AutoOrder: () => { const b = p41B(); b.manualOrder = false; Object.values(b.rows).forEach(o => { delete o.ord; }); save(); render(); toast('הסדר חזר לאוטומטי: קודם מה שיש בכל החודשים'); },
+  p41Print: () => window.print(),
+  // אקסל: אותה טבלה, עם עמודת "קוד שורה" – כדי שאפשר יהיה למלא ולהעלות בחזרה
+  p41Xlsx: () => {
+    if (typeof buildXlsx !== 'function' || typeof XS === 'undefined') { toast('הייצוא לאקסל לא זמין בגרסה הזו'); return; }
+    const y = ui.p41Y || new Date().getFullYear(), vis = p41Rows(y).filter(r => !r.hide);
+    const head = ['סוג ההוצאה', ...P41_MONTHS, 'סה״כ', 'ממוצע לחודש', 'קוד שורה'].map(v => ({ v, s: XS.head }));
+    const rows = [[{ v: `הוצאות העסק · ${y}`, s: XS.title }], [{ v: 'ממלאים סכומים בתאים של החודשים ושומרים. אחר כך בתוכנה: "📤 העלאת אקסל". שורה חדשה: כותבים שם בעמודה הראשונה (בלי קוד שורה). תא ריק = בלי שינוי.', s: XS.sub }], head];
+    const sec = (title, L) => {
+      rows.push([{ v: title, s: XS.totText }]);
+      const first = rows.length + 1;
+      L.forEach(r => { const n = rows.length + 1; rows.push([{ v: r.name, s: XS.text }, ...r.cells.map(c => c.v ? { v: c.v, s: XS.money } : { v: '', s: XS.money }), { f: `SUM(B${n}:M${n})`, s: XS.totMoney }, { f: `IFERROR(ROUND(N${n}/MAX(1,COUNTIF(B${n}:M${n},">0")),0),"")`, s: XS.money }, { v: r.k, s: XS.sub }]); });
+      for (let i = 0; i < 3; i++) rows.push([{ v: '', s: XS.text }, ...P41_MONTHS.map(() => ({ v: '', s: XS.money }))]);
+      const last = rows.length, n = last + 1;
+      rows.push([{ v: `סה״כ – ${title}`, s: XS.totText }, ...'BCDEFGHIJKLMN'.split('').map(c => ({ f: `SUM(${c}${first}:${c}${last})`, s: XS.totMoney }))]);
+    };
+    sec('הוצאות העסק', vis.filter(r => r.kind === 'exp'));
+    sec('משכורות העובדים', vis.filter(r => r.kind === 'emp'));
+    const sheet = { name: `הוצאות העסק ${y}`, cols: [26, ...P41_MONTHS.map(() => 11), 13, 13, 18], freeze: 3, merges: ['A1:P1', 'A2:P2'], heights: [30, 34, 26], tab: 'FFE2703A', rows };
+    downloadBlob(`הוצאות העסק ${y}.xlsx`, buildXlsx([sheet]));
+    toast('📥 הקובץ ירד. ממלאים בו סכומים ומעלים בכפתור "📤 העלאת אקסל"');
+  }
+});
+
+if (!p41IsDira() && typeof P40_AREAS !== 'undefined') {
+  // בתפריט: בקבוצה "סיכומים". מוצג רק למי שסימן "יש לי עסק"
+  const sum = P40_AREAS.find(a => a.k === 'sum'); if (sum && !sum.tabs.includes('biz')) sum.tabs.push('biz');
+  P40_ITEMS.biz = ['💼', 'הוצאות העסק'];
+  if (typeof P40_MAP !== 'undefined' && P40_MAP.sum) P40_MAP.sum.push(['הוצאות העסק', 'biz', '', 'עסק עובדים שכר משכורת הוצאות עסק טבלה']);
+  // בהגדרות, בלשונית "המשפחה שלי"
+  if (typeof P37_SET !== 'undefined' && P37_SET[0] && P37_SET[0][2]) P37_SET[0][2] = new RegExp(P37_SET[0][2].source + '|יש לי עסק');
+  const _setP41 = VIEWS.settings;
+  VIEWS.settings = (...a) => {
+    const b = p41B();
+    return _setP41(...a) + `<section class="card p41-scard" id="p41SCard"><h2>💼 יש לי עסק</h2><p class="sub">טבלה של הוצאות העסק ושכר העובדים לכל חודש, שמתמלאת לבד מההוצאות שרשמת.</p>
+      <div class="actions"><label class="p41-chk"><input type="checkbox" id="p41SOn"${b.on ? ' checked' : ''}> להציג את "הוצאות העסק" בתפריט</label><button type="button" class="btn sm" data-tab="biz">לטבלה ←</button></div></section>`;
+  };
+  const _bindSetP41 = BIND.settings;
+  BIND.settings = (...a) => {
+    const r = typeof _bindSetP41 === 'function' ? _bindSetP41(...a) : undefined;
+    const c = document.getElementById('p41SOn'); if (c) c.addEventListener('change', () => { const b = p41B(); b.on = c.checked; if (b.on) ensureCat('expense', b.empCat); save(); render(); toast(b.on ? '💼 "הוצאות העסק" נוסף לתפריט' : '"הוצאות העסק" הוסר מהתפריט. הנתונים נשמרים'); });
+    return r;
+  };
+  const p41After = () => {
+    const a = document.querySelector('aside'); if (!a || !S || !S.settings) return;
+    let btn = a.querySelector('#p40Nav button[data-tab="biz"]');
+    if (!btn) {
+      const g = a.querySelector('#p40Nav .p40-grp[data-g="sum"] .p40-gb'); if (!g || typeof p40Btn !== 'function') return;
+      btn = document.createElement('button'); btn.type = 'button'; btn.dataset.tab = 'biz'; btn.className = 'p40-new';
+      g.appendChild(p40Btn(btn, 'biz', sum)); if (ui.tab === 'biz') btn.classList.add('active');
+    }
+    btn.hidden = !(p41B().on || ui.tab === 'biz');
+  };
+  const _renderP41 = render;
+  render = function (...a) {
+    const r = _renderP41.apply(this, a);
+    try { p41After(); } catch (e) { console.warn('שלב 41:', e); }
+    return r;
+  };
+  const st = document.createElement('style'); st.id = 'p41Css'; st.textContent = `
+  .p41-lead{margin:-6px 0 14px}
+  .p41-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  .p41-year{gap:8px;align-items:center}
+  .p41-year b{font-size:17px;min-width:44px;text-align:center}
+  .p41-k3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
+  .p41-k{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:18px;background:var(--card,#fff);border:1.5px solid color-mix(in srgb,var(--ac) 30%,transparent);background:color-mix(in srgb,var(--ac) 7%,var(--card,#fff))}
+  .p41-ki{width:46px;height:46px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:23px;background:color-mix(in srgb,var(--ac) 16%,transparent);flex-shrink:0}
+  .p41-kl{font-size:13.5px;opacity:.75;font-weight:600}
+  .p41-kv{font-size:24px;color:var(--ac);font-weight:800}
+  .p41-ks{font-size:12px;opacity:.65}
+  .p41-card{padding:0;overflow:hidden}
+  .p41-wrap{overflow-x:auto}
+  .p41-tb{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+  .p41-tb th,.p41-tb td{padding:9px 5px;text-align:center;border-bottom:1px solid var(--border,#eceef4);white-space:nowrap}
+  .p41-tb thead th{background:color-mix(in srgb,#e2703a 8%,var(--card,#fff));font-weight:700;font-size:13.5px;position:sticky;top:0}
+  .p41-tb .p41-rn{text-align:right;position:sticky;right:0;background:var(--card,#fff);font-weight:600;min-width:118px;max-width:190px;overflow:hidden;text-overflow:ellipsis;z-index:1;box-shadow:-1px 0 0 var(--border,#eceef4)}
+  .p41-tb thead .p41-rn{background:color-mix(in srgb,#e2703a 8%,var(--card,#fff))}
+  .p41-tb .p41-t{font-weight:800}
+  .p41-tb .p41-avg{font-weight:700;color:#2f6fe4;background:color-mix(in srgb,#2f6fe4 5%,transparent)}
+  .p41-cw{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .p41-sp{font-size:12.5px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,#e2703a 10%,transparent)}
+  .p41-tb tbody tr:not(.p41-sec):not(.p41-none):not(.p41-addrow):hover td,.p41-tb tbody tr:hover .p41-rn{background:color-mix(in srgb,#e2703a 5%,var(--card,#fff))}
+  .p41-c{cursor:pointer;border-radius:0}
+  .p41-c:focus-visible{outline:2px solid #e2703a;outline-offset:-2px}
+  .p41-c.man{background:#fff4c2!important;color:#5c4400}
+  .p41-c i{font-style:normal;font-size:11px;margin-inline-start:3px;opacity:.7}
+  .p41-in{width:74px;padding:4px 6px;font:inherit;text-align:center;border:2px solid #e2703a;border-radius:8px}
+  .p41-tb .p41-sec th{text-align:right;font-size:14px!important;color:var(--text,#1a1f36);background:color-mix(in srgb,var(--text,#1a1f36) 4%,var(--card,#fff));font-weight:800;padding:7px 12px}
+  .p41-none td{text-align:right;color:var(--muted,#6b7280);font-size:13.5px;padding:12px}
+  .p41-addrow td{text-align:right;padding:6px 12px}
+  .p41-tb tfoot td,.p41-tb tfoot th{font-weight:800;background:color-mix(in srgb,#e2703a 10%,var(--card,#fff));border-top:2px solid color-mix(in srgb,#e2703a 35%,transparent)}
+  .p41-tag{font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,#7b4fd6 14%,transparent);color:#6a40c4}
+  .p41-legend{padding:10px 16px 14px;margin:0;display:flex;align-items:center;gap:6px}
+  .p41-sw{width:14px;height:14px;border-radius:4px;background:#fff4c2;border:1px solid #e6cf70;display:inline-block}
+  .p41-intro p{font-size:15.5px;line-height:1.7}
+  .p41-steps{line-height:1.9;font-size:15px}
+  .p41-set .p41-cats{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 0 12px}
+  .p41-chk{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .p41-new{display:flex;gap:8px;max-width:520px;margin-bottom:12px}
+  .p41-new input{flex:1}
+  .p41-emp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .p41-emp input{max-width:220px}
+  .p41-rl{list-style:none;padding:0;margin:8px 0 12px;display:flex;flex-direction:column;gap:6px}
+  .p41-rl li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .p41-nm{max-width:240px}
+  .p41-off{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--border,#eceef4);padding-top:12px}
+  /* עיצוב משופר: שתי טבלאות נפרדות, כותרת לכל טבלה, צבע עדין לפי גובה הסכום */
+  .p41-k{box-shadow:0 6px 20px -12px color-mix(in srgb,var(--ac) 60%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 10%,var(--card,#fff)),var(--card,#fff) 70%)}
+  .p41-card{margin-bottom:18px;border:1px solid color-mix(in srgb,var(--ac) 18%,var(--border,#eceef4));box-shadow:0 10px 30px -18px color-mix(in srgb,var(--ac) 55%,transparent)}
+  .p41-ch{display:flex;align-items:center;gap:14px;padding:16px 18px;background:linear-gradient(120deg,color-mix(in srgb,var(--ac) 13%,var(--card,#fff)),color-mix(in srgb,var(--ac) 3%,var(--card,#fff)));border-bottom:1px solid color-mix(in srgb,var(--ac) 18%,transparent)}
+  .p41-chi{width:44px;height:44px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:22px;background:var(--card,#fff);box-shadow:0 4px 12px -6px color-mix(in srgb,var(--ac) 70%,transparent);flex-shrink:0}
+  .p41-cht{flex:1;min-width:0}
+  .p41-ch h2{margin:0;font-size:18px;color:color-mix(in srgb,var(--ac) 75%,var(--text,#1a1f36))}
+  .p41-chs{font-size:13px;opacity:.75;margin-top:2px}
+  .p41-tb thead th{background:color-mix(in srgb,var(--ac) 7%,var(--card,#fff));color:color-mix(in srgb,var(--ac) 55%,var(--text,#1a1f36))}
+  .p41-tb thead .p41-rn{background:color-mix(in srgb,var(--ac) 7%,var(--card,#fff))}
+  .p41-tb tbody tr:nth-child(even) .p41-rn{background:color-mix(in srgb,var(--ac) 2.5%,var(--card,#fff))}
+  .p41-c{background:color-mix(in srgb,var(--ac) var(--h,0%),transparent)}
+  .p41-c.z{color:color-mix(in srgb,var(--text,#1a1f36) 30%,transparent)}
+  .p41-c:hover{outline:2px solid color-mix(in srgb,var(--ac) 45%,transparent);outline-offset:-2px}
+  .p41-tb tbody tr:not(.p41-none):hover td,.p41-tb tbody tr:hover .p41-rn{background:color-mix(in srgb,var(--ac) 9%,var(--card,#fff))}
+  .p41-rn{display:table-cell}
+  .p41-rnt{font-weight:700}
+  .p41-mon{display:inline-block;margin-inline-start:6px;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--ac) 12%,transparent);color:color-mix(in srgb,var(--ac) 70%,var(--text,#1a1f36));vertical-align:1px}
+  .p41-tg{background:color-mix(in srgb,#1f9d6b 14%,transparent);color:#157a52}
+  .p41-tb tfoot td,.p41-tb tfoot th{background:color-mix(in srgb,var(--ac) 11%,var(--card,#fff));border-top:2px solid color-mix(in srgb,var(--ac) 40%,transparent);color:color-mix(in srgb,var(--ac) 60%,var(--text,#1a1f36))}
+  .p41-tb .p41-t{background:color-mix(in srgb,var(--ac) 5%,transparent)}
+  .p41-legend{padding:8px 18px 12px;font-size:12.5px}
+  .p41-leg2{padding:0 4px 8px}
+  .p41-upl{cursor:pointer}
+  .p41-ra{margin:6px 0 4px}
+  .p41-mg{width:18px;height:18px;accent-color:#e2703a}
+  .p41-mem{flex-basis:100%;font-size:12px;opacity:.7;padding-inline-start:34px}
+  .p41-dlg{position:fixed;inset:0;z-index:9999;background:rgba(20,24,40,.42);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}
+  .p41-dbox{background:var(--card,#fff);color:var(--text,#1a1f36);border-radius:20px;padding:22px 24px;max-width:520px;width:100%;box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}
+  .p41-dbox h3{margin:0 0 6px;font-size:18px}
+  .p41-dops{display:flex;flex-direction:column;gap:8px;margin:14px 0 16px}
+  .p41-dop{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--border,#e5e7eb);border-radius:14px;cursor:pointer}
+  .p41-dop:has(input:checked){border-color:#e2703a;background:color-mix(in srgb,#e2703a 7%,transparent)}
+  .p41-dop input{margin-top:4px;accent-color:#e2703a}
+  .p41-dop small{display:block;font-size:12.5px;opacity:.7;margin-top:2px}
+  @media (max-width:820px){.p41-k3{grid-template-columns:1fr}.p41-tb .p41-rn{min-width:110px}}
+  @media print{.p41-tools,.p41-set,.p41-addrow,.p41-legend{display:none!important}.p41-c.man{background:none!important}.p41-tb .p41-rn{position:static}.p41-tb{font-size:10px}.p41-tb th,.p41-tb td{padding:4px 3px}}
+  `;
+  document.head.appendChild(st);
+}
+/* ---------- סוף שלב 41 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
