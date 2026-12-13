@@ -6637,7 +6637,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612130902';
+const P18_BUILD = '202612132302';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -9085,178 +9085,6 @@ ACTIONS.p38Change = async () => {
   document.head.appendChild(st);
 }
 /* ---------- סוף שלב 38 ---------- */
-/* ---------- שלב 39: הוספת הוצאות מצילומי חשבוניות (גם כמה ביחד) + הסבר על רישום בקול בלי מקשים ----------
-   הצילום נשלח לשרת הקו רק לקריאה (סכום, תאריך, שם העסק, קטגוריה), ולא נשמר שם. לפני השמירה רואים הכול ומתקנים. */
-const P39_MAX = 100; // בכל פעם. השרת מגביל ל-150 צילומים בשעה מאותה רשת
-let p39Rows = [], p39Busy = false;
-const p39Api = () => (typeof phApi === 'function' ? phApi() : 'https://kaspei-phone.blueyeai-copilot-worker.workers.dev') + '/api/invoice';
-function p39DaysOff(d) { return Math.round((new Date(d + 'T12:00') - new Date(today() + 'T12:00')) / 864e5); }
-async function p39Shrink(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-    const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.82));
-    return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
-  } finally { URL.revokeObjectURL(url); }
-}
-// טביעת אצבע של הקובץ: אותו צילום בדיוק יזוהה גם אם יועלה שוב אחרי חודש
-async function p39Hash(file) {
-  const u = new Uint8Array(await file.arrayBuffer()); let a = 0x811c9dc5, b = 0x01000193 ^ u.length;
-  for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 16777619); b = Math.imul(b ^ u[i], 2246822519); }
-  return (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36) + '-' + u.length.toString(36);
-}
-const p39Sum = L => L.reduce((a, r) => a + Number(r.amount), 0);
-const p39SaveTxt = L => !L.length ? '💾 שמירה' : `💾 שמירת ${L.length === 1 ? 'הוצאה אחת' : L.length + ' הוצאות'} · ${money(p39Sum(L))}`;
-const p39On = () => p39Rows.filter(r => r.on && r.amount > 0);
-function p39Dup(r) {
-  if (!(r.amount > 0) || !r.date) return '';
-  const t = S.transactions.find(t => t.type === 'expense' && Math.abs(t.amount - r.amount) < 0.01 && Math.abs((new Date(t.date) - new Date(r.date)) / 864e5) <= 3);
-  if (t) return `${t.invHash ? 'חשבונית עם אותו סכום כבר הועלתה' : 'כבר רשומה הוצאה עם אותו סכום'}: ${money(t.amount)} ב-${gregDate(t.date)}${t.note ? ' (' + t.note + ')' : ''}`;
-  const me = p39Rows.indexOf(r);
-  const o = p39Rows.find((x, j) => j < me && (x.st === 'ok' || x.st === 'err') && !x.same && Math.abs(x.amount - r.amount) < 0.01 && x.date === r.date);
-  return o ? 'נראית כמו חשבונית שכבר נמצאת ברשימה הזו (צילום ' + (p39Rows.indexOf(o) + 1) + ')' : '';
-}
-async function p39ReadOne(r) {
-  r.st = 'read'; p39Draw();
-  try {
-    const image = await p39Shrink(r.file);
-    const res = await fetch(p39Api(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image, cats: S.categories.expense.filter(c => c && c !== 'לא מסווג') }) });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok) { r.st = 'err'; r.msg = j.error === 'rate' ? 'יותר מדי צילומים בשעה האחרונה. אפשר למלא ביד, או לנסות שוב מאוחר יותר' : j.error === 'image' ? 'הצילום גדול מדי או לא תקין. אפשר למלא ביד' : 'לא הצלחתי לקרוא את הצילום. אפשר למלא ביד'; }
-    else {
-      r.store = j.store || ''; r.amount = j.total > 0 ? j.total : '';
-      r.cat = j.category || (r.store && typeof suggestCat === 'function' ? suggestCat(r.store, 'expense') : '') || '';
-      r.date = j.date || ''; r.dateWarn = false;
-      if (!r.date || p39DaysOff(r.date) > 2 || p39DaysOff(r.date) < -400) { r.date = today(); r.dateWarn = true; }
-      r.st = 'ok'; r.msg = r.amount ? '' : 'לא מצאתי סכום – מלאו ביד';
-    }
-  } catch (e) { r.st = 'err'; r.msg = 'אין חיבור לשרת. אפשר למלא ביד'; }
-  if (r.st === 'err') r.date = r.date || today();
-  if (r.same) return p39Draw();
-  r.dup = p39Dup(r); r.on = !!(r.amount > 0) && !r.dup; p39Draw();
-}
-async function p39Start(files) {
-  const all = [...(files || [])], list = all.filter(f => /^image\//.test(f.type)), skipped = all.length - list.length;
-  if (!list.length) { if (all.length) toast('🧾 אפשר להעלות רק צילומים (תמונות). לקובץ PDF – צלמו את הדף או את המסך'); return; }
-  if (!S.settings.p39Ok && !confirm('הצילומים יישלחו לשרת של כספי הבית רק כדי לקרוא מהם את הסכום, התאריך ושם העסק.\nהם לא נשמרים שם, ושאר הנתונים שלכם לא נשלחים.\n\nלהמשיך?')) return;
-  S.settings.p39Ok = 1; save();
-  p39Rows.forEach(r => r.url && URL.revokeObjectURL(r.url));
-  p39Rows = list.slice(0, P39_MAX).map(f => ({ file: f, url: URL.createObjectURL(f), st: 'wait', msg: '', store: '', amount: '', date: '', cat: '', on: false, dup: '', hash: '' }));
-  p39Busy = true; p39Draw();
-  // צילום שכבר הועלה (אותו קובץ בדיוק) – מזהים מיד, בלי לשלוח שוב לקריאה
-  const seen = {};
-  for (const [j, r] of p39Rows.entries()) {
-    try { r.hash = await p39Hash(r.file); } catch (e) { r.hash = ''; }
-    if (!r.hash) continue;
-    const t = S.transactions.find(t => t.invHash === r.hash);
-    if (t) Object.assign(r, { st: 'ok', amount: t.amount, date: t.date, cat: t.category === 'לא מסווג' ? '' : t.category, store: t.note || '', on: false, same: true, dup: `הצילום הזה כבר הועלה, ונרשם ב-${gregDate(t.date)}: ${money(t.amount)}${t.note ? ' (' + t.note + ')' : ''}` });
-    else if (seen[r.hash] != null) Object.assign(r, { st: 'ok', on: false, same: true, dup: 'אותו צילום נבחר פעמיים (כמו צילום ' + (seen[r.hash] + 1) + ')' });
-    else seen[r.hash] = j;
-  }
-  p39Draw();
-  if (skipped || list.length > P39_MAX) toast(`🧾 ${skipped ? (skipped === 1 ? 'קובץ אחד שאינו תמונה דולג. ' : skipped + ' קבצים שאינם תמונה דולגו. ') : ''}${list.length > P39_MAX ? 'נקראים ' + P39_MAX + ' הצילומים הראשונים' : ''}`);
-  const rows = p39Rows; let i = 0;
-  const todo = rows.filter(r => r.st === 'wait');
-  const run = async () => { while (i < todo.length && p39Rows === rows) await p39ReadOne(todo[i++]); };
-  await Promise.all([run(), run(), run()]);
-  if (p39Rows === rows) { p39Busy = false; p39Draw(); }
-}
-function p39Draw() {
-  if (!p39Rows.length) return;
-  let d = document.getElementById('p39Dlg');
-  if (!d) { d = document.createElement('div'); d.id = 'p39Dlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'הוספה מצילומי חשבוניות'); document.body.appendChild(d); }
-  const done = p39Rows.filter(r => r.st === 'ok' || r.st === 'err').length, n = p39Rows.length, on = p39On();
-  const cats = S.categories.expense.filter(c => c && c !== 'לא מסווג'), act = document.activeElement;
-  const keep = act && d.contains(act) && act.dataset && act.dataset.k ? [act.dataset.i, act.dataset.k, act.selectionStart] : null, top = (d.querySelector('.p39-box') || {}).scrollTop, sc = d.scrollTop;
-  d.innerHTML = `<div class="p39-box"><div class="p39-head"><h2>🧾 הוספה מצילומי חשבוניות</h2><button type="button" class="btn sm" data-action="p39Close" aria-label="סגירה">✕</button></div>
-    <p class="sub">${done < n ? `⏳ קורא את הצילומים… ${done} מתוך ${n}` : `✓ ${n === 1 ? 'הצילום נקרא' : 'נקראו ' + n + ' צילומים'}. בדקו ותקנו אם צריך, ואז "שמירה".`}</p>
-    ${(k => k ? `<p class="p39-dupsum">⚠️ ${k === 1 ? 'חשבונית אחת נראית כפולה' : k + ' חשבוניות נראות כפולות'} – ${k === 1 ? 'היא לא סומנה' : 'הן לא סומנו'} להוספה. אם בכל זאת צריך, מסמנים "להוסיף".</p>` : '')(p39Rows.filter(r => r.dup).length)}
-    <div class="p39-list">${p39Rows.map((r, i) => `<div class="p39-row${r.on ? '' : ' off'}${r.dup ? ' dup' : ''}">
-      <img src="${r.url}" alt="צילום ${i + 1}" class="p39-th" data-action="p39Zoom" title="הגדלה">
-      ${r.st === 'wait' || r.st === 'read' ? `<div class="p39-wait">${r.st === 'read' ? '⏳ קורא…' : 'ממתין…'}</div>` : `<div class="p39-f">
-        <label class="p39-on"><input type="checkbox" data-k="on" data-i="${i}"${r.on ? ' checked' : ''}> להוסיף</label>
-        <label>סכום (₪)<input type="number" step="0.01" min="0" inputmode="decimal" data-k="amount" data-i="${i}" value="${esc(String(r.amount))}"></label>
-        <label>תאריך<input type="date" data-k="date" data-i="${i}" value="${esc(r.date)}"></label>
-        <label>קטגוריה<select data-k="cat" data-i="${i}"><option value="">לא מסווג</option>${cats.map(c => `<option${c === r.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
-        <label class="wide">הערה<input maxlength="120" data-k="store" data-i="${i}" value="${esc(r.store)}" placeholder="שם העסק"></label>
-        ${r.msg || r.dateWarn || r.dup ? `<p class="p39-msg">${[r.msg, r.dateWarn ? 'לא מצאתי תאריך ברור – שמתי את היום. בדקו' : '', r.dup ? '⚠️ ' + r.dup : ''].filter(Boolean).map(esc).join(' · ')}</p>` : ''}</div>`}</div>`).join('')}</div>
-    <div class="actions p39-foot"><button type="button" class="btn primary" data-action="p39Save"${on.length && !p39Busy ? '' : ' disabled'}>${p39SaveTxt(on)}</button>
-      <button type="button" class="btn" data-action="p39Close">ביטול</button></div></div>`;
-  d.scrollTop = sc; const b = d.querySelector('.p39-box'); if (b && top) b.scrollTop = top;
-  if (keep) { const el = d.querySelector(`[data-i="${keep[0]}"][data-k="${keep[1]}"]`); if (el) { el.focus(); try { if (keep[2] != null) el.setSelectionRange(keep[2], keep[2]); } catch (e) {} } }
-}
-function p39Close() { const d = document.getElementById('p39Dlg'); if (d) d.remove(); p39Rows.forEach(r => r.url && URL.revokeObjectURL(r.url)); p39Rows = []; p39Busy = false; }
-function p39Pick() { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true; i.onchange = () => p39Start(i.files); i.click(); }
-document.addEventListener('input', e => {
-  const el = e.target; if (!el.closest || !el.closest('#p39Dlg') || !el.dataset.k) return;
-  const r = p39Rows[+el.dataset.i]; if (!r) return; const k = el.dataset.k;
-  if (k === 'on') r.on = el.checked; else if (k === 'amount') r.amount = el.value === '' ? '' : Math.round(Number(el.value) * 100) / 100; else r[k] = el.value;
-  if (k === 'date') r.dateWarn = false;
-  if (k === 'amount' && r.amount > 0 && !r.dup) r.on = true;
-  if (k === 'amount' && !(r.amount > 0)) r.on = false;
-  if (k === 'on' || k === 'cat' || k === 'date') p39Draw();
-  else { const b = document.querySelector('#p39Dlg [data-action=p39Save]'), on = p39On(); if (b) { b.disabled = !on.length || p39Busy; b.textContent = p39SaveTxt(on); }
-    const row = el.closest('.p39-row'), cb = row && row.querySelector('[data-k=on]'); if (cb) cb.checked = r.on; if (row) row.classList.toggle('off', !r.on); }
-});
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('p39Dlg')) { const z = document.querySelector('#p39Dlg .p39-th.big'); if (z) z.classList.remove('big'); else p39Close(); } });
-Object.assign(ACTIONS, {
-  p39Pick: () => p39Pick(),
-  p39Close: () => p39Close(),
-  p39Zoom: el => el.classList.toggle('big'),
-  p39Save: async () => {
-    const L = p39On().filter(r => r.date); if (!L.length || p39Busy) return;
-    const add = L.map(r => ({ f: r.file, t: { id: uid(), type: 'expense', amount: Number(r.amount), date: r.date, category: r.cat || 'לא מסווג', note: (r.store || 'חשבונית').slice(0, 120), ...(r.hash ? { invHash: r.hash } : {}) } }));
-    add.forEach(x => S.transactions.push(x.t)); save(); p39Close(); render();
-    toast(`🧾 נוספו ${add.length === 1 ? 'הוצאה אחת' : add.length + ' הוצאות'} מהחשבוניות`);
-    // בתוכנה המותקנת – שומרים גם את הצילום ליד ההוצאה
-    if (!P18_LINK && typeof p32Upload === 'function') {
-      let ok = 0; for (const x of add) { const t = S.transactions.find(y => y.id === x.t.id); if (!t) continue; try { t.photo = await p32Upload(x.f, t.note); ok++; } catch (e) {} }
-      if (ok) { save(); render(); }
-    }
-  }
-});
-{
-  const _txP39 = VIEWS.tx;
-  VIEWS.tx = (...a) => {
-    const h = _txP39(...a); if (ui.editTx) return h;
-    const f = '<form id="txForm"'; if (!h.includes(f)) return h;
-    return h.replace(f, `<div class="p39-bar"><button type="button" class="btn" data-action="p39Pick">🧾 הוספה מצילומי חשבוניות</button><span class="sub">צלמו חשבונית או קבלה – הסכום, התאריך והקטגוריה יתמלאו לבד. אפשר לבחור כמה צילומים ביחד (עד 100 בכל פעם), וצילום שכבר הועלה יזוהה.</span></div>` + f);
-  };
-  if (typeof phCard === 'function') {
-    const _phCardP39 = phCard;
-    phCard = (...a) => {
-      const h = _phCardP39(...a), i = h.indexOf('</h2>'); if (i < 0) return h;
-      return h.slice(0, i + 5) + `<p class="p39-voice">🎙️ <b>הכי פשוט:</b> מתקשרים, מקישים את הקוד הסודי, ומיד אומרים מה לרשום – למשל "הוצאה מאתיים שקל מזון" או "סכום 120 קטגוריה חינוך" – ומקישים סולמית. הרישום נשמר מיד, ואפשר לומר עוד אחד. מי שמעדיף מקשים – מקיש סולמית בלי לדבר ומגיע לתפריט.</p>` + h.slice(i + 5);
-    };
-  }
-}
-{
-  const st = document.createElement('style');
-  st.textContent = `.p39-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 14px;padding:10px 12px;border:1px dashed var(--primary,#4f46e5);border-radius:12px;background:color-mix(in srgb,var(--primary,#4f46e5) 6%,transparent)}
-  .p39-bar .sub{margin:0}
-  #p39Dlg{position:fixed;inset:0;z-index:9000;background:#0007;display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px;overflow:auto}
-  .p39-box{background:var(--card,#fff);color:inherit;border-radius:16px;max-width:860px;width:100%;padding:16px 18px;box-shadow:0 10px 40px #0005}
-  .p39-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.p39-head h2{margin:0}
-  .p39-list{display:flex;flex-direction:column;gap:10px;margin:10px 0}
-  .p39-row{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:10px;border:1px solid var(--line,#e5e7eb);border-radius:12px}
-  .p39-row.off{opacity:.65}.p39-row.dup{opacity:1;border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 9%,transparent)}
-  .p39-dupsum{margin:6px 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#f59e0b 16%,transparent);font-weight:700}
-  .p39-th{width:96px;height:120px;object-fit:cover;border-radius:8px;cursor:zoom-in;background:#f3f4f6}
-  .p39-th.big{position:fixed;inset:3vh 3vw;width:94vw;height:94vh;object-fit:contain;z-index:9100;background:#000c;cursor:zoom-out}
-  .p39-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 10px;align-items:end}
-  .p39-f label{display:flex;flex-direction:column;gap:3px;font-size:13px}.p39-f .wide{grid-column:1/-1}
-  .p39-f input,.p39-f select{font-size:15px;padding:6px 8px;min-width:0}
-  .p39-on{flex-direction:row!important;align-items:center;gap:6px!important;font-weight:700}.p39-on input{width:auto}
-  .p39-msg{grid-column:1/-1;margin:0;font-size:13px;color:#b45309;font-weight:600}
-  .p39-wait{align-self:center;font-weight:600;color:var(--muted,#6b7280)}
-  .p39-foot{position:sticky;bottom:-4vh;background:var(--card,#fff);padding:8px 0 4px}
-  .p39-voice{margin:6px 0 10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--primary,#4f46e5) 8%,transparent);line-height:1.6}
-  @media (max-width:560px){.p39-row{grid-template-columns:64px 1fr}.p39-th{width:64px;height:84px}.p39-f{grid-template-columns:1fr 1fr}.p39-f label:nth-child(3),.p39-f label:nth-child(4){grid-column:1/-1}}`;
-  document.head.appendChild(st);
-}
-/* ---------- סוף שלב 39 ---------- */
 /* ---------- שלב 40: מראה חדש וסדר חדש – תפריט בקבוצות צבעוניות, "הבית שלי" (קצר/מפורט), קבלות במסך משלהן, מפת התמצאות ----------
    5 אזורים, לכל אחד צבע: הבית שלי (כחול), הכסף של החודש (ירוק), מעשרות וצדקה (זהב), תכנון לעתיד (סגול), סיכומים (כתום).
    שום מסך לא נמחק: "מבט מהיר" ו"לוח מחוונים" התאחדו ל"הבית שלי" עם מתג קצר/מפורט (h40 = קצר, dash = מפורט).
@@ -10270,6 +10098,835 @@ if (!p41IsDira() && typeof P40_AREAS !== 'undefined') {
   document.head.appendChild(st);
 }
 /* ---------- סוף שלב 41 ---------- */
+/* ---------- שלב 42: מיזוג קטגוריות (גם "שכר עובדים" לתוך "הוצאות עסק") + חיפוש ב"סוגי ההוצאות של העסק" ----------
+   מיזוג: כל ההוצאות, הקבועות, התקציב והכללים של הקטגוריה עוברים לקטגוריה השנייה, והקטגוריה נמחקת מהרשימה.
+   משכורות שעוברות לקטגוריה כללית של העסק מקבלות הערה שמתחילה ב"משכורת", כדי שיישארו בטבלת העובדים עם אותו שם. */
+function p42MergeCat(type, from, to) {
+  if (!from || !to || from === to) return false;
+  const list = [...S.transactions, ...(S.recurring || [])].filter(t => t.type === type && t.category === from);
+  const b = type === 'expense' && S.settings.biz && typeof p41B === 'function' ? p41B() : null;
+  const sal = !!(b && b.empCat === from && b.cats.includes(to) && p41Split(to));
+  if (!confirm(`למזג את "${from}" לתוך "${to}"?\n\n${list.length} עסקאות וקבועות יעברו ל"${to}", והקטגוריה "${from}" תימחק מהרשימה.${sal ? '\nהמשכורות יישארו בטבלת העובדים: בהערה שלהן ייכתב "משכורת" לפני שם העובד.' : ''}\n\nאי אפשר לבטל אוטומטית. כדאי לייצא גיבוי לפני כן.`)) return false;
+  list.forEach(t => {
+    t.category = to;
+    if (sal && !P41_SAL.test(t.note || '')) { const n = p41EmpName(t.note); t.note = n === 'בלי שם בהערה' ? 'משכורת' : 'משכורת ' + n; }
+  });
+  if (type === 'expense' && S.budgets && S.budgets[from]) { S.budgets[to] = (S.budgets[to] || 0) + S.budgets[from]; delete S.budgets[from]; }
+  (S.rules || []).forEach(r => { if (r.type === type && r.category === from) r.category = to; });
+  if (type === 'expense') ['maaserCategory', 'loanCategory'].forEach(k => { if (S.settings[k] === from) S.settings[k] = to; });
+  if (b) {
+    if (b.cats.includes(from)) b.cats = [...new Set(b.cats.map(c => c === from ? to : c))];
+    if (b.split && from in b.split) delete b.split[from];
+  }
+  S.categories[type] = S.categories[type].filter(c => c !== from); ensureCat(type, to);
+  save(); render(); toast(`🔀 "${from}" מוזגה לתוך "${to}" (${list.length} עסקאות וקבועות)`);
+  return true;
+}
+// הקטגוריה הכללית של העסק שאליה ממזגים את השכר (זו שמתפרקת לפי ההערה)
+function p42BizMain() { const b = p41B(); return b.cats.filter(c => c !== b.empCat && p41Split(c)).sort((x, y) => (/^הוצאות עסק$/.test(y) ? 1 : 0) - (/^הוצאות עסק$/.test(x) ? 1 : 0))[0] || ''; }
+// חיפוש בתוך "סוגי ההוצאות של העסק": מסתיר מה שלא מתאים, בלי לצייר מחדש (כדי שהסמן יישאר בשדה)
+function p42Filter() {
+  const set = document.getElementById('p41Set'); if (!set) return;
+  const q = String(ui.p42Q || '').trim().toLowerCase();
+  let n = 0;
+  set.querySelectorAll('.p41-cw, .p41-sw2, .p41-rl > li').forEach(el => {
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), parts = []; while (tw.nextNode()) if (!tw.currentNode.parentElement.closest('select')) parts.push(tw.currentNode.nodeValue);
+    const txt = [...parts, ...[...el.querySelectorAll('input:not([type=checkbox])')].map(i => i.value), ...[...el.querySelectorAll('select')].map(s => (s.selectedOptions[0] || {}).text || '')].join(' ').toLowerCase();
+    const show = !q || txt.includes(q); el.hidden = !show; if (show && q) n++;
+  });
+  set.querySelectorAll('.p41-rlh').forEach(h => { const ul = h.nextElementSibling; h.hidden = !!(ul && ul.matches('.p41-rl') && ![...ul.children].some(li => !li.hidden)); });
+  const c = document.getElementById('p42N'); if (c) c.textContent = q ? (n ? `נמצאו ${n}` : 'לא נמצא כלום') : '';
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'p42Q') { ui.p42Q = e.target.value; p42Filter(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target && e.target.id === 'p42Q' && e.target.value) { e.preventDefault(); e.stopPropagation(); e.target.value = ''; ui.p42Q = ''; p42Filter(); } }, true);
+Object.assign(ACTIONS, {
+  p42Merge: el => {
+    const type = el.dataset.type, from = el.dataset.name, others = S.categories[type].filter(c => c !== from);
+    if (!others.length) return toast('אין קטגוריה אחרת למזג אליה');
+    const a = (prompt(`למזג את "${from}" לתוך איזו קטגוריה?\nכותבים את השם או את המספר:\n\n${others.map((c, i) => (i + 1) + '. ' + c).join('\n')}`) || '').trim(); if (!a) return;
+    const to = /^\d+$/.test(a) ? others[+a - 1] : others.find(c => c === a);
+    if (!to) return toast('⚠️ לא נמצאה קטגוריה בשם הזה. המיזוג לא בוצע');
+    p42MergeCat(type, from, to);
+  },
+  p42SalMerge: () => { const b = p41B(), to = p42BizMain(); if (to) p42MergeCat('expense', b.empCat, to); }
+});
+{
+  const _setCardP42 = p41SetCard;
+  p41SetCard = (...a) => {
+    let h = _setCardP42(...a);
+    const h2 = '<h2>⚙️ סוגי ההוצאות של העסק</h2>', i = h.indexOf(h2);
+    if (i >= 0) h = h.slice(0, i + h2.length) + `<div class="p42-q"><input type="search" id="p42Q" value="${esc(ui.p42Q || '')}" placeholder="🔍 חיפוש בסוגי ההוצאות, בעובדים ובקטגוריות של העסק" aria-label="חיפוש בסוגי ההוצאות ובקטגוריות של העסק" autocomplete="off"><span id="p42N" class="sub" aria-live="polite"></span></div>` + h.slice(i + h2.length);
+    const b = p41B(), to = p42BizMain(), lab = h.indexOf('<label class="p41-emp">');
+    if (lab >= 0 && to && S.categories.expense.includes(b.empCat)) {
+      const end = h.indexOf('</label>', lab) + 8;
+      h = h.slice(0, end) + `<div class="p42-sal"><button type="button" class="btn sm" data-action="p42SalMerge">🔀 לבטל את "${esc(b.empCat)}" ולמזג לתוך "${esc(to)}"</button><span class="sub">המשכורות יישארו בטבלת העובדים, עם "משכורת" ושם העובד בהערה.</span></div>` + h.slice(end);
+    }
+    return h;
+  };
+  const _bizBindP42 = BIND.biz;
+  BIND.biz = (...a) => { const r = _bizBindP42 ? _bizBindP42(...a) : undefined; p42Filter(); return r; };
+  const _settingsP42 = VIEWS.settings;
+  VIEWS.settings = (...a) => _settingsP42(...a).replace(/<button data-action="catDel" data-type="(\w+)" data-name="([^"]*)"/g,
+    (m, t, n) => `<button data-action="p42Merge" data-type="${t}" data-name="${n}" title="מיזוג לתוך קטגוריה אחרת" aria-label="מיזוג ${n}">🔀</button>` + m);
+  const st = document.createElement('style');
+  st.textContent = `.p42-q{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:6px 0 10px}.p42-q input{flex:1 1 280px;font-size:15px;padding:8px 10px;border-radius:10px}
+  .p42-sal{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:8px 0}.p42-sal .sub{margin:0}`;
+  document.head.appendChild(st);
+}
+/* ---------- סוף שלב 42 ---------- */
+/* ---------- שלב 43: סל מחזור לעסקאות שנמחקו, ביטול מיזוג, תזכורות חכמות ב"דברים שמחכים לך", קיצורי מקלדת ----------
+   סל מחזור: כל עסקה שנמחקת (בכל דרך) נשמרת 30 יום ב-S.trash, ואפשר להחזיר אותה מההגדרות.
+   תזכורות: תקציב שהגיע ל-80%, חשבון קבוע שהתייקר, חיוב שנתי שצפוי בקרוב. */
+const P43_DAYS = 30, P43_MAX = 2000;
+let p43Prev = null, p43PrevS = null;
+const p43Day = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+function p43Track() {
+  if (S !== p43PrevS || !p43Prev) { p43PrevS = S; p43Prev = new Map(S.transactions.map(t => [t.id, t])); return; }
+  const cur = new Set(S.transactions.map(t => t.id)), gone = [];
+  p43Prev.forEach((t, id) => { if (!cur.has(id)) gone.push(t); });
+  let tr = Array.isArray(S.trash) ? S.trash : null;
+  if (gone.length) { tr = tr || (S.trash = []); const at = today(); gone.forEach(t => tr.push({ t: JSON.parse(JSON.stringify(t)), at })); }
+  if (tr) {
+    const t0 = today(); S.trash = tr.filter(x => x && x.t && !cur.has(x.t.id) && p43Day(x.at, t0) <= P43_DAYS);
+    if (S.trash.length > P43_MAX) S.trash = S.trash.slice(-P43_MAX);
+  }
+  p43Prev = new Map(S.transactions.map(t => [t.id, t]));
+}
+{
+  const _saveP43 = save;
+  save = function (...a) { try { p43Track(); } catch (e) { console.warn('סל מחזור:', e); } return _saveP43.apply(this, a); };
+}
+function p43TrashCard() {
+  const L = (Array.isArray(S.trash) ? S.trash : []).slice().reverse().slice(0, 400);
+  return `<section class="card" id="p43Trash"><h2>🗑️ סל מחזור</h2>
+    <p class="sub">עסקה שנמחקה נשמרת כאן ${P43_DAYS} יום, ואפשר להחזיר אותה. אחר כך היא נמחקת לגמרי.</p>
+    ${L.length ? `<div class="inline" style="margin-bottom:8px"><input type="search" id="p43Q" placeholder="🔍 חיפוש בסל (הערה, קטגוריה או סכום)" aria-label="חיפוש בסל המחזור"><span id="p43N" class="sub" aria-live="polite"></span></div>
+    <ul class="p43-tl">${L.map((x, i) => `<li data-s="${esc([x.t.note, x.t.category, x.t.amount, gregDate(x.t.date)].join(' '))}"${i >= 40 ? ' hidden' : ''}><span><b>${money(x.t.amount)}</b> · ${esc(x.t.note || x.t.category || '')} · ${gregDate(x.t.date)}<span class="sub" style="margin:0"> · ${x.t.type === 'income' ? 'הכנסה' : 'הוצאה'}, ${esc(x.t.category || '')} · נמחקה ב-${gregDate(x.at)}</span></span><button type="button" class="btn sm" data-action="p43Back" data-id="${esc(x.t.id)}">↩ להחזיר</button></li>`).join('')}</ul>
+    ${L.length > 40 ? `<p class="sub" id="p43More">מוצגות 40 האחרונות מתוך ${L.length}. אפשר לחפש.</p>` : ''}
+    <div class="actions"><button type="button" class="btn sm danger" data-action="p43Empty">ריקון הסל (${(S.trash || []).length})</button></div>` : '<p class="empty">הסל ריק</p>'}</section>`;
+}
+function p43Filter(q) {
+  q = String(q || '').trim(); let n = 0;
+  document.querySelectorAll('#p43Trash .p43-tl > li').forEach((li, i) => { const ok = q ? li.dataset.s.includes(q) : i < 40; li.hidden = !ok; if (ok && q) n++; });
+  const c = document.getElementById('p43N'); if (c) c.textContent = q ? (n ? 'נמצאו ' + n : 'לא נמצא בסל') : '';
+  const m = document.getElementById('p43More'); if (m) m.hidden = !!q;
+}
+// תזכורות חדשות ברשימת "דברים שמחכים לך"
+const p43Key = t => String(t.note || '').replace(/[\d/.\-–:,()"'״׳#*]+/g, ' ').replace(/\s+/g, ' ').trim();
+function p43Items() {
+  const H = typeof p31Hide === 'function' ? p31Hide() : {}, out = [], t0 = today(), m = monthKey(new Date());
+  // 1. תקציב שהגיע ל-80% או יותר
+  const left = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() - new Date().getDate();
+  Object.entries(S.budgets || {}).filter(([, b]) => b > 0).map(([c, b]) => ({ c, b, s: sumMonth(m, 'expense', c) })).filter(x => x.s >= x.b * 0.8)
+    .sort((x, y) => y.s / y.b - x.s / x.b).slice(0, 2).forEach(x => {
+      const k = 'bud|' + x.c + '|' + m; if (H[k]) return;
+      out.push({ ico: x.s > x.b ? '🚨' : '⚠️', key: k, go: 'budget', btn: 'לתקציב', txt: x.s > x.b ? `<b>חריגה בתקציב ${esc(x.c)}:</b> הוצאת ${money(x.s)} מתוך ${money(x.b)} (${money(x.s - x.b)} מעל)` : `<b>תקציב ${esc(x.c)}:</b> הוצאת ${Math.round(x.s / x.b * 100)}% (${money(x.s)} מתוך ${money(x.b)}), ונשארו ${left} ימים לסוף החודש` });
+    });
+  // 2. חשבון קבוע שהתייקר: בחודש שעבר יותר מ-10% מעל 3 החודשים שלפניו, שהיו יציבים
+  const prev = shiftMonth(m, -1), before = [2, 3, 4].map(i => shiftMonth(m, -i)), sums = {};
+  S.transactions.forEach(t => { if (t.type !== 'expense' || !t.date) return; const mm = t.date.slice(0, 7); if (mm !== prev && !before.includes(mm)) return; const k = p43Key(t); if (!k) return; ((sums[k] = sums[k] || {})[mm] = (sums[k][mm] || 0) + t.amount); });
+  Object.entries(sums).map(([k, s]) => { const b = before.map(x => s[x] || 0); if (b.some(v => !v) || !s[prev]) return null; const avg = b.reduce((a, v) => a + v, 0) / 3; if (Math.max(...b) - Math.min(...b) > avg * 0.05) return null;
+    return s[prev] > avg * 1.1 && s[prev] - avg >= 15 ? { k, now: s[prev], avg } : null; }).filter(Boolean).sort((x, y) => (y.now - y.avg) - (x.now - x.avg)).slice(0, 2).forEach(x => {
+      const k = 'rise|' + x.k + '|' + prev; if (H[k]) return;
+      out.push({ ico: '📈', key: k, go: 'tx', btn: 'להוצאות', txt: `<b>התייקר:</b> ${esc(x.k)} – ${money(x.now)} ב${monthName(prev)}, במקום ${money(x.avg)} בדרך כלל` });
+    });
+  // 3. חיוב שנתי: הוצאה של לפני כשנה שלא חזרה מאז – צפויה לחזור בחודש הקרוב
+  const seen = {};
+  S.transactions.forEach(t => { if (t.type !== 'expense' || !t.date) return; const k = p43Key(t); if (k) (seen[k] = seen[k] || []).push(t); });
+  const ann = [];
+  Object.entries(seen).forEach(([k, L]) => {
+    const old = L.filter(t => t.amount >= 50 && p43Day(t.date, t0) >= 335 && p43Day(t.date, t0) <= 370).sort((a, b) => b.date.localeCompare(a.date))[0];
+    if (!old || L.some(t => t.date > old.date && p43Day(old.date, t.date) >= 20)) return;
+    ann.push({ k, t: old, inDays: 365 - p43Day(old.date, t0) });
+  });
+  ann.sort((a, b) => a.inDays - b.inDays).slice(0, 2).forEach(x => {
+    const k = 'ann|' + x.k + '|' + x.t.date.slice(0, 4); if (H[k]) return;
+    out.push({ ico: '📆', key: k, go: 'tx', btn: 'להוצאות', txt: `<b>חיוב שנתי צפוי${x.inDays > 0 ? ` בעוד כ-${x.inDays} ימים` : ''}:</b> ${esc(x.k)} – בשנה שעברה ${money(x.t.amount)}, ב-${gregDate(x.t.date)}` });
+  });
+  return out;
+}
+if (typeof p31Items === 'function') { const _p31ItemsP43 = p31Items; p31Items = () => [..._p31ItemsP43(), ...p43Items()]; }
+// ביטול מיזוג קטגוריות (שלב 42): שומרים את המצב לפני, ו"↩ בטל" מחזיר אותו
+if (typeof p42MergeCat === 'function') {
+  const _mergeP43 = p42MergeCat;
+  p42MergeCat = (...a) => {
+    const snap = JSON.stringify(S), ok = _mergeP43(...a);
+    if (ok) undoToast(`🔀 "${a[1]}" מוזגה לתוך "${a[2]}"`, () => { S = normalize(JSON.parse(snap)); save(); render(); toast('↩ המיזוג בוטל. הכול חזר כמו שהיה'); });
+    return ok;
+  };
+}
+Object.assign(ACTIONS, {
+  p43Back: el => {
+    const tr = Array.isArray(S.trash) ? S.trash : [], i = tr.findIndex(x => x.t.id === el.dataset.id); if (i < 0) return;
+    const t = tr[i].t; tr.splice(i, 1); if (!S.transactions.some(x => x.id === t.id)) S.transactions.push(t);
+    if (t.category) ensureCat(t.type, t.category); save(); render(); toast(`↩ הוחזרה: ${money(t.amount)}${t.note ? ' · ' + t.note : ''}`);
+  },
+  p43Empty: () => { const n = (S.trash || []).length; if (!n || !confirm(`למחוק לגמרי ${n} עסקאות מהסל?\nאי אפשר להחזיר אותן אחר כך.`)) return; S.trash = []; save(); render(); toast('הסל רוקן'); }
+});
+document.addEventListener('input', e => { if (e.target && e.target.id === 'p43Q') p43Filter(e.target.value); });
+// קיצורי מקלדת: N = רישום מהיר, / = חיפוש במסך
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+  const a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
+  if (document.querySelector('#p39Dlg, #p32Photo:not([hidden]), [role=dialog][aria-modal=true]:not([hidden])') || !document.getElementById('lock') || !document.getElementById('lock').hidden) return;
+  if (e.code === 'KeyN' && ACTIONS.quickAdd) { e.preventDefault(); ACTIONS.quickAdd(); }
+  else if (e.key === '/') { const s = document.querySelector('#view input[type=search], #view input[placeholder*="חיפוש"], #view input[name=q]'); if (s) { e.preventDefault(); s.focus(); s.select && s.select(); } }
+});
+{
+  const _setP43 = VIEWS.settings;
+  VIEWS.settings = (...a) => _setP43(...a) + p43TrashCard();
+  if (typeof TIPS_K !== 'undefined') TIPS_K.push('קיצורי מקלדת: האות N פותחת רישום מהיר, והמקש / קופץ לשדה החיפוש של המסך.', 'עסקה שנמחקה בטעות? בהגדרות, ב"🗑️ סל מחזור", אפשר להחזיר אותה עד 30 יום אחרי המחיקה.');
+  const st = document.createElement('style');
+  st.textContent = `.p43-tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}
+  .p43-tl li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border,#e5e7eb);border-radius:10px}`;
+  document.head.appendChild(st);
+}
+/* ---------- סוף שלב 43 ---------- */
+/* ---------- שלב 39: הוספת הוצאות מצילומי חשבוניות (גם כמה ביחד) + הסבר על רישום בקול בלי מקשים ----------
+   הצילום נשלח לשרת הקו רק לקריאה (סכום, תאריך, שם העסק, קטגוריה), ולא נשמר שם. לפני השמירה רואים הכול ומתקנים. */
+const P39_MAX = 100; // בכל פעם. השרת מגביל ל-150 צילומים בשעה מאותה רשת
+let p39Rows = [], p39Busy = false;
+const p39Api = () => (typeof phApi === 'function' ? phApi() : 'https://kaspei-phone.blueyeai-copilot-worker.workers.dev') + '/api/invoice';
+function p39DaysOff(d) { return Math.round((new Date(d + 'T12:00') - new Date(today() + 'T12:00')) / 864e5); }
+async function p39Shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    // קבלה ארוכה וצרה: מקטינים לפי הרוחב (עד 1400) ולא לפי הצד הארוך, כדי שהאותיות לא ייעשו זעירות
+    const tall = img.height > img.width * 1.8, k = Math.min(1, tall ? Math.min(1400 / img.width, 3000 / img.height) : 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.82));
+    return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+  } finally { URL.revokeObjectURL(url); }
+}
+// טביעת אצבע של הקובץ: אותו צילום בדיוק יזוהה גם אם יועלה שוב אחרי חודש
+async function p39Hash(file) {
+  const u = new Uint8Array(await file.arrayBuffer()); let a = 0x811c9dc5, b = 0x01000193 ^ u.length;
+  for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 16777619); b = Math.imul(b ^ u[i], 2246822519); }
+  return (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36) + '-' + u.length.toString(36);
+}
+const p39Sum = L => L.reduce((a, r) => a + Number(r.amount), 0);
+const p39SaveTxt = L => !L.length ? '💾 שמירה' : `💾 שמירת ${L.length === 1 ? 'הוצאה אחת' : L.length + ' הוצאות'} · ${money(p39Sum(L))}`;
+const p39On = () => p39Rows.filter(r => r.on && r.amount > 0);
+function p39Dup(r) {
+  if (!(r.amount > 0) || !r.date) return '';
+  const t = S.transactions.find(t => t.type === 'expense' && Math.abs(t.amount - r.amount) < 0.01 && Math.abs((new Date(t.date) - new Date(r.date)) / 864e5) <= 3);
+  if (t) return `${t.invHash ? 'חשבונית עם אותו סכום כבר הועלתה' : 'כבר רשומה הוצאה עם אותו סכום'}: ${money(t.amount)} ב-${gregDate(t.date)}${t.note ? ' (' + t.note + ')' : ''}`;
+  const me = p39Rows.indexOf(r);
+  const o = p39Rows.find((x, j) => j < me && (x.st === 'ok' || x.st === 'err') && !x.same && Math.abs(x.amount - r.amount) < 0.01 && x.date === r.date);
+  return o ? 'נראית כמו חשבונית שכבר נמצאת ברשימה הזו (צילום ' + (p39Rows.indexOf(o) + 1) + ')' : '';
+}
+async function p39ReadOne(r) {
+  r.st = 'read'; p39Draw();
+  try {
+    const image = await p39Shrink(r.file);
+    const res = await fetch(p39Api(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image, cats: S.categories.expense.filter(c => c && c !== 'לא מסווג') }) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) { r.st = 'err'; r.msg = j.error === 'rate' ? 'יותר מדי צילומים בשעה האחרונה. אפשר למלא ביד, או לנסות שוב מאוחר יותר' : j.error === 'image' ? 'הצילום גדול מדי או לא תקין. אפשר למלא ביד' : 'לא הצלחתי לקרוא את הצילום. אפשר למלא ביד'; }
+    else {
+      r.store = j.store || ''; r.amount = j.total > 0 ? j.total : '';
+      r.cat = j.category || (r.store && typeof suggestCat === 'function' ? suggestCat(r.store, 'expense') : '') || '';
+      r.date = j.date || ''; r.dateWarn = false;
+      // תאריך שלא נמצא או שלא הגיוני: משאירים ריק ומבקשים למלא (לא שמים את היום, שנראה כאילו נקרא)
+      if (!r.date || p39DaysOff(r.date) > 2 || p39DaysOff(r.date) < -400) { r.date = ''; r.dateWarn = true; }
+      r.st = 'ok'; r.msg = r.amount ? '' : 'לא מצאתי סכום – מלאו ביד';
+    }
+  } catch (e) { r.st = 'err'; r.msg = 'אין חיבור לשרת. אפשר למלא ביד'; }
+  if (r.st === 'err') r.date = r.date || today();
+  if (r.same) return p39Draw();
+  r.dup = p39Dup(r); r.on = !!(r.amount > 0) && !r.dup; p39Draw();
+}
+async function p39Start(files) {
+  const all = [...(files || [])], list = all.filter(f => /^image\//.test(f.type)), skipped = all.length - list.length;
+  if (!list.length) { if (all.length) toast('🧾 אפשר להעלות רק צילומים (תמונות). לקובץ PDF – צלמו את הדף או את המסך'); return; }
+  if (!S.settings.p39Ok && !confirm('הצילומים יישלחו לשרת של כספי הבית רק כדי לקרוא מהם את הסכום, התאריך ושם העסק.\nהם לא נשמרים שם, ושאר הנתונים שלכם לא נשלחים.\n\nלהמשיך?')) return;
+  S.settings.p39Ok = 1; save();
+  p39Rows.forEach(r => r.url && URL.revokeObjectURL(r.url));
+  p39Rows = list.slice(0, P39_MAX).map(f => ({ file: f, url: URL.createObjectURL(f), st: 'wait', msg: '', store: '', amount: '', date: '', cat: '', on: false, dup: '', hash: '' }));
+  p39Busy = true; p39Draw();
+  // צילום שכבר הועלה (אותו קובץ בדיוק) – מזהים מיד, בלי לשלוח שוב לקריאה
+  const seen = {};
+  for (const [j, r] of p39Rows.entries()) {
+    try { r.hash = await p39Hash(r.file); } catch (e) { r.hash = ''; }
+    if (!r.hash) continue;
+    const t = S.transactions.find(t => t.invHash === r.hash);
+    if (t) Object.assign(r, { st: 'ok', amount: t.amount, date: t.date, cat: t.category === 'לא מסווג' ? '' : t.category, store: t.note || '', on: false, same: true, dup: `הצילום הזה כבר הועלה, ונרשם ב-${gregDate(t.date)}: ${money(t.amount)}${t.note ? ' (' + t.note + ')' : ''}` });
+    else if (seen[r.hash] != null) Object.assign(r, { st: 'ok', on: false, same: true, dup: 'אותו צילום נבחר פעמיים (כמו צילום ' + (seen[r.hash] + 1) + ')' });
+    else seen[r.hash] = j;
+  }
+  p39Draw();
+  if (skipped || list.length > P39_MAX) toast(`🧾 ${skipped ? (skipped === 1 ? 'קובץ אחד שאינו תמונה דולג. ' : skipped + ' קבצים שאינם תמונה דולגו. ') : ''}${list.length > P39_MAX ? 'נקראים ' + P39_MAX + ' הצילומים הראשונים' : ''}`);
+  const rows = p39Rows; let i = 0;
+  const todo = rows.filter(r => r.st === 'wait');
+  const run = async () => { while (i < todo.length && p39Rows === rows) await p39ReadOne(todo[i++]); };
+  await Promise.all([run(), run(), run()]);
+  if (p39Rows === rows) { p39Busy = false; p39Draw(); }
+}
+function p39Draw() {
+  if (!p39Rows.length) return;
+  let d = document.getElementById('p39Dlg');
+  if (!d) { d = document.createElement('div'); d.id = 'p39Dlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'הוספה מצילומי חשבוניות'); document.body.appendChild(d); }
+  const done = p39Rows.filter(r => r.st === 'ok' || r.st === 'err').length, n = p39Rows.length, on = p39On();
+  const cats = S.categories.expense.filter(c => c && c !== 'לא מסווג'), act = document.activeElement;
+  const keep = act && d.contains(act) && act.dataset && act.dataset.k ? [act.dataset.i, act.dataset.k, act.selectionStart] : null, top = (d.querySelector('.p39-box') || {}).scrollTop, sc = d.scrollTop;
+  d.innerHTML = `<div class="p39-box"><div class="p39-head"><h2>🧾 הוספה מצילומי חשבוניות</h2><button type="button" class="btn sm" data-action="p39Close" aria-label="סגירה">✕</button></div>
+    <p class="sub">${done < n ? `⏳ קורא את הצילומים… ${done} מתוך ${n}` : `✓ ${n === 1 ? 'הצילום נקרא' : 'נקראו ' + n + ' צילומים'}. בדקו ותקנו אם צריך, ואז "שמירה".`}</p>
+    ${(k => k ? `<p class="p39-dupsum">⚠️ ${k === 1 ? 'חשבונית אחת נראית כפולה' : k + ' חשבוניות נראות כפולות'} – ${k === 1 ? 'היא לא סומנה' : 'הן לא סומנו'} להוספה. אם בכל זאת צריך, מסמנים "להוסיף".</p>` : '')(p39Rows.filter(r => r.dup).length)}
+    <div class="p39-list">${p39Rows.map((r, i) => `<div class="p39-row${r.on ? '' : ' off'}${r.dup ? ' dup' : ''}">
+      <img src="${r.url}" alt="צילום ${i + 1}" class="p39-th" data-action="p39Zoom" title="הגדלה">
+      ${r.st === 'wait' || r.st === 'read' ? `<div class="p39-wait">${r.st === 'read' ? '⏳ קורא…' : 'ממתין…'}</div>` : `<div class="p39-f">
+        <label class="p39-on"><input type="checkbox" data-k="on" data-i="${i}"${r.on ? ' checked' : ''}> להוסיף</label>
+        <label>סכום (₪)<input type="number" step="0.01" min="0" inputmode="decimal" data-k="amount" data-i="${i}" value="${esc(String(r.amount))}"></label>
+        <label>תאריך<input type="date" data-k="date" data-i="${i}" value="${esc(r.date)}"${r.dateWarn && !r.date ? ' class="p39-need" aria-invalid="true"' : ''}></label>
+        <label>קטגוריה<select data-k="cat" data-i="${i}"><option value="">לא מסווג</option>${cats.map(c => `<option${c === r.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+        <label class="wide">הערה<input maxlength="120" data-k="store" data-i="${i}" value="${esc(r.store)}" placeholder="שם העסק"></label>
+        ${r.msg || r.dateWarn || r.dup ? `<p class="p39-msg">${[r.msg, r.dateWarn ? 'לא מצאתי תאריך ברור – מלאו את התאריך' : '', r.dup ? '⚠️ ' + r.dup : ''].filter(Boolean).map(esc).join(' · ')}</p>` : ''}</div>`}</div>`).join('')}</div>
+    <div class="actions p39-foot"><button type="button" class="btn primary" data-action="p39Save"${on.length && !p39Busy ? '' : ' disabled'}>${p39SaveTxt(on)}</button>
+      <button type="button" class="btn" data-action="p39Close">ביטול</button></div></div>`;
+  d.scrollTop = sc; const b = d.querySelector('.p39-box'); if (b && top) b.scrollTop = top;
+  if (keep) { const el = d.querySelector(`[data-i="${keep[0]}"][data-k="${keep[1]}"]`); if (el) { el.focus(); try { if (keep[2] != null) el.setSelectionRange(keep[2], keep[2]); } catch (e) {} } }
+}
+function p39Close() { const d = document.getElementById('p39Dlg'); if (d) d.remove(); p39Rows.forEach(r => r.url && URL.revokeObjectURL(r.url)); p39Rows = []; p39Busy = false; }
+function p39Pick() { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true; i.onchange = () => p39Start(i.files); i.click(); }
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.closest || !el.closest('#p39Dlg') || !el.dataset.k) return;
+  const r = p39Rows[+el.dataset.i]; if (!r) return; const k = el.dataset.k;
+  if (k === 'on') r.on = el.checked; else if (k === 'amount') r.amount = el.value === '' ? '' : Math.round(Number(el.value) * 100) / 100; else r[k] = el.value;
+  if (k === 'date') r.dateWarn = false;
+  if (k === 'amount' && r.amount > 0 && !r.dup) r.on = true;
+  if (k === 'amount' && !(r.amount > 0)) r.on = false;
+  if (k === 'on' || k === 'cat' || k === 'date') p39Draw();
+  else { const b = document.querySelector('#p39Dlg [data-action=p39Save]'), on = p39On(); if (b) { b.disabled = !on.length || p39Busy; b.textContent = p39SaveTxt(on); }
+    const row = el.closest('.p39-row'), cb = row && row.querySelector('[data-k=on]'); if (cb) cb.checked = r.on; if (row) row.classList.toggle('off', !r.on); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('p39Dlg')) { const z = document.querySelector('#p39Dlg .p39-th.big'); if (z) z.classList.remove('big'); else p39Close(); } });
+Object.assign(ACTIONS, {
+  p39Pick: () => p39Pick(),
+  p39Close: () => p39Close(),
+  p39Zoom: el => el.classList.toggle('big'),
+  p39Save: async () => {
+    if (p39Busy) return; const nd = p39On().filter(r => !r.date);
+    if (nd.length) { toast(`📅 חסר תאריך ב${nd.length === 1 ? 'חשבונית אחת' : '-' + nd.length + ' חשבוניות'} (מסומן בצהוב). ממלאים ואז שומרים`); const el = document.querySelector('#p39Dlg .p39-need'); if (el) el.focus(); return; }
+    const L = p39On(); if (!L.length) return;
+    const add = L.map(r => ({ f: r.file, t: { id: uid(), type: 'expense', amount: Number(r.amount), date: r.date, category: r.cat || 'לא מסווג', note: (r.store || 'חשבונית').slice(0, 120), ...(r.hash ? { invHash: r.hash } : {}) } }));
+    add.forEach(x => S.transactions.push(x.t)); save(); p39Close(); render();
+    toast(`🧾 נוספו ${add.length === 1 ? 'הוצאה אחת' : add.length + ' הוצאות'} מהחשבוניות`);
+    // בתוכנה המותקנת – שומרים גם את הצילום ליד ההוצאה
+    if (!P18_LINK && typeof p32Upload === 'function') {
+      let ok = 0; for (const x of add) { const t = S.transactions.find(y => y.id === x.t.id); if (!t) continue; try { t.photo = await p32Upload(x.f, t.note); ok++; } catch (e) {} }
+      if (ok) { save(); render(); }
+    }
+  }
+});
+{
+  const _txP39 = VIEWS.tx;
+  VIEWS.tx = (...a) => {
+    const h = _txP39(...a); if (ui.editTx) return h;
+    const f = '<form id="txForm"'; if (!h.includes(f)) return h;
+    return h.replace(f, `<div class="p39-bar"><button type="button" class="btn" data-action="p39Pick">🧾 הוספה מצילומי חשבוניות</button><span class="sub">צלמו חשבונית או קבלה – הסכום, התאריך והקטגוריה יתמלאו לבד. אפשר לבחור כמה צילומים ביחד (עד 100 בכל פעם), וצילום שכבר הועלה יזוהה.</span></div>` + f);
+  };
+  if (typeof phCard === 'function') {
+    const _phCardP39 = phCard;
+    phCard = (...a) => {
+      const h = _phCardP39(...a), i = h.indexOf('</h2>'); if (i < 0) return h;
+      return h.slice(0, i + 5) + `<p class="p39-voice">🎙️ <b>הכי פשוט:</b> מתקשרים, מקישים את הקוד הסודי, ומיד אומרים מה לרשום – למשל "הוצאה מאתיים שקל מזון" או "סכום 120 קטגוריה חינוך" – ומקישים סולמית. הרישום נשמר מיד, ואפשר לומר עוד אחד. מי שמעדיף מקשים – מקיש סולמית בלי לדבר ומגיע לתפריט.</p>` + h.slice(i + 5);
+    };
+  }
+}
+{
+  const st = document.createElement('style');
+  st.textContent = `.p39-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 14px;padding:10px 12px;border:1px dashed var(--primary,#4f46e5);border-radius:12px;background:color-mix(in srgb,var(--primary,#4f46e5) 6%,transparent)}
+  .p39-bar .sub{margin:0}
+  #p39Dlg{position:fixed;inset:0;z-index:9000;background:#0007;display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px;overflow:auto}
+  .p39-box{background:var(--card,#fff);color:inherit;border-radius:16px;max-width:860px;width:100%;padding:16px 18px;box-shadow:0 10px 40px #0005}
+  .p39-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.p39-head h2{margin:0}
+  .p39-list{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+  .p39-row{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:10px;border:1px solid var(--line,#e5e7eb);border-radius:12px}
+  .p39-row.off{opacity:.65}.p39-row.dup{opacity:1;border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 9%,transparent)}
+  .p39-dupsum{margin:6px 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#f59e0b 16%,transparent);font-weight:700}
+  .p39-th{width:96px;height:120px;object-fit:cover;border-radius:8px;cursor:zoom-in;background:#f3f4f6}
+  .p39-th.big{position:fixed;inset:3vh 3vw;width:94vw;height:94vh;object-fit:contain;z-index:9100;background:#000c;cursor:zoom-out}
+  .p39-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 10px;align-items:end}
+  .p39-f label{display:flex;flex-direction:column;gap:3px;font-size:13px}.p39-f .wide{grid-column:1/-1}
+  .p39-f input,.p39-f select{font-size:15px;padding:6px 8px;min-width:0}
+  .p39-on{flex-direction:row!important;align-items:center;gap:6px!important;font-weight:700}.p39-on input{width:auto}
+  .p39-f input.p39-need{background:#fef3c7;border-color:#f59e0b;outline:2px solid #f59e0b}
+  .p39-msg{grid-column:1/-1;margin:0;font-size:13px;color:#b45309;font-weight:600}
+  .p39-wait{align-self:center;font-weight:600;color:var(--muted,#6b7280)}
+  .p39-foot{position:sticky;bottom:-4vh;background:var(--card,#fff);padding:8px 0 4px}
+  .p39-voice{margin:6px 0 10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--primary,#4f46e5) 8%,transparent);line-height:1.6}
+  @media (max-width:560px){.p39-row{grid-template-columns:64px 1fr}.p39-th{width:64px;height:84px}.p39-f{grid-template-columns:1fr 1fr}.p39-f label:nth-child(3),.p39-f label:nth-child(4){grid-column:1/-1}}`;
+  document.head.appendChild(st);
+}
+/* ---------- סוף שלב 39 ---------- */
+/* ---------- שלב 44: שכפול הוצאה, השלמת הערות, וגלריית קבלות ---------- */
+// 1. שכפול: כפתור ⧉ ליד "עריכה" – אותה עסקה בתאריך של היום, עם ↩ בטל
+function p44Dup(id) {
+  const t = S.transactions.find(x => x.id === id); if (!t) return;
+  const n = { id: uid(), type: t.type, amount: t.amount, date: today(), category: t.category, note: t.note || '' };
+  if (t.debtRepay) n.debtRepay = true;
+  S.transactions.push(n); save(); render();
+  undoToast(`⧉ נוספה עוד "${t.note || t.category}" · ${money(t.amount)} · היום`, () => { S.transactions = S.transactions.filter(x => x.id !== n.id); save(); render(); toast('השכפול בוטל'); });
+}
+const p44Dups = () => document.querySelectorAll('button[data-action="editTx"]').forEach(bt => {
+  const pv = bt.previousElementSibling; if (pv && pv.classList.contains('p44-dup')) return;
+  const t = S.transactions.find(x => x.id === bt.dataset.id); if (!t) return;
+  const c = document.createElement('button'); c.type = 'button'; c.className = 'btn sm p44-dup'; c.dataset.action = 'p44Dup'; c.dataset.id = t.id;
+  c.title = 'שכפול – לרשום שוב את אותה עסקה בתאריך של היום'; c.setAttribute('aria-label', c.title); c.textContent = '⧉';
+  bt.before(c);
+});
+let p44DupT = 0;
+new MutationObserver(() => { if (p44DupT) return; p44DupT = setTimeout(() => { p44DupT = 0; p44Dups(); }, 40); }).observe(document.body, { childList: true, subtree: true });
+// 2. השלמת הערות: בהקלדה מוצעות הערות שכבר נרשמו, ובחירה בהערה מוכרת ממלאת קטגוריה וסכום (אם ריקים)
+const p44NoteSel = '#txForm [name=note], #qaForm [name=note]';
+function p44NoteList() {
+  const cnt = new Map(), from = shiftMonth(monthKey(new Date()), -24);
+  S.transactions.forEach(t => { const n = (t.note || '').trim(); if (n && n.length > 1 && t.date.slice(0, 7) >= from) cnt.set(n, (cnt.get(n) || 0) + 1); });
+  return [...cnt].sort((a, b) => b[1] - a[1]).slice(0, 300).map(x => x[0]);
+}
+function p44Last(note, type) {
+  const k = note.trim().toLowerCase(); if (!k) return null; let best = null;
+  S.transactions.forEach(t => { if ((t.note || '').trim().toLowerCase() === k && (!type || t.type === type) && (!best || t.date > best.date)) best = t; });
+  return best;
+}
+document.addEventListener('focusin', e => {
+  if (!(e.target.matches && e.target.matches(p44NoteSel))) return;
+  let dl = document.getElementById('p44Notes'); if (!dl) { dl = document.createElement('datalist'); dl.id = 'p44Notes'; document.body.appendChild(dl); }
+  dl.innerHTML = p44NoteList().map(n => `<option value="${esc(n)}">`).join('');
+  e.target.setAttribute('list', 'p44Notes'); e.target.setAttribute('autocomplete', 'off');
+});
+document.addEventListener('change', e => {
+  const inp = e.target; if (!(inp.matches && inp.matches(p44NoteSel))) return;
+  const f = inp.form; if (!f || (f.id === 'txForm' && ui.editTx)) return;
+  const type = f.elements.type ? f.elements.type.value : (ui.qaType || 'expense'), t = p44Last(inp.value, type); if (!t) return;
+  const c = f.elements.category, a = f.elements.amount, did = [];
+  if (c && !c.value.trim() && t.category) { c.value = t.category; c.dispatchEvent(new Event('input', { bubbles: true })); did.push('קטגוריה'); }
+  if (a && !a.value && t.amount) { a.value = t.amount; did.push('סכום'); }
+  if (did.length) toast(`✍️ מילאתי ${did.join(' ו')} לפי הפעם הקודמת (${gregDate(t.date)}) – אפשר לשנות`);
+});
+// 3. גלריית קבלות: כל צילומי הקבלות שצורפו להוצאות, במקום אחד
+const P44_PAGE = 24;
+let p44G = { y: '', q: '', n: P44_PAGE }, p44Urls = [];
+const p44Photos = () => S.transactions.filter(t => t.photo).sort((a, b) => b.date.localeCompare(a.date));
+function p44GalCard() {
+  const L = p44Photos(); if (!L.length) return '';
+  return `<section class="card p44-gc"><h2>🧾 הקבלות שצילמתם</h2><p class="sub">${L.length === 1 ? 'קבלה אחת שמורה' : `${L.length} קבלות שמורות`} ליד ההוצאות. אפשר לחפש לפי שם, שנה או סכום.</p>
+    <div class="actions"><button type="button" class="btn primary" data-action="p44Gal">🖼️ פתיחת גלריית הקבלות</button></div></section>`;
+}
+function p44GalDraw() {
+  const box = document.getElementById('p44Gal'); if (!box) return;
+  p44Urls.forEach(u => URL.revokeObjectURL(u)); p44Urls = [];
+  const all = p44Photos(), years = [...new Set(all.map(t => t.date.slice(0, 4)))].sort().reverse(), q = p44G.q.trim();
+  const L = all.filter(t => (!p44G.y || t.date.startsWith(p44G.y)) && (!q || [t.note, t.category, String(t.amount), gregDate(t.date)].some(s => String(s || '').includes(q))));
+  const show = L.slice(0, p44G.n);
+  box.querySelector('.p44-body').innerHTML = `<div class="p44-bar"><label>שנה<select class="p44-y"><option value="">כל השנים</option>${years.map(y => `<option${y === p44G.y ? ' selected' : ''}>${y}</option>`).join('')}</select></label>
+    <label>חיפוש<input type="search" class="p44-q" value="${esc(p44G.q)}" placeholder="שם חנות, קטגוריה או סכום"></label><span class="sub">${L.length} קבלות</span></div>
+    ${show.length ? `<ul class="p44-grid">${show.map(t => `<li><button type="button" data-action="p44Open" data-id="${t.id}" aria-label="הצגת הקבלה של ${esc(t.note || t.category)}"><span class="p44-th" data-f="${esc(t.photo)}">🧾</span>
+      <b>${esc(t.note || t.category || 'קבלה')}</b><small>${gregDate(t.date)} · ${money(t.amount)}</small></button></li>`).join('')}</ul>` : '<p class="sub">לא נמצאו קבלות לפי החיפוש.</p>'}
+    ${L.length > show.length ? `<div class="actions"><button type="button" class="btn" data-action="p44More">עוד ${Math.min(P44_PAGE, L.length - show.length)} קבלות</button></div>` : ''}`;
+  box.querySelectorAll('.p44-th').forEach(async el => {
+    try { const r = await fetch(P32_FILE_API + '?f=' + encodeURIComponent(el.dataset.f)); if (!r.ok) throw 0; const b = await r.blob();
+      if (/^image\//.test(b.type)) { const u = URL.createObjectURL(b); p44Urls.push(u); el.innerHTML = `<img src="${u}" alt="" loading="lazy">`; } else el.textContent = '📄';
+    } catch (e) { el.textContent = '❔'; el.title = 'הצילום לא נמצא במחשב הזה'; }
+  });
+}
+function p44GalOpen() {
+  let box = document.getElementById('p44Gal');
+  if (!box) { box = document.createElement('div'); box.id = 'p44Gal'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'גלריית הקבלות'); document.body.appendChild(box); }
+  box.innerHTML = `<div class="p44-pv"><div class="p44-ph"><b>🖼️ גלריית הקבלות</b><button type="button" class="btn sm" data-action="p44GalClose" aria-label="סגירה">✕</button></div><div class="p44-body"></div></div>`;
+  box.hidden = false; p44G.n = P44_PAGE; p44GalDraw(); box.querySelector('[data-action=p44GalClose]').focus();
+}
+Object.assign(ACTIONS, {
+  p44Dup: el => p44Dup(el.dataset.id),
+  p44Gal: () => p44GalOpen(),
+  p44GalClose: () => { const b = document.getElementById('p44Gal'); if (b) { b.hidden = true; p44Urls.forEach(u => URL.revokeObjectURL(u)); p44Urls = []; } },
+  p44More: () => { p44G.n += P44_PAGE; p44GalDraw(); },
+  p44Open: el => { const t = S.transactions.find(x => x.id === el.dataset.id); if (t) p32ShowPhoto(t); }
+});
+document.addEventListener('change', e => { if (e.target.matches && e.target.matches('#p44Gal .p44-y')) { p44G.y = e.target.value; p44G.n = P44_PAGE; p44GalDraw(); } });
+document.addEventListener('input', e => {
+  if (!(e.target.matches && e.target.matches('#p44Gal .p44-q'))) return;
+  p44G.q = e.target.value; p44G.n = P44_PAGE; p44GalDraw();
+  const q = document.querySelector('#p44Gal .p44-q'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return; const ph = document.getElementById('p32Photo'); if (ph && !ph.hidden) return;
+  const b = document.getElementById('p44Gal'); if (b && !b.hidden) ACTIONS.p44GalClose();
+}, true); // לפני הסגירה של חלון הקבלה, כדי ש-Esc אחד יסגור רק חלון אחד
+{ const _txP44 = VIEWS.tx; VIEWS.tx = (...a) => _txP44(...a) + p44GalCard(); }
+TIPS_K.push('בכל שורה של הוצאה יש כפתור ⧉ – הוא רושם אותה הוצאה שוב בתאריך של היום. שימושי לקניות שחוזרות.', 'כשמתחילים להקליד הערה, התוכנה מציעה הערות שכבר רשמתם וממלאת לבד את הקטגוריה והסכום מהפעם הקודמת.');
+(() => { const st = document.createElement('style'); st.id = 'p44Css'; st.textContent = `
+  .p44-dup{min-width:32px}
+  #p44Gal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:8500;display:flex;align-items:center;justify-content:center;padding:16px}
+  #p44Gal[hidden]{display:none}
+  .p44-pv{background:var(--card);border-radius:18px;width:min(980px,100%);max-height:92vh;overflow:auto;padding:16px 18px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .p44-ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:18px}
+  .p44-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+  .p44-bar label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+  .p44-grid{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .p44-grid button{width:100%;display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:right;background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:8px;cursor:pointer;font:inherit;color:inherit}
+  .p44-grid button:hover,.p44-grid button:focus-visible{border-color:var(--acc,#2563eb);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+  .p44-th{display:flex;align-items:center;justify-content:center;height:150px;border-radius:10px;background:var(--card);font-size:42px;overflow:hidden}
+  .p44-th img{width:100%;height:100%;object-fit:cover}
+  .p44-grid b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .p44-grid small{opacity:.75}
+  @media print{.p44-gc,#p44Gal,.p44-dup{display:none!important}}`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 44 ---------- */
+/* ---------- שלב 45: רווח העסק, השוואה לשנה קודמת, מי חייב לי, תזכורות לעסק וקובץ לרואה החשבון ----------
+   S.settings.biz.inc   – קטגוריות ההכנסה של העסק (ההכנסות בהן = הכנסות העסק)
+   S.settings.biz.owed  – לקוחות שחייבים כסף: [{id, who, amt, date, due, note, paid}] */
+function p45Inc() {
+  const b = p41B();
+  if (!Array.isArray(b.inc)) b.inc = [];
+  if (!b.incPick) { b.incPick = 1; S.categories.income.filter(c => /עסק|לקוח|חשבוני|עבודה עצמאית|עצמאי/.test(c)).forEach(c => b.inc.includes(c) || b.inc.push(c)); }
+  return b.inc;
+}
+function p45Owed() { const b = p41B(); if (!Array.isArray(b.owed)) b.owed = []; return b.owed; }
+const p45IsInc = t => t && t.type === 'income' && p45Inc().includes(t.category);
+// הוצאות העסק לכל חודש בשנה (כמו בטבלה: כולל סכומים שהוקלדו ידנית, בלי שורות מוסתרות)
+function p45ExpM(y) { const vis = p41Rows(y).filter(r => !r.hide); return P41_MONTHS.map((_, i) => vis.reduce((s, r) => s + r.cells[i].v, 0)); }
+function p45IncM(y) { const a = P41_MONTHS.map(() => 0); S.transactions.forEach(t => { if (p45IsInc(t) && t.date && t.date.startsWith(y + '-')) a[+t.date.slice(5, 7) - 1] += +t.amount || 0; }); return a; }
+const p45Sum = a => a.reduce((s, v) => s + v, 0);
+const p45Pct = (now, was) => was ? Math.round((now - was) / Math.abs(was) * 100) : null;
+function p45PctTxt(now, was, upGood) {
+  const p = p45Pct(now, was); if (p === null) return '<span class="sub">אין נתונים לשנה הקודמת</span>';
+  if (!p) return 'כמו בשנה הקודמת';
+  const good = upGood ? p > 0 : p < 0;
+  return `<span class="${good ? 'p45-up' : 'p45-dn'}">${p > 0 ? '▲' : '▼'} ${Math.abs(p)}%</span> לעומת ${money(Math.round(was))}`;
+}
+// כרטיס: רווח העסק + השוואה לשנה הקודמת
+function p45ProfitCard(y) {
+  const inc = p45Inc(), iM = p45IncM(y), eM = p45ExpM(y), pM = iM.map((v, i) => v - eM[i]);
+  const I = p45Sum(iM), E = p45Sum(eM), P = I - E, nowM = new Date().getFullYear() === y ? new Date().getMonth() + 1 : 12;
+  // השוואה הוגנת: אותם חודשים בשנה הקודמת (בשנה הנוכחית – עד החודש הזה)
+  const iP = p45IncM(y - 1).slice(0, nowM), eP = p45ExpM(y - 1).slice(0, nowM), I0 = p45Sum(iP), E0 = p45Sum(eP);
+  const I1 = p45Sum(iM.slice(0, nowM)), E1 = p45Sum(eM.slice(0, nowM));
+  const rng = nowM === 12 ? 'כל השנה' : `ינואר–${['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'][nowM - 1]}`;
+  // השורות שהשתנו הכי הרבה לעומת השנה הקודמת (לפי שם השורה)
+  const prevBy = {}; p41Rows(y - 1).filter(r => !r.hide).forEach(r => prevBy[r.name] = p45Sum(r.cells.slice(0, nowM).map(c => c.v)));
+  const ch = p41Rows(y).filter(r => !r.hide).map(r => ({ n: r.name, now: p45Sum(r.cells.slice(0, nowM).map(c => c.v)), was: prevBy[r.name] || 0 }))
+    .filter(x => x.was > 0 && Math.abs(x.now - x.was) >= 200).sort((a, z) => Math.abs(z.now - z.was) - Math.abs(a.now - a.was)).slice(0, 5);
+  const pick = ui.p45Inc ? `<div class="p45-pick"><b>אילו הכנסות שייכות לעסק?</b> <span class="sub">מסמנים את קטגוריות ההכנסה של העסק. הכנסות הבית (משכורת, קצבאות) לא מסמנים.</span>
+      <div class="p45-chk">${S.categories.income.map(c => `<label><input type="checkbox" class="p45-ic" value="${esc(c)}"${inc.includes(c) ? ' checked' : ''} style="width:auto"> ${esc(c)}</label>`).join('') || '<span class="sub">עוד אין קטגוריות הכנסה.</span>'}</div>
+      <div class="actions"><button type="button" class="btn sm" data-action="p45IncNew">➕ קטגוריית הכנסה חדשה לעסק</button><button type="button" class="btn sm primary" data-action="p45IncTog">סיום</button></div></div>` : '';
+  const kp = (c, ico, l, v, s) => `<div class="p45-k" style="--ac:${c}"><span aria-hidden="true">${ico}</span><div><div class="p45-kl">${l}</div><b class="p45-kv">${v}</b><div class="p45-ks">${s}</div></div></div>`;
+  return `<section class="card p45-card" id="p45Profit"><div class="p45-h"><h2>📈 רווח העסק · ${y}</h2><button type="button" class="btn sm" data-action="p45IncTog" aria-expanded="${ui.p45Inc ? 'true' : 'false'}">⚙️ הכנסות העסק${inc.length ? ` (${inc.length})` : ''}</button></div>
+    ${pick}${!inc.length ? `<p class="nudge info p45-no"><span aria-hidden="true">💡</span> כדי לראות רווח – לוחצים "⚙️ הכנסות העסק" ומסמנים באיזו קטגוריה נרשמות ההכנסות של העסק.</p>` : ''}
+    <div class="p45-ks3">${kp('#1f9d55', '💰', 'הכנסות העסק', money(Math.round(I)), `${rng}: ${p45PctTxt(I1, I0, true)}`)}${kp('#e2703a', '🧾', 'הוצאות + משכורות', money(Math.round(E)), `${rng}: ${p45PctTxt(E1, E0, false)}`)}${kp(P >= 0 ? '#2f6fe4' : '#c0392b', P >= 0 ? '📈' : '📉', P >= 0 ? 'רווח' : 'הפסד', money(Math.round(Math.abs(P))), `${rng}: ${p45PctTxt(I1 - E1, I0 - E0, true)}`)}</div>
+    <div class="p41-wrap"><table class="p41-tb p45-tb"><thead><tr><th scope="col" class="p41-rn">חודש</th>${P41_MONTHS.map(m => `<th scope="col">${m}</th>`).join('')}<th scope="col" class="p41-t">סה״כ</th></tr></thead><tbody>
+      <tr><th scope="row" class="p41-rn">💰 הכנסות</th>${iM.map(v => `<td>${p41Num(v)}</td>`).join('')}<td class="p41-t">${p41Num(I)}</td></tr>
+      <tr><th scope="row" class="p41-rn">🧾 הוצאות + משכורות</th>${eM.map(v => `<td>${p41Num(v)}</td>`).join('')}<td class="p41-t">${p41Num(E)}</td></tr>
+      <tr class="p45-pr"><th scope="row" class="p41-rn">= רווח</th>${pM.map((v, i) => `<td class="${v < 0 ? 'p45-neg' : ''}">${iM[i] || eM[i] ? (v < 0 ? '−' : '') + p41Num(Math.abs(v)) : '—'}</td>`).join('')}<td class="p41-t ${P < 0 ? 'p45-neg' : ''}">${P < 0 ? '−' : ''}${p41Num(Math.abs(P))}</td></tr></tbody></table></div>
+    <p class="sub p41-legend">רווח = הכנסות העסק פחות הוצאות העסק והמשכורות שבטבלאות למטה. ההשוואה לשנה הקודמת היא על אותם חודשים (${rng}). זה חישוב לעזרה בלבד – הרווח לצורכי מס נקבע אצל רואה החשבון.</p>
+    ${ch.length ? `<details class="p45-ch"><summary>🔍 מה השתנה הכי הרבה לעומת ${y - 1}</summary><ul>${ch.map(x => `<li><b>${esc(x.n)}</b>: ${money(Math.round(x.now))} לעומת ${money(Math.round(x.was))} <span class="${x.now > x.was ? 'p45-dn' : 'p45-up'}">(${x.now > x.was ? '▲' : '▼'} ${money(Math.round(Math.abs(x.now - x.was)))})</span></li>`).join('')}</ul></details>` : ''}
+  </section>`;
+}
+// תזכורות לעסק: משכורת שלא נרשמה, והוצאה קבועה של העסק שעוד לא נרשמה החודש
+
+function p45Alerts() {
+  const b = p41B(); if (!b.on && !b.cats.length) return [];
+  const m = monthKey(new Date()), pm = shiftMonth(m, -1), day = new Date().getDate(), out = [], y = new Date().getFullYear();
+  // כל שורה: הסכום בכל חודש בשנה שעברה ובשנה הזו (מחושב פעם אחת)
+  const byK = new Map();
+  [...p41Rows(y - 1), ...p41Rows(y)].forEach(r => { if (r.hide || r.k.startsWith('g:')) return; const o = byK.get(r.k) || { r, v: {} }; r.cells.forEach(c => o.v[c.m] = c.v); o.r = r; byK.set(r.k, o); });
+  byK.forEach(({ r, v }) => {
+    if (r.kind === 'emp') {
+      // היו משכורות ב-2 מתוך 3 החודשים שלפני החודש שעבר, ובחודש שעבר – כלום
+      const bef = [2, 3, 4].map(i => v[shiftMonth(m, -i)] || 0);
+      if (!(v[pm] || 0) && bef.filter(x => x > 0).length >= 2) out.push({ kind: 'sal', k: r.k, name: r.name, m: pm });
+    } else {
+      // הייתה הוצאה בכל אחד מ-3 החודשים האחרונים, ועוד לא נרשמה החודש, אחרי היום הרגיל + 3
+      if ((v[m] || 0) || ![1, 2, 3].every(i => (v[shiftMonth(m, -i)] || 0) > 0)) return;
+      const days = [1, 2, 3].flatMap(i => p41CellTx(r.k, shiftMonth(m, -i)).map(t => +t.date.slice(8, 10)));
+      if (!days.length) return; const usual = Math.max(...days);
+      if (day > usual + 3) out.push({ kind: 'rec', k: r.k, name: r.name, usual });
+    }
+  });
+  return out;
+}
+const p45MonName = mm => `${['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'][+mm.slice(5, 7) - 1]} ${mm.slice(0, 4)}`;
+const p45AlertTxt = a => a.kind === 'sal' ? `<b>לא נרשמה משכורת ל${esc(a.name)}</b> בחודש ${p45MonName(a.m)}. אם שולמה – כדאי לרשום. אם לא – אולי עוד צריך לשלם.` : `<b>${esc(a.name)}</b> עוד לא נרשם החודש (בדרך כלל עד ה־${a.usual} בחודש).`;
+function p45AlertsCard() {
+  const H = typeof p31Hide === 'function' ? p31Hide() : {}, L = p45Alerts().filter(a => !H[p45AKey(a)]); if (!L.length) return '';
+  return `<section class="card p45-al" id="p45Alerts"><h2>🔔 כדאי לבדוק</h2><ul>${L.map(a => `<li>${a.kind === 'sal' ? '👥' : '🧾'} ${p45AlertTxt(a)}</li>`).join('')}</ul></section>`;
+}
+const p45AKey = a => a.kind === 'sal' ? 'bsal|' + a.k + '|' + a.m : 'brec|' + a.k + '|' + monthKey(new Date());
+// כרטיס: מי חייב לי
+function p45OwedCard() {
+  const L = p45Owed().slice().sort((a, z) => (!!a.paid - !!z.paid) || (a.due || '9').localeCompare(z.due || '9')), t = today();
+  const open = L.filter(x => !x.paid), sum = open.reduce((s, x) => s + (+x.amt || 0), 0), late = open.filter(x => x.due && x.due < t);
+  return `<section class="card p45-ow" id="p45Owed"><h2>🧾 מי חייב לי (לקוחות שעוד לא שילמו)</h2>
+    <p class="sub">רושמים כאן עבודה או חשבונית שעוד לא שולמה. כשהלקוח משלם – לוחצים "✓ שולם", והתשלום נרשם כהכנסה של העסק.${open.length ? ` <b>פתוח עכשיו: ${money(sum)} מ־${open.length} ${open.length === 1 ? 'לקוח' : 'לקוחות'}${late.length ? `, ${late.length} באיחור` : ''}.</b>` : ''}</p>
+    <form id="p45OwForm" class="grid-form p32-lf">
+      <label>מי חייב<input name="who" required maxlength="60" placeholder="שם הלקוח"></label>
+      <label>סכום (₪)<input name="amt" type="number" min="1" step="0.01" required inputmode="decimal"></label>
+      <label>תאריך העבודה / החשבונית<input name="date" type="date" value="${t}" required></label>
+      <label>לשלם עד<input name="due" type="date"></label>
+      <label>על מה<input name="note" maxlength="80" placeholder="למשל: חשבונית 1052"></label>
+      <div class="actions"><button type="submit" class="btn primary">➕ הוספה</button></div></form>
+    ${L.length ? `<div class="table-wrap"><table><thead><tr><th>לקוח</th><th>סכום</th><th>תאריך</th><th>לשלם עד</th><th>על מה</th><th>מצב</th><th></th></tr></thead><tbody>
+      ${L.map(x => `<tr class="${x.paid ? 'p32-back' : x.due && x.due < t ? 'p45-late' : ''}"><td>${esc(x.who)}</td><td class="amount">${money(+x.amt)}</td><td>${gregDate(x.date)}</td><td>${x.due ? gregDate(x.due) : '—'}</td><td>${esc(x.note || '')}</td>
+        <td>${x.paid ? `✓ שולם ${gregDate(x.paid)}` : x.due && x.due < t ? '⏰ באיחור' : 'ממתין'}</td>
+        <td class="actions">${x.paid ? '' : `<button type="button" class="btn sm primary" data-action="p45Paid" data-id="${x.id}">✓ שולם</button>`}<button type="button" class="btn sm danger" data-action="p45OwDel" data-id="${x.id}" aria-label="מחיקת ${esc(x.who)}">🗑️</button></td></tr>`).join('')}
+    </tbody></table></div>` : ''}</section>`;
+}
+// כרטיס: קובץ לרואה החשבון (סיכום, ספר קופה, חייבים)
+function p45AccCard(y) {
+  return `<section class="card p45-acc" id="p45Acc"><h2>📦 קובץ לרואה החשבון · ${y}</h2>
+    <p class="sub">קובץ אקסל אחד עם 3 גיליונות: <b>סיכום</b> (הכנסות, הוצאות ורווח לכל חודש), <b>ספר קופה</b> (כל ההכנסות וההוצאות של העסק לפי תאריך, עם יתרה מצטברת ומה יש לו צילום קבלה), ו<b>חייבים</b> (מי עוד לא שילם).</p>
+    <div class="actions"><button type="button" class="btn primary" data-action="p45AccX">📦 הורדת הקובץ לרואה החשבון</button></div></section>`;
+}
+function p45AccRows(y) {
+  const b = p41B(), names = {}; p41Rows(y).forEach(r => names[r.k] = r.name);
+  return S.transactions.filter(t => t.date && t.date.startsWith(y + '-') && (p45IsInc(t) || p41TxKey(t, b))).slice().sort((a, z) => a.date.localeCompare(z.date))
+    .map(t => ({ t, row: p45IsInc(t) ? t.category : (names[p41TxKey(t, b)] || t.category) }));
+}
+function p45AccBuild(y) {
+  const iM = p45IncM(y), eM = p45ExpM(y), H = v => ({ v, s: XS.head });
+  const sum = { name: `סיכום ${y}`, cols: [22, 16, 18, 16], tab: 'FF1F9D55', freeze: 3, merges: ['A1:D1'], rows: [[{ v: `סיכום העסק · ${y}`, s: XS.title }], [{ v: 'הוצאות = כמו בטבלת "הוצאות העסק" בתוכנה (כולל משכורות ותיקונים ידניים). זה חישוב לעזרה בלבד.', s: XS.sub }], ['חודש', 'הכנסות', 'הוצאות + משכורות', 'רווח'].map(H)] };
+  P41_MONTHS.forEach((m, i) => { const n = sum.rows.length + 1; sum.rows.push([{ v: p45MonName(`${y}-${String(i + 1).padStart(2, '0')}`), s: XS.text }, { v: iM[i], s: XS.inc }, { v: eM[i], s: XS.exp }, { f: `B${n}-C${n}`, s: XS.money }]); });
+  sum.rows.push([{ v: 'סה״כ', s: XS.totText }, { f: 'SUM(B4:B15)', s: XS.totMoney }, { f: 'SUM(C4:C15)', s: XS.totMoney }, { f: 'SUM(D4:D15)', s: XS.totMoney }]);
+  const L = p45AccRows(y), cb = { name: `ספר קופה ${y}`, cols: [12, 9, 18, 24, 34, 13, 14, 10], tab: 'FF2F6FE4', freeze: 3, merges: ['A1:H1'], filter: `A3:H${3 + L.length}`,
+    rows: [[{ v: `ספר קופה · ${y}`, s: XS.title }], [{ v: 'כל ההכנסות וההוצאות של העסק שנרשמו בתוכנה, לפי תאריך. סכומים שתוקנו ידנית בטבלה לא מופיעים כאן כשורות.', s: XS.sub }], ['תאריך', 'סוג', 'קטגוריה', 'שורה בטבלה', 'הערה', 'סכום', 'יתרה מצטברת', 'צילום קבלה'].map(H)] };
+  L.forEach(({ t, row }, i) => { const n = cb.rows.length + 1, inc = t.type === 'income';
+    cb.rows.push([{ v: gregDate(t.date), s: XS.date }, { v: inc ? 'הכנסה' : 'הוצאה', s: XS.center }, { v: t.category, s: XS.text }, { v: row, s: XS.text }, { v: t.note || '', s: XS.text }, { v: inc ? +t.amount : -t.amount, s: inc ? XS.inc : XS.exp }, { f: i ? `G${n - 1}+F${n}` : `F${n}`, s: XS.money }, { v: t.photo ? 'יש' : '', s: XS.center }]); });
+  const O = p45Owed(), ow = { name: 'חייבים', cols: [22, 13, 13, 13, 28, 14], tab: 'FFE2703A', freeze: 1, rows: [['לקוח', 'סכום', 'תאריך', 'לשלם עד', 'על מה', 'מצב'].map(H)] };
+  O.filter(x => !x.paid || x.paid.startsWith(y + '-') || x.date.startsWith(y + '-')).forEach(x => ow.rows.push([{ v: x.who, s: XS.text }, { v: +x.amt, s: XS.money }, { v: gregDate(x.date), s: XS.date }, { v: x.due ? gregDate(x.due) : '', s: XS.date }, { v: x.note || '', s: XS.text }, { v: x.paid ? 'שולם ' + gregDate(x.paid) : 'לא שולם', s: XS.text }]));
+  return { sheets: [sum, cb, ow], n: L.length };
+}
+Object.assign(ACTIONS, {
+  p45IncTog: () => { ui.p45Inc = !ui.p45Inc; render(); },
+  p45IncNew: () => { const n = (prompt('שם קטגוריית ההכנסה של העסק (למשל "הכנסות מהעסק"):') || '').trim(); if (!n) return; ensureCat('income', n); const inc = p45Inc(); if (!inc.includes(n)) inc.push(n); save(); render(); toast(`✓ נוספה "${n}". הכנסות שיירשמו בה ייספרו כהכנסות העסק`); },
+  p45Paid: el => {
+    const x = p45Owed().find(o => o.id === el.dataset.id); if (!x) return;
+    const inc = p45Inc(), cat = inc[0];
+    const rec = cat && confirm(`${x.who} שילם ${money(+x.amt)}.\n\nלרשום את התשלום כהכנסה בקטגוריה "${cat}" בתאריך של היום?\n\nאישור = לרשום הכנסה · ביטול = רק לסמן ששולם`);
+    const snap = JSON.stringify(S); x.paid = today(); let tx = null;
+    if (rec) { tx = { id: uid(), type: 'income', amount: +x.amt, date: today(), category: cat, note: `תשלום מ${x.who}${x.note ? ' – ' + x.note : ''}` }; S.transactions.push(tx); }
+    save(); render();
+    undoToast(rec ? `✓ סומן ששולם ונרשמה הכנסה של ${money(+x.amt)}` : (cat ? '✓ סומן ששולם' : '✓ סומן ששולם. כדי שייספר כהכנסה – בחרו "⚙️ הכנסות העסק"'), () => { S = normalize(JSON.parse(snap)); save(); render(); toast('בוטל'); });
+  },
+  p45OwDel: el => { const L = p45Owed(), i = L.findIndex(o => o.id === el.dataset.id); if (i < 0) return; const [x] = L.splice(i, 1); save(); render(); undoToast(`נמחק: ${x.who}`, () => { p45Owed().splice(i, 0, x); save(); render(); toast('המחיקה בוטלה'); }); },
+  p45AccX: () => {
+    if (typeof buildXlsx !== 'function' || typeof XS === 'undefined') return toast('הייצוא לאקסל לא זמין בגרסה הזו');
+    const y = ui.p41Y || new Date().getFullYear(), r = p45AccBuild(y);
+    saveFile(`לרואה החשבון – העסק ${y}.xlsx`, buildXlsx(r.sheets), 'xlsx');
+  }
+});
+document.addEventListener('change', e => {
+  if (!(e.target.matches && e.target.matches('#p45Profit .p45-ic'))) return;
+  const inc = p45Inc(), c = e.target.value, i = inc.indexOf(c);
+  if (e.target.checked && i < 0) inc.push(c); if (!e.target.checked && i >= 0) inc.splice(i, 1);
+  save(); const sx = scrollY; render(); scrollTo(0, sx);
+});
+document.addEventListener('submit', e => {
+  if (!e.target || e.target.id !== 'p45OwForm') return; e.preventDefault();
+  const f = e.target.elements, amt = +f.amt.value; if (!f.who.value.trim() || !(amt > 0)) return;
+  p45Owed().push({ id: uid(), who: f.who.value.trim(), amt, date: f.date.value || today(), due: f.due.value || '', note: f.note.value.trim() });
+  save(); render(); toast(`✓ נרשם: ${f.who.value.trim()} חייב ${money(amt)}`);
+  setTimeout(() => { const w = document.querySelector('#p45OwForm [name=who]'); if (w) w.focus(); }, 30);
+});
+// במסך העסק: התזכורות והרווח למעלה, החייבים והקובץ לרואה החשבון למטה
+{
+  const _bizP45 = VIEWS.biz;
+  VIEWS.biz = (...a) => {
+    const h = _bizP45(...a), i = h.indexOf('<section class="card p41-card"'); if (i < 0) return h;
+    const y = ui.p41Y || new Date().getFullYear();
+    return h.slice(0, i) + p45AlertsCard() + p45ProfitCard(y) + h.slice(i) + p45OwedCard() + p45AccCard(y);
+  };
+}
+// במסך הראשי ("דברים שמחכים לך"): לקוח שחייב באיחור, משכורת שלא נרשמה, הוצאה קבועה של העסק שלא נרשמה
+function p45Items() {
+  const b = S.settings.biz; if (!b || !(b.on || (b.cats || []).length)) return [];
+  const H = typeof p31Hide === 'function' ? p31Hide() : {}, out = [], t = today();
+  p45Owed().filter(x => !x.paid && x.due && x.due < t).slice(0, 2).forEach(x => { const k = 'owe|' + x.id + '|' + x.due; if (H[k]) return;
+    out.push({ ico: '🧾', key: k, go: 'biz', btn: 'למי חייב לי', anchor: 'p45Owed', txt: `<b>${esc(x.who)} חייב ${money(+x.amt)}</b> – היה צריך לשלם עד ${gregDate(x.due)}` }); });
+  p45Alerts().slice(0, 3).forEach(a => { const k = p45AKey(a); if (H[k]) return; out.push({ ico: a.kind === 'sal' ? '👥' : '💼', key: k, go: 'biz', btn: 'למסך העסק', anchor: 'p45Alerts', txt: p45AlertTxt(a) }); });
+  return out;
+}
+if (typeof p31Items === 'function') { const _p31ItemsP45 = p31Items; p31Items = () => [..._p31ItemsP45(), ...p45Items()]; }
+TIPS_K.push('במסך העסק יש עכשיו "רווח העסק": מסמנים באיזו קטגוריה נרשמות הכנסות העסק, ורואים הכנסות פחות הוצאות לכל חודש, והשוואה לשנה הקודמת.', 'במסך העסק, "📦 קובץ לרואה החשבון" מוריד אקסל עם סיכום, ספר קופה ורשימת חייבים.');
+(() => { const st = document.createElement('style'); st.id = 'p45Css'; st.textContent = `
+  .p45-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .p45-h h2{margin:0}
+  .p45-ks3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+  .p45-k{display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-inline-start:5px solid var(--ac);border-radius:14px;padding:10px 12px;background:var(--card)}
+  .p45-k>span{font-size:26px}
+  .p45-kl{font-size:13px;opacity:.8}.p45-kv{font-size:22px}.p45-ks{font-size:12.5px;opacity:.85}
+  .p45-up{color:#16803c;font-weight:700}.p45-dn{color:#c0392b;font-weight:700}
+  .p45-neg{color:#c0392b}
+  .p45-pr th,.p45-pr td{font-weight:700;border-top:2px solid var(--border)}
+  .p45-pick{border:1px dashed var(--border);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--bg)}
+  .p45-chk{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0}
+  .p45-chk label{display:flex;gap:6px;align-items:center}
+  .p45-no{margin:10px 0}
+  .p45-ch{margin-top:8px}.p45-ch summary{cursor:pointer;font-weight:600}
+  .p45-al{border:2px solid #f3d27a;background:linear-gradient(180deg,#fffaf0,var(--card))}
+  .p45-al ul{margin:6px 0 0;padding-inline-start:18px;display:grid;gap:6px}
+  .p45-late td{background:#fff3f0}
+  @media print{.p45-ow form,.p45-acc,.p45-pick,[data-action=p45IncTog]{display:none!important}}`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 45 ---------- */
+/* ---------- שלב 46: זמן נעילה לבחירה, מילה טובה במסך הראשי, סיור קצר, נתוני דוגמה, ומה להציג במסך הראשי ---------- */
+// 1. נעילה אוטומטית: אפשר לבחור זמן קצר מהשעתיים הרגילות. הבחירה נשמרת בדפדפן (צריך אותה עוד לפני הפתיחה)
+const P46_LOCK = [[15, 'רבע שעה'], [30, 'חצי שעה'], [60, 'שעה'], [120, 'שעתיים']];
+const p46LockMin = () => { let v = 0; try { v = +localStorage.getItem('kaspeiLockMin'); } catch (e) {} return P46_LOCK.some(x => x[0] === v) ? v : 120; };
+{
+  const _tryP46 = tryRemembered;
+  tryRemembered = async function (...a) {
+    const k = await keyStore('get');
+    if (k && Date.now() - k.at > p46LockMin() * 60000) { await forgetKey(); return false; }
+    return _tryP46.apply(this, a);
+  };
+  let p46Act = Date.now(), p46T = 0;
+  const p46Idle = () => { p46Act = Date.now(); clearTimeout(p46T); if (CRYPT && p46LockMin() < 120) p46T = setTimeout(lockNowAndReload, p46LockMin() * 60000); };
+  ['click', 'keydown', 'mousemove', 'touchstart', 'wheel'].forEach(ev => document.addEventListener(ev, p46Idle, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (CRYPT && !document.hidden && p46LockMin() < 120 && Date.now() - p46Act > p46LockMin() * 60000) lockNowAndReload(); });
+  const _lockSecP46 = lockSection;
+  lockSection = (...a) => {
+    const h = _lockSecP46(...a); if (!CRYPT) return h;
+    const sel = `<label class="p46-lk">🕒 לנעול לבד אחרי שלא משתמשים בתוכנה במשך<select id="p46Lock">${P46_LOCK.map(([v, n]) => `<option value="${v}"${v === p46LockMin() ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
+    const i = h.lastIndexOf('</section>'); return i < 0 ? h : h.slice(0, i) + sel + h.slice(i);
+  };
+  document.addEventListener('change', e => { if (e.target.id !== 'p46Lock') return; try { localStorage.setItem('kaspeiLockMin', e.target.value); } catch (er) {} p46Idle(); toast(`✓ התוכנה תינעל לבד אחרי ${P46_LOCK.find(x => x[0] === +e.target.value)[1]} בלי שימוש`); });
+}
+// 2. מה להציג במסך הראשי
+const P46_PARTS = [['k4', '4 הכרטיסים (הכנסות, הוצאות, מעשרות, חיסכון)', '.p40-k4'], ['wait', '"דברים שמחכים לך"', '.p40-wait'], ['where', '"לאן הלך הכסף"', '.p40-where'], ['cheer', 'מילה טובה (עידוד קטן)', '.p46-cheer']];
+const p46Hide = () => { const h = S.settings.homeHide; return h && typeof h === 'object' ? h : {}; };
+// 3. מילה טובה: הודעה אחת חיובית לפי מה שקורה בנתונים
+function p46Cheers() {
+  const out = [], m = monthKey(new Date()), pm = shiftMonth(m, -1), t = today(), day = new Date().getDate();
+  const real = S.transactions.filter(x => !x.demo); if (real.length < 5) return out;
+  const inc = sumMonth(pm, 'income'), exp = sumMonth(pm, 'expense');
+  if (inc > 0 && inc > exp) out.push(`🌟 בחודש שעבר נשארו לכם ${money(Math.round(inc - exp))} – כל הכבוד על ההתנהלות!`);
+  const days = new Set(real.filter(x => x.date <= t && x.date > plAddP46(t, -7)).map(x => x.date)).size;
+  if (days >= 5) out.push(`✍️ רשמתם הוצאות ב־${days} מתוך 7 הימים האחרונים. זה בדיוק ההרגל שעושה את ההבדל.`);
+  try { if (typeof maaserCalc === 'function' && S.settings.maaserPct > 0 && -(maaserCalc('').bal + (+S.settings.maaserOpening || 0)) <= 0 && S.transactions.some(x => typeof maaserIsGive === 'function' && maaserIsGive(x.category))) out.push('🤲 המעשרות מעודכנים – אשריכם!'); } catch (e) {}
+  if (day >= 8) {
+    const cut = String(day).padStart(2, '0'), part = mm => S.transactions.filter(x => x.type === 'expense' && x.date.startsWith(mm) && x.date.slice(8, 10) <= cut).reduce((s, x) => s + x.amount, 0);
+    const prev = [1, 2, 3].map(i => part(shiftMonth(m, -i))), avg = prev.reduce((s, v) => s + v, 0) / 3, now = part(m);
+    if (prev.every(v => v > 0) && now < avg * 0.9) out.push(`📉 עד ה־${day} בחודש הוצאתם ${money(Math.round(now))} – פחות מהרגיל (בדרך כלל ${money(Math.round(avg))} עד היום הזה).`);
+  }
+  (S.funds || []).forEach(f => { const got = (f.entries || []).reduce((s, x) => s + (+x.amount || 0), 0); if (f.target > 0 && got >= f.target) out.push(`🎯 הגעתם ליעד "${f.name}" – ${money(Math.round(got))}! מזל טוב.`); });
+  return out;
+}
+const plAddP46 = (iso, d) => { const [y, mo, da] = iso.split('-').map(Number), x = new Date(y, mo - 1, da + d, 12); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+function p46CheerHtml() {
+  if (S.settings.cheerHid === today()) return '';
+  const L = p46Cheers(); if (!L.length) return '';
+  const msg = L[Math.floor(Date.now() / 864e5) % L.length];
+  return `<div class="p46-cheer" role="status"><span>${esc(msg)}</span><button type="button" class="p46-x" data-action="p46CheerX" aria-label="להסתיר להיום" title="להסתיר להיום">✕</button></div>`;
+}
+// 4. התחלה: משתמש חדש בלי נתונים – הזמנה לסיור קצר ולנתוני דוגמה; כשיש נתוני דוגמה – כפתור למחיקה
+function p46StartHtml() {
+  const demo = S.transactions.filter(x => x.demo).length, real = S.transactions.length - demo;
+  if (demo) return `<div class="p46-start demo"><span aria-hidden="true">🧪</span><div><b>אלה נתוני דוגמה</b> – כדי לראות איך התוכנה נראית כשיש בה נתונים. כשמוכנים להתחיל באמת – מוחקים אותם בלחיצה.</div><button type="button" class="btn sm danger" data-action="p46DemoDel">🧹 מחיקת נתוני הדוגמה</button></div>`;
+  if (real || S.settings.startHid) return '';
+  return `<div class="p46-start"><span aria-hidden="true">👋</span><div><b>חדשים כאן?</b> אפשר סיור של דקה שמראה איפה כל דבר, או למלא נתוני דוגמה ולראות איך זה נראה.</div>
+    <div class="actions"><button type="button" class="btn sm primary" data-action="p46Tour">🧭 סיור קצר</button><button type="button" class="btn sm" data-action="p46Demo">🧪 נתוני דוגמה</button><button type="button" class="p46-x" data-action="p46StartX" aria-label="לא צריך" title="לא צריך">✕</button></div></div>`;
+}
+{
+  const _h40P46 = VIEWS.h40;
+  VIEWS.h40 = (...a) => {
+    let h = _h40P46(...a); const H = p46Hide();
+    const extra = p46StartHtml() + (H.cheer ? '' : p46CheerHtml()), i = h.indexOf('<div class="p40-k4">');
+    h = i >= 0 ? h.slice(0, i) + extra + h.slice(i) : h + extra;
+    const css = P46_PARTS.filter(([k]) => H[k] && k !== 'cheer').map(([, , s]) => s).join(',');
+    return h + (css ? `<style>${css}{display:none!important}</style>` : '');
+  };
+}
+function p46DemoAdd() {
+  if (S.transactions.some(x => !x.demo)) return toast('יש כבר נתונים אמיתיים – לא מוסיפים נתוני דוגמה');
+  const m0 = monthKey(new Date()), newC = [], T = (type, amount, mm, d, category, note) => { if (!S.categories[type].includes(category)) newC.push([type, category]); ensureCat(type, category); S.transactions.push({ id: uid(), type, amount, date: `${mm}-${String(d).padStart(2, '0')}`, category, note, demo: true }); };
+  const dd = new Date().getDate();
+  [2, 1, 0].forEach(i => {
+    const mm = shiftMonth(m0, -i), D = d => (i === 0 && d > dd ? null : d), A = (type, amt, d, c, n) => { const x = D(d); if (x) T(type, amt, mm, x, c, n); };
+    A('income', 9800, 1, 'משכורת', 'משכורת (דוגמה)'); A('income', 2650, 10, 'קצבאות', 'קצבת ילדים (דוגמה)');
+    A('expense', 3200, 2, 'שכר דירה', 'שכר דירה (דוגמה)'); A('expense', 840, 3, 'מזון', 'קניות לשבת (דוגמה)'); A('expense', 610, 10, 'מזון', 'קניות לשבת (דוגמה)');
+    A('expense', 720, 17, 'מזון', 'קניות לשבת (דוגמה)'); A('expense', 380, 5, 'חשמל ומים', 'חשמל (דוגמה)'); A('expense', 1200, 1, 'חינוך', 'שכר לימוד (דוגמה)');
+    A('expense', 250, 8, 'תחבורה', 'נסיעות (דוגמה)'); A('expense', 1245, 6, 'צדקה', 'מעשרות (דוגמה)'); A('expense', 160, 12, 'בריאות', 'תרופות (דוגמה)'); A('expense', 95, 14, 'תקשורת', 'טלפון ואינטרנט (דוגמה)');
+  });
+  S.settings.demoCats = newC; save(); ui.tab = 'h40'; render(); toast('🧪 נוספו נתוני דוגמה של 3 חודשים. למחיקה – הכפתור "מחיקת נתוני הדוגמה" במסך הראשי');
+}
+function p46DemoDel() {
+  const n = S.transactions.filter(x => x.demo).length; if (!n) return;
+  if (!confirm(`למחוק את ${n} עסקאות הדוגמה?\nנתונים אמיתיים שרשמתם לא יימחקו.`)) return;
+  S.transactions = S.transactions.filter(x => !x.demo);
+  // קטגוריות שנוצרו רק בשביל הדוגמה ואין בהן עכשיו כלום – נמחקות
+  (S.settings.demoCats || []).forEach(([type, c]) => { if (!S.transactions.some(x => x.category === c) && !S.recurring.some(x => x.category === c)) S.categories[type] = S.categories[type].filter(x => x !== c); });
+  delete S.settings.demoCats; save();
+  if (Array.isArray(S.trash)) { S.trash = S.trash.filter(x => !(x.t && x.t.demo)); save(); }
+  render(); toast('🧹 נתוני הדוגמה נמחקו – אפשר להתחיל לרשום');
+}
+// 5. סיור קצר: מדגיש כל פעם חלק אחד במסך, עם הסבר קצר
+const P46_TOUR = [
+  ['.p40-hero', '💰 כאן רואים כמה נשאר החודש: מה נכנס פחות מה שיצא.'],
+  ['[data-action="smAdd"][data-t="expense"]', '➕ כאן רושמים הוצאה. גם הכפתור "+" למטה, או המקש N, פותחים רישום מהיר.'],
+  ['.p40-k4', '📊 ארבעה כרטיסים: הכנסות, הוצאות, מעשרות וחיסכון. לחיצה על כרטיס מעבירה למסך שלו.'],
+  ['#p40Wait', '🔔 "דברים שמחכים לך": תזכורות – חיוב שיורד מחר, תקציב שעומד להיגמר, ועוד.'],
+  ['nav [data-tab="tx"], .side [data-tab="tx"], [data-tab="tx"]:not(#view *)', '🧾 בתפריט – "הוצאות והכנסות": כל מה שנרשם, עם חיפוש, צילומי קבלות ושכפול.'],
+  ['nav [data-tab="maaser"], [data-tab="maaser"]:not(#view *)', '🤲 "מעשרות": כמה נשאר לתת, למי ניתן, וקבלות לזיכוי ממס.'],
+  ['[data-tab="settings"]:not(#view *)', '⚙️ "הגדרות": קטגוריות, גיבוי, נעילה בסיסמה, ומה להציג במסך הראשי. בהצלחה!']
+];
+let p46TI = 0;
+function p46TourShow() {
+  let box = document.getElementById('p46Tour');
+  if (!box) { box = document.createElement('div'); box.id = 'p46Tour'; box.innerHTML = '<div class="p46-ring"></div><div class="p46-tb" role="dialog" aria-modal="true" aria-label="סיור בתוכנה"><p class="p46-tt"></p><div class="p46-tn"></div><div class="actions"><button type="button" class="btn sm" data-action="p46TPrev">→ הקודם</button><button type="button" class="btn sm primary" data-action="p46TNext">הבא ←</button><button type="button" class="btn sm" data-action="p46TEnd">סיום</button></div></div>'; document.body.appendChild(box); }
+  // דילוג על שלב שהחלק שלו לא מוצג כרגע
+  const find = s => [...document.querySelectorAll(s)].find(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+  while (p46TI < P46_TOUR.length && !find(P46_TOUR[p46TI][0])) p46TI++;
+  if (p46TI >= P46_TOUR.length) return p46TourEnd();
+  const [sel, txt] = P46_TOUR[p46TI], el = find(sel);
+  el.scrollIntoView({ block: 'center' });
+  const r = el.getBoundingClientRect(), ring = box.querySelector('.p46-ring'), tb = box.querySelector('.p46-tb');
+  Object.assign(ring.style, { top: r.top - 6 + 'px', left: r.left - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
+  box.querySelector('.p46-tt').textContent = txt; box.querySelector('.p46-tn').textContent = `${p46TI + 1} מתוך ${P46_TOUR.length}`;
+  box.querySelector('[data-action=p46TPrev]').disabled = p46TI === 0; box.querySelector('[data-action=p46TNext]').textContent = p46TI === P46_TOUR.length - 1 ? 'סיום ✓' : 'הבא ←';
+  box.hidden = false;
+  const below = r.bottom + 14 + 170 < innerHeight;
+  tb.style.top = (below ? r.bottom + 14 : Math.max(10, r.top - 14 - tb.offsetHeight)) + 'px';
+  tb.style.left = Math.min(Math.max(10, r.left + r.width / 2 - tb.offsetWidth / 2), innerWidth - tb.offsetWidth - 10) + 'px';
+  tb.querySelector('[data-action=p46TNext]').focus();
+}
+function p46TourEnd() { const b = document.getElementById('p46Tour'); if (b) b.hidden = true; if (!S.settings.tourDone) { S.settings.tourDone = 1; save(); } }
+document.addEventListener('keydown', e => { const b = document.getElementById('p46Tour'); if (!b || b.hidden) return; if (e.key === 'Escape') { e.stopPropagation(); p46TourEnd(); } }, true);
+addEventListener('resize', () => { const b = document.getElementById('p46Tour'); if (b && !b.hidden) p46TourShow(); });
+// כרטיס בהגדרות: מה להציג במסך הראשי, סיור, נתוני דוגמה
+function p46SetCard() {
+  const H = p46Hide(), demo = S.transactions.some(x => x.demo), real = S.transactions.some(x => !x.demo);
+  return `<section class="card" id="p46Home"><h2>🏠 המסך הראשי</h2><p class="sub">מה להציג במסך "הבית שלי". מה שלא מסומן – מוסתר (אפשר להחזיר בכל רגע).</p>
+    <div class="p45-chk">${P46_PARTS.map(([k, n]) => `<label><input type="checkbox" class="p46-hp" value="${k}"${H[k] ? '' : ' checked'} style="width:auto"> ${n}</label>`).join('')}</div>
+    <div class="actions"><button type="button" class="btn sm" data-action="p46Tour">🧭 סיור קצר בתוכנה</button>${demo ? '<button type="button" class="btn sm danger" data-action="p46DemoDel">🧹 מחיקת נתוני הדוגמה</button>' : real ? '' : '<button type="button" class="btn sm" data-action="p46Demo">🧪 למלא נתוני דוגמה</button>'}</div></section>`;
+}
+{ const _setP46 = VIEWS.settings; VIEWS.settings = (...a) => _setP46(...a) + p46SetCard(); }
+document.addEventListener('change', e => {
+  if (!(e.target.matches && e.target.matches('#p46Home .p46-hp'))) return;
+  const H = { ...p46Hide() }; if (e.target.checked) delete H[e.target.value]; else H[e.target.value] = 1;
+  S.settings.homeHide = H; save(); toast(e.target.checked ? '✓ יוצג במסך הראשי' : 'הוסתר מהמסך הראשי');
+});
+Object.assign(ACTIONS, {
+  p46CheerX: () => { S.settings.cheerHid = today(); save(); render(); },
+  p46StartX: () => { S.settings.startHid = 1; save(); render(); },
+  p46Demo: () => p46DemoAdd(),
+  p46DemoDel: () => p46DemoDel(),
+  p46Tour: () => { p46TI = 0; if (ui.tab !== 'h40') { ui.tab = 'h40'; render(); } setTimeout(p46TourShow, 80); },
+  p46TNext: () => { if (p46TI >= P46_TOUR.length - 1) return p46TourEnd(); p46TI++; p46TourShow(); },
+  p46TPrev: () => { const vis = i => [...document.querySelectorAll(P46_TOUR[i][0])].some(e => e.getClientRects().length); let i = p46TI - 1; while (i > 0 && !vis(i)) i--; p46TI = Math.max(0, i); p46TourShow(); },
+  p46TEnd: () => p46TourEnd()
+});
+TIPS_K.push('בהגדרות, בכרטיס "המסך הראשי", בוחרים מה להציג במסך הבית – ויש שם גם סיור קצר בתוכנה.', 'בכרטיס "נעילה בסיסמה" אפשר לבחור אחרי כמה זמן בלי שימוש התוכנה תינעל לבד.');
+(() => { const st = document.createElement('style'); st.id = 'p46Css'; st.textContent = `
+  .p46-cheer{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:12px 0;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,#fff8e6,#f3fbf5);border:1px solid #f1dfa6;font-size:15px}
+  .p46-x{background:none;border:0;cursor:pointer;font-size:15px;opacity:.6;padding:4px 8px;color:inherit}.p46-x:hover{opacity:1}
+  .p46-start{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0;padding:12px 16px;border-radius:14px;border:2px dashed #b9c8f3;background:#f5f8ff}
+  .p46-start>span{font-size:26px}.p46-start>div:first-of-type{flex:1;min-width:240px}
+  .p46-start.demo{border-color:#f0c27a;background:#fff8ee}
+  .p46-lk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.p46-lk select{width:auto}
+  #p46Tour{position:fixed;inset:0;z-index:9500;pointer-events:none}#p46Tour[hidden]{display:none}
+  .p46-ring{position:fixed;border-radius:14px;box-shadow:0 0 0 4px #ffcf4a,0 0 0 9999px rgba(15,23,42,.55);transition:all .25s;pointer-events:none}
+  .p46-tb{position:fixed;width:min(340px,calc(100vw - 20px));background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.35);pointer-events:auto}
+  .p46-tt{margin:0 0 6px;font-size:16px;line-height:1.5}.p46-tn{font-size:12.5px;opacity:.7;margin-bottom:8px}
+  @media print{.p46-cheer,.p46-start,#p46Tour{display:none!important}}`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 46 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
