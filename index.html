@@ -6637,7 +6637,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612160903';
+const P18_BUILD = '202612162011';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -11031,6 +11031,84 @@ if (typeof pmOpen === 'function' && typeof topbar === 'function') {
   document.head.appendChild(st);
 }
 /* ---------- סוף שלב 48 ---------- */
+/* ---------- שלב 49: הצעת קטגוריות בהקלדה – הרשימה נבנית מכל הקטגוריות שכבר בשימוש, והתראה על שם דומה ---------- */
+// כל קטגוריה מסוג מסוים: מהרשימה השמורה + מכל העסקאות וההוראות הקבועות, מהנפוצה ביותר
+function p49Cats(types) {
+  const cnt = new Map();
+  types.forEach(type => {
+    (S.categories[type] || []).forEach(c => { if (c && !cnt.has(c)) cnt.set(c, 0); });
+    [...S.transactions, ...S.recurring].forEach(t => {
+      const c = (t.category || '').trim(); if (t.type !== type || !c || c === 'ללא קטגוריה') return;
+      cnt.set(c, (cnt.get(c) || 0) + 1);
+      if (!S.categories[type].includes(c)) S.categories[type].push(c); // תיקון הרשימה השמורה
+    });
+  });
+  return [...cnt].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'he')).map(x => x[0]);
+}
+function p49TypesOf(inp) {
+  const f = inp.form, l = inp.getAttribute('data-p49l') || inp.getAttribute('list') || '';
+  if (f && f.elements.type && /^(income|expense)$/.test(f.elements.type.value)) return [f.elements.type.value];
+  if (f && f.id === 'qaForm') return [ui.qaType || 'expense'];
+  if (l === 'cats-income' || l === 'cats-expense') return [l.slice(5)];
+  return ['expense', 'income'];
+}
+const p49Sel = 'input[name=category], input.sp-cat';
+document.addEventListener('focusin', e => {
+  const inp = e.target; if (!(inp.matches && inp.matches(p49Sel))) return;
+  if (!inp.hasAttribute('data-p49l')) inp.setAttribute('data-p49l', inp.getAttribute('list') || '');
+  let dl = document.getElementById('p49Cats'); if (!dl) { dl = document.createElement('datalist'); dl.id = 'p49Cats'; document.body.appendChild(dl); }
+  dl.innerHTML = p49Cats(p49TypesOf(inp)).map(c => `<option value="${esc(c)}">`).join('');
+  inp.setAttribute('list', 'p49Cats'); inp.setAttribute('autocomplete', 'off');
+});
+// שינוי סוג (הכנסה/הוצאה) מחזיר את הרשימה הנכונה בפעם הבאה שלוחצים
+document.addEventListener('change', e => {
+  const s = e.target; if (!(s.matches && s.matches('select[name=type]')) || !s.form) return;
+  const c = s.form.elements.category; if (c && c.matches && c.matches(p49Sel)) c.setAttribute('data-p49l', 'cats-' + s.value);
+}, true);
+// שם דומה לקטגוריה קיימת
+const p49Norm = s => (s || '').toLowerCase().replace(/[\s"'׳״`\-–_.,/\\()]+/g, '');
+function p49Dist(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let p = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; }
+  return p[b.length];
+}
+function p49Near(v, list) {
+  const n = p49Norm(v); if (n.length < 2) return '';
+  if (list.some(c => c === v.trim())) return '';
+  let best = '', bd = 9;
+  for (const c of list) {
+    const m = p49Norm(c); if (!m) continue;
+    const pre = (n.length >= 2 && m.startsWith(n)) || (m.length >= 3 && n.startsWith(m));
+    const d = m === n ? 0 : pre ? 1 : n.length >= 4 ? p49Dist(n, m) : 9, lim = n.length <= 6 ? 1 : 2;
+    if (d <= lim && d < bd) { bd = d; best = c; }
+  }
+  return best;
+}
+function p49Hint(inp) {
+  let h = inp.parentElement && inp.parentElement.querySelector(':scope > .p49-hint');
+  const v = inp.value.trim(), list = p49Cats(p49TypesOf(inp)), near = v ? p49Near(v, list) : '';
+  const isNew = v && !near && !list.includes(v) && v !== 'ללא קטגוריה';
+  if (!near && !isNew) { if (h) h.remove(); return; }
+  if (!h) { h = document.createElement('span'); h.className = 'p49-hint no-print'; inp.parentElement.appendChild(h); }
+  h.innerHTML = near ? `🤔 יש כבר קטגוריה דומה: <b>${esc(near)}</b> <button type="button" class="btn sm" data-p49use="${esc(near)}">להשתמש בה</button>`
+    : `➕ "${esc(v)}" היא קטגוריה חדשה. אם זו טעות – בחרו מהרשימה שנפתחת בלחיצה על השדה.`;
+}
+document.addEventListener('change', e => { const inp = e.target; if (inp.matches && inp.matches(p49Sel)) p49Hint(inp); });
+document.addEventListener('input', e => { const inp = e.target; if (!(inp.matches && inp.matches(p49Sel))) return; const h = inp.parentElement && inp.parentElement.querySelector(':scope > .p49-hint'); if (h) h.remove(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-p49use]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const h = b.closest('.p49-hint'), inp = h && h.parentElement.querySelector('input[name=category], input.sp-cat');
+  if (inp) { inp.value = b.getAttribute('data-p49use'); inp.dispatchEvent(new Event('input', { bubbles: true })); }
+  if (h) h.remove();
+}, true);
+(function () {
+  const st = document.createElement('style'); st.id = 'p49Css';
+  st.textContent = `.p49-hint{display:block;font-size:12.5px;margin-top:4px;color:var(--muted,#555);line-height:1.5}.p49-hint b{color:var(--primary);font-size:13px;white-space:nowrap}.p49-hint .btn{margin-inline-start:6px;padding:2px 8px}.split-row .p49-hint{flex-basis:100%}@media print{.p49-hint{display:none!important}}`;
+  document.head.appendChild(st);
+})();
+/* ---------- סוף שלב 49 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
