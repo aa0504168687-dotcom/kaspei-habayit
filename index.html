@@ -6637,7 +6637,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612132322';
+const P18_BUILD = '202612160903';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -10978,6 +10978,59 @@ TIPS_K.push('בהגדרות, בכרטיס "המסך הראשי", בוחרים מ
   .p46-tt{margin:0 0 6px;font-size:16px;line-height:1.5}.p46-tn{font-size:12.5px;opacity:.7;margin-bottom:8px}
   @media print{.p46-cheer,.p46-start,#p46Tour{display:none!important}}`; document.head.appendChild(st); })();
 /* ---------- סוף שלב 46 ---------- */
+/* ---------- שלב 47: מחיקת שורה בטבלת העסק – אפשר למחוק גם את ההוצאות עצמן מ"הוצאות והכנסות" ---------- */
+// ההוצאות (מכל השנים) ששייכות לשורה. שורה מאוחדת = כל השורות שבתוכה
+function p47RowTx(k) {
+  const b = p41B(), g = k.startsWith('g:') ? (b.groups || []).find(x => 'g:' + x.id === k) : null, keys = new Set(g ? g.members : [k]);
+  return S.transactions.filter(t => keys.has(p41TxKey(t, b)));
+}
+{
+  const _delP47 = ACTIONS.p41Del;
+  ACTIONS.p41Del = async el => {
+    const k = el.dataset.k; if (k.startsWith('x:')) return _delP47(el);
+    const b = p41B(), y = ui.p41Y || new Date().getFullYear(), r = p41Rows(y).find(x => x.k === k), n = r ? r.name : '';
+    const all = p47RowTx(k), yr = all.filter(t => t.date && t.date.startsWith(y + '-')), sum = L => money(Math.round(L.reduce((s, t) => s + (+t.amount || 0), 0)));
+    if (!all.length) return _delP47(el);
+    const opts = [{ v: 'hide', t: 'רק להוריד מהטבלה', s: 'ההוצאות נשארות ב"הוצאות והכנסות". אפשר להחזיר ב"סוגי הוצאות"' }];
+    if (yr.length) opts.push({ v: 'year', t: `למחוק גם מ"הוצאות והכנסות" – רק של ${y}`, s: `${yr.length} ${yr.length === 1 ? 'הוצאה' : 'הוצאות'} בסך ${sum(yr)}` });
+    if (all.length > yr.length) opts.push({ v: 'all', t: 'למחוק גם מ"הוצאות והכנסות" – מכל השנים', s: `${all.length} הוצאות בסך ${sum(all)}` });
+    const c = await p41Ask(`🗑 מחיקת "${esc(n)}"`, 'מה למחוק? אחרי המחיקה יופיע כפתור "↩ בטל" למקרה של טעות.', opts);
+    if (!c) return;
+    if (c === 'hide') { (b.rows[k] = b.rows[k] || {}).hide = true; save(); render(); toast(`"${n}" הורד מהטבלה. ההוצאות עצמן נשארו`); return; }
+    const L = c === 'all' ? all : yr, ids = new Set(L.map(t => t.id)), snap = JSON.stringify(S);
+    S.transactions = S.transactions.filter(t => !ids.has(t.id));
+    // גם סכומים שהוקלדו ידנית בשורה (באותה שנה, או בכל השנים)
+    const ks = k.startsWith('g:') ? [k, ...((b.groups || []).find(x => 'g:' + x.id === k) || { members: [] }).members] : [k];
+    ks.forEach(kk => { const o = b.over[kk]; if (!o) return; Object.keys(o).forEach(m => { if (c === 'all' || m.startsWith(y + '-')) delete o[m]; }); if (!Object.keys(o).length) delete b.over[kk]; });
+    if (c === 'all' || k.startsWith('c:')) (b.rows[k] = b.rows[k] || {}).hide = true;
+    save(); render();
+    undoToast(`🗑 נמחקו ${L.length} ${L.length === 1 ? 'הוצאה' : 'הוצאות'} של "${n}" (${sum(L)})`, () => { S = normalize(JSON.parse(snap)); save(); render(); toast('המחיקה בוטלה – הכול חזר'); });
+  };
+}
+/* ---------- סוף שלב 47 ---------- */
+/* ---------- שלב 48: מצגת סיכום (חודשית או שנתית) – חזרה למסך "הבית שלי" ולמסך "דוחות" ----------
+   מאז העיצוב החדש (שלב 40) הכפתורים היו רק בתצוגה המפורטת ("לוח מחוונים"), שכבר לא נפתחת לבד. */
+if (typeof pmOpen === 'function' && typeof topbar === 'function') {
+  const _tbP48 = topbar;
+  topbar = function (title, extra = '') {
+    const h = _tbP48(title, extra);
+    if (title !== 'הבית שלי' && title !== 'דוחות') return h;
+    const i = h.indexOf('<div class="tb-tools'); if (i < 0) return h;
+    const j = h.indexOf('>', i) + 1;
+    // עטיפה (לא כפתור ישיר) – כדי ששכבת "מראה נקי" לא תעביר את הכפתורים לתפריט "⋯ עוד"
+    const g = `<span class="p48-pm no-print" role="group" aria-label="מצגת סיכום במסך מלא"><span class="p48-l" aria-hidden="true">🖥️ מצגת</span><button type="button" class="btn sm" data-action="pmOpen" data-mode="month" title="סיכום החודש במסך מלא – לשיחה המשותפת">חודשית</button><button type="button" class="btn sm" data-action="pmOpen" data-mode="year" title="סיכום השנה במסך מלא">שנתית</button></span>`;
+    return h.slice(0, j) + g + h.slice(j);
+  };
+  Object.assign(ACTIONS, { p48PmMonth: () => pmOpen('month'), p48PmYear: () => pmOpen('year') });
+  if (typeof P40_MAP !== 'undefined' && P40_MAP.sum) P40_MAP.sum.push(['מצגת חודשית', '', 'p48PmMonth', 'מצגת סיכום חודש מסך מלא שקופיות'], ['מצגת שנתית', '', 'p48PmYear', 'מצגת סיכום שנה שנתי מסך מלא שקופיות']);
+  const st = document.createElement('style'); st.id = 'p48Css';
+  st.textContent = `.p48-pm{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 8px;border-radius:12px;background:color-mix(in srgb,#2f6fe4 9%,transparent);border:1px solid color-mix(in srgb,#2f6fe4 22%,transparent)}
+  .p48-l{font-size:13px;font-weight:700;color:#2457b8;margin-inline-end:2px;white-space:nowrap}
+  .p48-pm .btn{padding-inline:10px}
+  @media print{.p48-pm{display:none!important}}`;
+  document.head.appendChild(st);
+}
+/* ---------- סוף שלב 48 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
