@@ -1,0 +1,202 @@
+/* ===== 15/12/2026: "עיצוב נקי" – שכבה מעל האתר הקיים =====
+   כל הכללים כאן פועלים רק כש-<html data-clean="1">. כיבוי: בתפריט ⚙ ← "לחזור לעיצוב הקודם".
+   לא משנה שום לשונית, נתון או כפתור – רק איך הדברים מוצגים: פס עליון אחד, תפריט צד פשוט, פחות שורות מעל התוכן. */
+
+/* --- צבעים רגועים (רק בסגנון "רגוע ונקי"; בכהה ובגדול – הצבעים שלהם נשארים) --- */
+html[data-clean="1"][data-style="calm"]{
+  --surface:#fff; --border:#e6e3da;
+  --shadow:0 1px 2px rgba(31,45,43,.05),0 6px 18px -12px rgba(31,45,43,.18);
+}
+html[data-clean="1"][data-style="calm"] body{background:var(--bg)}
+
+/* --- הפס הירוק העליון יורד; הלוגו עובר לפס הלבן --- */
+html[data-clean="1"] body > header{display:none}
+html[data-clean="1"] .titlebar{position:sticky!important;top:0;z-index:40!important;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:none}
+html[data-clean="1"] .titlebar .wrap{display:flex;align-items:center;gap:16px;padding-top:10px!important;padding-bottom:10px!important;flex-wrap:nowrap}
+html[data-clean="1"] .titlebar h1,html[data-clean="1"] .titlebar .sub{display:none!important}
+html[data-clean="1"] .titlebar .wrap > div:first-child{flex:0 0 auto}
+html[data-clean="1"] .clean-brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;cursor:pointer;color:var(--text);font:inherit;text-align:right}
+html[data-clean="1"] .clean-brand svg{flex:none}
+html[data-clean="1"] .clean-brand b{display:block;font-size:1.05rem;line-height:1.1;color:var(--accent)}
+html[data-clean="1"] .clean-brand small{display:block;font-size:.78rem;color:var(--muted)}
+html[data-clean="1"] .titlebar .tools{position:relative;flex:1 1 auto;flex-wrap:nowrap;justify-content:flex-start;gap:10px}
+html[data-clean="1"] #gq{flex:1 1 auto;max-width:560px;margin-inline:auto;height:42px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);padding-inline:18px}
+html[data-clean="1"] #gq:focus{background:var(--surface);border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+html[data-clean="1"] body.scrolled .titlebar .wrap{padding-top:8px!important;padding-bottom:8px!important}
+html[data-clean="1"] .mini-contact{display:none!important}
+
+/* כפתור ⚙ והחלון שלו */
+html[data-clean="1"] .clean-gear{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:1.15rem;cursor:pointer;display:grid;place-items:center}
+html[data-clean="1"] .clean-gear:hover,html[data-clean="1"] .clean-gear[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+html[data-clean="1"] .clean-panel{position:absolute;top:calc(100% + 10px);left:0;z-index:60;width:290px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;box-shadow:0 18px 40px -20px rgba(0,0,0,.35)}
+html[data-clean="1"] .clean-panel[hidden]{display:none}
+html[data-clean="1"] .clean-panel .cp-h{font-size:.8rem;color:var(--muted);font-weight:700;margin:0 4px 8px}
+html[data-clean="1"] .clean-panel .cp-body{display:flex;flex-direction:column;gap:6px}
+html[data-clean="1"] .clean-panel .cp-body > *{width:100%;justify-content:center}
+html[data-clean="1"] .clean-panel .cp-body .fsz{display:flex;gap:6px}
+html[data-clean="1"] .clean-panel .cp-body .fsz button{flex:1}
+html[data-clean="1"] .clean-panel .cp-old{margin-top:10px;width:100%;background:none;border:0;border-top:1px solid var(--border);padding:10px 4px 2px;color:var(--muted);font:inherit;font-size:.85rem;cursor:pointer;text-align:center}
+html[data-clean="1"] .clean-panel .cp-old:hover{color:var(--accent)}
+html[data-clean="1"] #xHealthBtn{flex:none}
+
+/* --- תפריט הצד: שורות פשוטות, בלי משפטי הסבר ובלי צבע לכל קובייה --- */
+html[data-clean="1"] .layout{gap:28px}
+html[data-clean="1"] .side{top:76px!important;background:var(--surface);border:1px solid var(--border)!important;border-radius:14px!important;box-shadow:none!important;padding:10px!important}
+/* 15/12/2026 (בקשת ישעיה): הקוביות הצבעוניות בתפריט חזרו כמו שהיו – עם הצבע וההסבר הקצר. כאן רק "⭐ שלי" מעליהן */
+
+/* "⭐ שלי" – קיצורי הדרך עברו לראש התפריט */
+html[data-clean="1"] .clean-mine .cm-t{font-size:.75rem;font-weight:700;color:var(--muted);margin:6px 12px 4px;letter-spacing:.02em}
+html[data-clean="1"] .clean-mine .cm-row{display:flex;align-items:center;border-radius:10px}
+html[data-clean="1"] .clean-mine .cm-row:hover{background:var(--surface-2)}
+html[data-clean="1"] .clean-mine .cm-row > button[data-sect]{flex:1;display:flex;align-items:center;gap:10px;padding:7px 12px;font-size:.9rem;background:none}
+html[data-clean="1"] .clean-mine .cm-row > button[data-sect]:hover{background:none}
+html[data-clean="1"] .clean-mine .cm-row > button[aria-current="true"]{color:var(--accent);font-weight:700;background:none;box-shadow:none}
+html[data-clean="1"] .clean-mine .cm-del{width:auto!important;padding:4px 10px!important;color:var(--muted);font-size:.75rem!important;opacity:0}
+html[data-clean="1"] .clean-mine .cm-row:hover .cm-del,html[data-clean="1"] .clean-mine .cm-del:focus-visible{opacity:1}
+html[data-clean="1"] .clean-mine .cm-del:hover{color:#b91c1c;background:none}
+html[data-clean="1"] .clean-mine .cm-empty{font-size:.8rem;color:var(--muted);padding:2px 12px 6px}
+html[data-clean="1"] .clean-mine .cm-add{font-size:.82rem!important;color:var(--accent)!important;padding:6px 12px!important}
+html[data-clean="1"] .clean-mine .cm-sep{border-top:1px solid var(--border);margin:8px 6px 4px}
+
+/* --- מעל התוכן: הקיצורים כבר בתפריט, והסינון לפי חברה – רק בלשוניות שהוא שייך אליהן --- */
+html[data-clean="1"] #quickSlot{display:none!important}
+html[data-clean="1"] .cobar[aria-hidden="true"],html[data-clean="1"] .cobar.clean-hide{display:none!important}
+html[data-clean="1"] .cobar{padding-bottom:16px}
+html[data-clean="1"] .cobar .chip{border-radius:999px}
+
+/* --- תוכן: כרטיסים לבנים, קו דק, הרבה אוויר --- */
+html[data-clean="1"][data-style="calm"] .blk,html[data-clean="1"][data-style="calm"] .icard,html[data-clean="1"][data-style="calm"] #xMorning{background:var(--surface);border:1px solid var(--border)!important;border-radius:14px;box-shadow:none!important}
+html[data-clean="1"] .sec-title{font-size:1.35rem;font-weight:700;margin-bottom:18px}
+html[data-clean="1"] .home-hi{margin-bottom:22px}
+html[data-clean="1"] .home-hi h2{font-size:1.7rem!important;font-weight:700!important;color:var(--text)!important;font-family:inherit!important}
+html[data-clean="1"] #s-home > *{margin-bottom:20px}
+html[data-clean="1"] .deck-promo{display:none!important}
+html[data-clean="1"][data-style="calm"] table{border-collapse:collapse}
+html[data-clean="1"][data-style="calm"] thead th{position:sticky;top:62px;z-index:2;background:var(--surface-2);font-weight:700;color:var(--text);border-bottom:1px solid var(--border)}
+html[data-clean="1"][data-style="calm"] tbody td{border-color:var(--border)}
+html[data-clean="1"] footer{background:none!important;border-top:1px solid var(--border);color:var(--muted)}
+
+/* --- טלפון --- */
+@media (max-width:860px){
+  html[data-clean="1"] .titlebar .wrap{flex-wrap:wrap;gap:10px}
+  html[data-clean="1"] .titlebar .wrap > div:first-child{flex:1 1 auto}
+  html[data-clean="1"] .titlebar .tools{order:3;flex:1 1 100%}
+  html[data-clean="1"] #gq{max-width:none;margin:0}
+  /* התפריט = פס אחד שגוללים הצידה: קודם "שלי", אחר כך הקוביות */
+  html[data-clean="1"] .side{position:static!important;display:flex!important;flex-wrap:nowrap!important;gap:6px;padding:6px!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;border-radius:12px!important;margin-bottom:14px}
+  html[data-clean="1"] .side::-webkit-scrollbar{display:none}
+  html[data-clean="1"] .clean-mine{display:contents}
+  html[data-clean="1"] .clean-mine .cm-t,html[data-clean="1"] .clean-mine .cm-empty,html[data-clean="1"] .clean-mine .cm-add,html[data-clean="1"] .clean-mine .cm-del{display:none!important}
+  html[data-clean="1"] .clean-mine .cm-sep{flex:none;width:1px;margin:4px 2px;border:0;background:var(--border)}
+  html[data-clean="1"] .clean-mine .cm-row{flex:none;border:1px solid var(--border);border-radius:999px;background:var(--surface-2)}
+  html[data-clean="1"] .clean-mine .cm-row > button[data-sect]{padding:6px 12px;font-size:.85rem;white-space:nowrap}
+  html[data-clean="1"] .side .hero,html[data-clean="1"] .side .homebtn{flex:none;width:auto!important;white-space:nowrap;border:1px solid var(--border)!important;border-radius:999px!important;padding:6px 12px!important;margin:0!important}
+  html[data-clean="1"] .side .hero b{font-size:.85rem}
+  html[data-clean="1"] .side .hero small{display:none!important}
+  html[data-clean="1"] .side .hero::before,html[data-clean="1"] .side .hero::after{display:none!important}
+  html[data-clean="1"] .side .hero-ic,html[data-clean="1"] .side .nav-ico{width:18px;height:18px;font-size:.85rem}
+  html[data-clean="1"] .clean-panel{left:0;right:auto;width:min(290px,92vw)}
+}
+@media print{html[data-clean="1"] .clean-gear,html[data-clean="1"] .clean-panel,html[data-clean="1"] .clean-brand{display:none!important}}
+html[data-clean="1"].clean-athome #xCrumbs{display:none!important}
+
+/* --- 15/12/2026: קצת יותר צבע וחיות --- */
+/* פס צבע דק בתחתית הפס העליון – הירוק והכתום של הלוגו */
+html[data-clean="1"] .titlebar{border-bottom:0;box-shadow:0 1px 0 var(--border)}
+html[data-clean="1"] .titlebar::after{content:"";position:absolute;inset:auto 0 0 0;height:3px;background:linear-gradient(90deg,#d9844b,#e9b872 35%,#2f4a3f 100%)}
+/* "מה מחכה לי היום" – לכל מספר צבע משלו */
+html[data-clean="1"] #xMorning .x-stat{border:0!important;border-radius:14px;padding:12px 10px;transition:transform .15s ease,box-shadow .15s ease}
+html[data-clean="1"] #xMorning .x-stat:hover{transform:translateY(-2px);box-shadow:0 8px 18px -12px rgba(0,0,0,.35)}
+html[data-clean="1"] #xMorning .x-stat[data-xmorn="mine"]{background:#e6f2ec!important;color:#1f5c43}
+html[data-clean="1"] #xMorning .x-stat[data-xmorn="snz"]{background:#e8eefb!important;color:#2a4a8a}
+html[data-clean="1"] #xMorning .x-stat[data-xmorn="open"]{background:#fdf1e3!important;color:#8a4b12}
+html[data-clean="1"] #xMorning .x-stat[data-xmorn="old"]{background:#fcebea!important;color:#9b2a1f}
+html[data-clean="1"] #xMorning .x-stat b{font-size:1.6rem;color:inherit!important}
+html[data-clean="1"] #xMorning .x-stat small{color:inherit;opacity:.85}
+html[data-clean="1"] #xMorning .x-mh::before{content:"☀️ "}
+/* כרטיסים וכפתורים מגיבים קלות למעבר עכבר */
+html[data-clean="1"] .icard,html[data-clean="1"] .tile,html[data-clean="1"] .portal,html[data-clean="1"] .fbry-card{transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+html[data-clean="1"] .icard:hover,html[data-clean="1"] .tile:hover,html[data-clean="1"] .fbry-card:hover{transform:translateY(-2px);box-shadow:0 10px 22px -16px rgba(31,45,43,.45)}
+/* כותרת לשונית עם קו צבע קטן מתחתיה */
+html[data-clean="1"] .sec-title{position:relative;padding-bottom:10px}
+html[data-clean="1"] .sec-title::after{content:"";position:absolute;bottom:0;right:0;width:56px;height:3px;border-radius:3px;background:linear-gradient(90deg,#d9844b,#2f4a3f)}
+@media (prefers-reduced-motion: reduce){html[data-clean="1"] *{transition:none!important;transform:none!important}}
+/* התפריט נכנס במסך אחד גם עם "⭐ שלי": ההסבר הקצר בכל קובייה – עד שתי שורות, ושורות "שלי" צפופות יותר */
+@media (min-width:861px){
+  html[data-clean="1"] .side .hero small{display:none!important}   /* 15/12/2026 (בקשת ישעיה): בלי ההסבר מתחת לקובייה – רק השם והצבע */
+  html[data-clean="1"] .clean-mine .cm-row > button[data-sect]{padding:5px 12px}
+  html[data-clean="1"] .clean-mine .cm-t{margin:4px 12px 2px}
+  html[data-clean="1"] .clean-mine .cm-sep{margin:6px 6px 2px}
+}
+
+/* --- 15/12/2026: "🔖 הסימניות שלי" – כל סימנייה כפס צבעוני בצבע הקובייה שלה --- */
+html[data-clean="1"] .clean-mine .cm-t:first-child{font-size:.85rem;color:var(--text);margin:4px 8px 6px}
+html[data-clean="1"] .clean-mine .cm-row{--g:#56625f;--gb:#eef0ee;background:var(--gb);border-inline-start:4px solid var(--g);border-radius:10px;margin:0 0 5px}
+html[data-clean="1"] .clean-mine .cm-row[data-g="top"]{--g:#4a7a45;--gb:#e4efdf}
+html[data-clean="1"] .clean-mine .cm-row[data-g="cos"]{--g:#2f5687;--gb:#e1eaf5}
+html[data-clean="1"] .clean-mine .cm-row[data-g="pension"]{--g:#8a6a2c;--gb:#f3ead6}
+html[data-clean="1"] .clean-mine .cm-row[data-g="calcs"]{--g:#a8632e;--gb:#f7e9da}
+html[data-clean="1"] .clean-mine .cm-row[data-g="learn"]{--g:#6b4485;--gb:#ece4f3}
+html[data-clean="1"] .clean-mine .cm-row:hover{background:var(--gb);filter:brightness(.97)}
+html[data-clean="1"] .clean-mine .cm-row > button[data-sect]{color:var(--g);font-weight:600}
+html[data-clean="1"] .clean-mine .cm-row > button[aria-current="true"]{color:var(--g);font-weight:800}
+html[data-clean="1"] .clean-mine .cm-row:has(> button[aria-current="true"]){box-shadow:0 0 0 2px var(--g) inset}
+html[data-clean="1"] .clean-mine .cm-row .nav-ico{filter:none;opacity:1}
+@media (max-width:860px){
+  html[data-clean="1"] .clean-mine .cm-row{margin:0;border-radius:999px;border:1px solid var(--g);border-inline-start-width:4px;background:var(--gb)}
+}
+
+/* --- 15/12/2026: פריסה על כל המסך – בלי שוליים ריקים בצדדים ובלמטה (בקשת ישעיה) --- */
+@media (min-width:861px){
+  html[data-clean="1"] .wrap.layout,html[data-clean="1"] .titlebar .wrap,html[data-clean="1"] footer .wrap{max-width:none!important;padding-inline:clamp(16px,2vw,40px)!important}
+  html[data-clean="1"] .layout{grid-template-columns:clamp(240px,15vw,300px) minmax(0,1fr)!important;gap:clamp(20px,1.8vw,36px)!important;min-height:calc(100vh - 64px);align-items:stretch!important}
+  html[data-clean="1"] .layout > .content{display:flex;flex-direction:column}
+  html[data-clean="1"] #dataSections{flex:1 1 auto;display:flex;flex-direction:column}
+  html[data-clean="1"] #dataSections > .sect.active{flex:1 1 auto}
+  /* תפריט הצד – לכל הגובה, והקוביות מתפרסות עליו */
+  html[data-clean="1"] .side{align-self:start;min-height:calc(100vh - 88px);display:flex!important;flex-direction:column}
+  html[data-clean="1"] .side .hero{flex:1 1 0;max-height:96px;padding:14px 14px!important;margin-bottom:8px!important}
+  html[data-clean="1"] .side .hero b{font-size:1.02rem}
+  html[data-clean="1"] .side .homebtn{padding:12px 14px!important}
+  /* עמוד הבית מתפרס על כל הגובה */
+  html[data-clean="1"] #s-home.active{display:flex!important;flex-direction:column;gap:clamp(16px,2.2vh,30px);padding:clamp(20px,2.4vw,36px)!important}
+  html[data-clean="1"] #s-home > *{margin:0!important}
+  html[data-clean="1"] #s-home .home-hi h2{font-size:clamp(1.7rem,2.1vw,2.3rem)!important}
+  html[data-clean="1"] #xMorning{padding:clamp(16px,2vh,26px) clamp(16px,1.6vw,28px)!important;flex:0 0 auto}
+  html[data-clean="1"] #xMorning .x-mh{font-size:clamp(1.1rem,1.2vw,1.35rem);margin-bottom:12px}
+  html[data-clean="1"] #xMorning .x-mrow{gap:clamp(10px,1vw,18px)!important}
+  html[data-clean="1"] #xMorning .x-stat{padding:clamp(14px,2.6vh,30px) 12px!important}
+  html[data-clean="1"] #xMorning .x-stat b{font-size:clamp(1.7rem,2.4vw,2.6rem)!important}
+  html[data-clean="1"] #xMorning .x-stat small{font-size:clamp(.82rem,.8vw,.95rem)}
+  html[data-clean="1"] #s-home .blk{padding:clamp(16px,2vh,26px) clamp(16px,1.6vw,28px)!important}
+  html[data-clean="1"] #s-home .blk-title{font-size:clamp(1.05rem,1.1vw,1.25rem);margin-bottom:14px}
+  html[data-clean="1"] #s-home .blk a,html[data-clean="1"] #s-home .blk .portal{min-height:clamp(54px,7vh,84px)}
+  html[data-clean="1"] .home-note{padding:clamp(10px,1.6vh,16px) 18px;font-size:1rem}
+}
+/* כניסה מהירה לחברות – ממלאת את שארית הגובה בעמוד הבית: 6 אריחים גדולים בשורה (3 במסך צר) */
+@media (min-width:861px){
+  html[data-clean="1"] #s-home .blk:last-child{flex:1 1 auto;display:flex;flex-direction:column}
+  html[data-clean="1"] #s-home .portals{flex:1 1 auto;grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-auto-rows:minmax(clamp(80px,13vh,190px),1fr);gap:clamp(10px,1vw,18px)!important}
+  html[data-clean="1"] #s-home .portal{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;border-radius:16px;position:relative;font-size:1.05rem}
+  html[data-clean="1"] #s-home .portal .cobadge{width:clamp(38px,3.2vw,56px)!important;height:clamp(38px,3.2vw,56px)!important;font-size:clamp(1.1rem,1.5vw,1.6rem)!important;border-radius:14px!important}
+  html[data-clean="1"] #s-home .portal b{font-size:clamp(1rem,1.1vw,1.25rem)}
+  html[data-clean="1"] #s-home .portal i{position:absolute;top:10px;left:12px}
+}
+@media (min-width:861px) and (max-width:1280px){html[data-clean="1"] #s-home .portals{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+
+/* --- 16/12/2026: הסימניות – קוביות עומדות (סמל למעלה, שם למטה), שתיים בשורה --- */
+@media (min-width:861px){
+  html[data-clean="1"] .clean-mine .cm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:2px 4px 8px}
+  html[data-clean="1"] .clean-mine .cm-grid .cm-row{position:relative;margin:0;border-inline-start:0;border:1px solid color-mix(in srgb,var(--g) 30%,transparent);border-top:4px solid var(--g);border-radius:12px;min-height:clamp(84px,10vh,112px);display:flex}
+  html[data-clean="1"] .clean-mine .cm-grid .cm-row > button[data-sect]{flex:1;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:10px 6px!important;text-align:center;font-size:.85rem;line-height:1.25;white-space:normal}
+  html[data-clean="1"] .clean-mine .cm-grid .cm-row .nav-ico{width:36px;height:36px;border-radius:10px;background:#fff!important;display:grid!important;place-items:center;font-size:1.15rem;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  html[data-clean="1"] .clean-mine .cm-grid .cm-del{position:absolute;top:2px;left:2px;padding:2px 6px!important}
+  html[data-clean="1"] .clean-mine .cm-grid .cm-row:hover{transform:translateY(-1px);filter:none;box-shadow:0 6px 14px -10px rgba(0,0,0,.4)}
+}
+@media (max-width:860px){html[data-clean="1"] .clean-mine .cm-grid{display:contents}}
+
+/* 17/12/2026: כותרות שני חלקי התפריט – בטלפון (פס אופקי) כתווית קטנה */
+html[data-clean="1"] .side .nav-part{flex:none}
+@media (max-width:860px){
+  html[data-clean="1"] .side .nav-part{margin:0 4px;padding:6px 8px;border:0;border-radius:999px;background:#f3f1ea;font-size:.72rem;white-space:nowrap;align-self:center}
+}
