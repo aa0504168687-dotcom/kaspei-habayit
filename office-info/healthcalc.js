@@ -1,7 +1,7 @@
 /* ===== מחשבון ביטוח בריאות (19/11/2026) =====
-   בוחרים בני משפחה (גיל, מין, תפקיד), מסמנים כיסויים, בוחרים חברות ואחוז הנחה – ומקבלים מחיר חודשי
+   בוחרים בני משפחה (גיל, זכר/נקבה, תפקיד), מסמנים כיסויים, בוחרים חברות ואחוז הנחה – ומקבלים מחיר חודשי
    לכל חברה והשוואה ביניהן.
-   המחירים: טבלה אחת של שורות מחיר (כיסוי + חברה + טווח גילאים + מין/תפקיד אם רלוונטי).
+   המחירים: טבלה אחת של שורות מחיר (כיסוי + חברה + טווח גילאים + זכר/נקבה/תפקיד אם רלוונטי).
    - ישעיה מוסיף/מתקן מחירים ידנית בתוך המחשבון – נשמר בשרת (data_hprices.json) ומשותף לכל העובדים.
    כל השמות הגלובליים בקובץ מתחילים ב-hc / HC, כדי לא להתנגש בשמות של index.html (שם כפול מפיל את כל הדף). */
 
@@ -86,7 +86,7 @@ function hcCovT(id){ return id === "ci" ? `${hcCov("ci").t} – פיצוי ${hcI
 const HC_SMS = [["n", "לא מעשן"], ["s", "מעשן"]];
 const hcSm = per => per.sm === "s" ? "s" : "n";
 const hcSmTxt = s => ({n: "לא מעשן", s: "מעשן"})[s] || "";
-/* שורת המחיר המתאימה לאדם: גיל בטווח, מין ותפקיד אם צוינו. אם יש כמה – הכי ספציפית ואז הטווח הצר */
+/* שורת המחיר המתאימה לאדם: גיל בטווח, זכר/נקבה ותפקיד אם צוינו. אם יש כמה – הכי ספציפית ואז הטווח הצר */
 function hcFind(cov, co, per){
   const age = +per.age;
   /* מעשן/לא מעשן: שורה עם עישון מצוין מתאימה רק לאותו מצב; שורה בלי עישון מתאימה לשניהם */
@@ -233,7 +233,7 @@ function hcPeopleHtml(){
   return HC.people.map((p, i) => `<div class="hc-per">
     <select data-hcp="${i}|role" aria-label="תפקיד">${Object.entries(HC_ROLES).map(([k, l]) => `<option value="${k}"${p.role === k ? " selected" : ""}>${l}</option>`).join("")}</select>
     <label>גיל <input type="number" min="0" max="120" data-hcp="${i}|age" value="${hcE(p.age)}"></label>
-    <select data-hcp="${i}|sex" aria-label="מין"><option value="m"${p.sex === "m" ? " selected" : ""}>זכר</option><option value="f"${p.sex === "f" ? " selected" : ""}>נקבה</option></select>
+    <select data-hcp="${i}|sex" aria-label="זכר/נקבה"><option value="m"${p.sex === "m" ? " selected" : ""}>זכר</option><option value="f"${p.sex === "f" ? " selected" : ""}>נקבה</option></select>
     <select data-hcp="${i}|sm" aria-label="עישון">${HC_SMS.map(([k, l]) => `<option value="${k}"${hcSm(p) === k ? " selected" : ""}>${l}</option>`).join("")}</select>
     ${HC.people.length > 1 ? `<button type="button" class="vid-x" data-hcdel="${i}" title="הסרה">✕</button>` : ""}</div>`).join("");
 }
@@ -379,7 +379,7 @@ function hcTbl(){
   const sel = (attr, cur, opts) => `<select ${attr}><option value="">הכול</option>${opts.map(([v, l]) => `<option value="${hcE(v)}"${v === cur ? " selected" : ""}>${hcE(l)}</option>`).join("")}</select>`;
   const who = r => [r.sex === "m" ? "זכר" : r.sex === "f" ? "נקבה" : "", r.role ? HC_ROLES[r.role] : ""].filter(Boolean).join(", ") || "כולם";
   const val = r => r.na ? "לא נמכר" : r.same ? `כלול ב${hcCov(r.same).t}` : (r.price == null || r.price === "" ? "—" : hcNis(+r.price) + (r.cov === "ci" ? ` ל-${hcInt(HC_CI_UNIT)} ₪` : ""));
-  box.innerHTML = `<h4 style="margin:14px 0 4px">📋 כל שורות המחיר</h4><p class="muted">${hcAdmin() ? "כל שינוי נשמר בשרת ומתעדכן אצל כל העובדים. כאן גם מחירים מיוחדים (לפי מין / תפקיד) – \"➕ הוספת מחירים\"." : "רק ישעיה יכול לעדכן מחירים."}
+  box.innerHTML = `<h4 style="margin:14px 0 4px">📋 כל שורות המחיר</h4><p class="muted">${hcAdmin() ? "כל שינוי נשמר בשרת ומתעדכן אצל כל העובדים. כאן גם מחירים מיוחדים (לפי זכר/נקבה / תפקיד) – \"➕ הוספת מחירים\"." : "רק ישעיה יכול לעדכן מחירים."}
     ${all.length ? "" : " עדיין אין מחירים במחשבון."}</p>
     <div class="hc-act"><label>כיסוי ${sel("data-hcf=\"cov\"", HC.fcov, hcCovList().map(c => [c.id, c.t]))}</label>
       <label>חברה ${sel("data-hcf=\"co\"", HC.fco, hcCos().map(c => [c, c]))}</label>
@@ -413,7 +413,7 @@ function hcModal(title, r, onSave){
      <label>חברה<select name="co">${coOpts}</select></label>
      <div class="rk-row"><label>מגיל<input type="number" name="from" min="0" max="120" value="${hcE(r.from ?? "")}"></label><label>עד גיל<input type="number" name="to" min="0" max="120" value="${hcE(r.to ?? "")}"></label></div>
      <label>מחיר חודשי (₪) <small class="muted">– במחלות קשות: המחיר לכל ${hcInt(HC_CI_UNIT)} ₪ פיצוי</small><input type="number" name="price" step="0.01" min="0" value="${hcE(r.price ?? "")}"></label>
-     <div class="rk-row"><label>מין<select name="sex"><option value="">כולם</option><option value="m"${r.sex === "m" ? " selected" : ""}>זכר</option><option value="f"${r.sex === "f" ? " selected" : ""}>נקבה</option></select></label>
+     <div class="rk-row"><label>זכר/נקבה<select name="sex"><option value="">כולם</option><option value="m"${r.sex === "m" ? " selected" : ""}>זכר</option><option value="f"${r.sex === "f" ? " selected" : ""}>נקבה</option></select></label>
        <label>תפקיד<select name="role"><option value="">כולם</option>${Object.entries(HC_ROLES).map(([k, l]) => `<option value="${k}"${r.role === k ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>
      <label class="ed-delrow"><input type="checkbox" name="na"${r.na ? " checked" : ""}> החברה לא מוכרת את הכיסוי הזה לגילאים האלה</label>
      <label>הערה (לא חובה)<input name="note" value="${hcE(r.note || "")}" placeholder="למשל: לפי מחירון 01/2026"></label>
@@ -466,7 +466,7 @@ function hcRerender(){
 
 /* ---------- ✏️ מילוי מחירים לפי חברה (רק לישעיה) ----------
    טבלה אחת לכל חברה: שורה לכל טווח גילאים, עמודה לכל כיסוי. מחלות קשות – טבלה נפרדת עם גבר / אישה.
-   בשמירה שורות סמוכות עם אותו מחיר מתאחדות. מחירים מיוחדים (לפי תפקיד / מין / "כלול ב…") נשארים כמו שהם ונערכים בטבלה למטה. */
+   בשמירה שורות סמוכות עם אותו מחיר מתאחדות. מחירים מיוחדים (לפי תפקיד / זכר/נקבה / "כלול ב…") נשארים כמו שהם ונערכים בטבלה למטה. */
 const HC_GCOVS = () => hcCovList().filter(c => c.id !== "ci");
 const HC_BANDS = [[0, 20], [21, 30], [31, 40], [41, 50], [51, 55], [56, 60], [61, 65], [66, 70], [71, HC_MAXAGE]];
 const HC_CIBANDS = [[0, 17], ...Array.from({length: HC_MAXAGE - 17}, (_, i) => [18 + i, 18 + i])];
@@ -498,7 +498,7 @@ function hcGridLoad(co){
   const v = {}, na = {};
   HC_GCOVS().forEach(c => { if (mine.some(r => r.cov === c.id && r.na)) na[c.id] = 1; v[c.id] = bands.map(b => str(find(main.filter(r => r.cov === c.id), b))); });
   /* מחלות קשות: גבר/אישה × מעשן/לא מעשן. שורה בלי עישון מתאימה לשניהם (מוצגת בשתי העמודות, והשמירה מאחדת) */
-  /* שורה בלי מין (מחיר אחד לכולם) מוצגת אצל הגבר וגם אצל האישה – אחרת היא לא נראית בטבלה ונמחקת בשמירה */
+  /* שורה בלי זכר/נקבה (מחיר אחד לכולם) מוצגת אצל הגבר וגם אצל האישה – אחרת היא לא נראית בטבלה ונמחקת בשמירה */
   const cell = (s, b, sm) => str(find(ci.filter(r => r.sex === s && r.sm === sm), b) || find(ci.filter(r => r.sex === s && !r.sm), b) || find(ci.filter(r => !r.sex && !r.sm), b));
   const cis = cib.map(b => ({
     m: cell("m", b, "n"), ms: cell("m", b, "s"),
@@ -527,7 +527,7 @@ function hcGridHtml(){
     <p class="muted">בוחרים חברה וממלאים מחיר חודשי (₪, לפני הנחה) לכל טווח גילאים ולכל כיסוי – כמו בתעריפון. תא ריק = אין מחיר. אפשר להעתיק בלוק מאקסל ולהדביק לתוך תא – הוא מתפזר שמאלה ולמטה. "בסיס" = מחיר אחד לתרופות, השתלות וניתוחים בחו"ל יחד.
       לכל כיסוי יכולים להיות גילאים אחרים: אפשר שורות 21–25 ו-26–30 לכיסוי אחד, ושורה 21–30 לכיסוי אחר – רק שבאותו כיסוי הטווחים לא יחפפו. נוח יותר? <b>⬇️ הורדה לאקסל</b>, מתקנים, ו<b>⬆️ העלאה מאקסל</b>.</p>
     <div class="chips">${tabs}</div>
-    ${spec ? `<p class="hc-src">ל${hcE(co)} יש עוד ${spec} מחירים מיוחדים (לפי תפקיד / מין / "כלול ב…") – הם נשמרים כמו שהם ונערכים בטבלת המחירים למטה.</p>` : ""}
+    ${spec ? `<p class="hc-src">ל${hcE(co)} יש עוד ${spec} מחירים מיוחדים (לפי תפקיד / זכר/נקבה / "כלול ב…") – הם נשמרים כמו שהם ונערכים בטבלת המחירים למטה.</p>` : ""}
     <div class="tbl hc-gt"><table class="hc-t"><thead><tr><th>מגיל</th><th>עד גיל</th>${covs.map(c => `<th>${hcE(c.t)}</th>`).join("")}<th></th></tr>
       <tr class="hc-gna"><td colspan="2">לא נמכר</td>${covs.map(c => `<td><input type="checkbox" data-hcgna="${c.id}"${HCG.na[c.id] ? " checked" : ""} aria-label="${hcE(c.t)} לא נמכר"></td>`).join("")}<td></td></tr></thead>
       <tbody>${body}</tbody></table></div>
@@ -575,8 +575,8 @@ function hcGridRows(){
   else {
     /* ארבע אפשרויות: גבר/אישה × לא מעשן/מעשן, או מחיר אחד ללא חלוקה. התאים: m, ms, f, fs */
     /* תא ריק בעמודת "לא מעשן" לוקח את המחיר של המעשן (מחיר אחד למין). תא מעשן ריק = אותו מחיר כמו ללא מעשן.
-       שורה שכל ארבעת התאים שלה שווים נשמרת כמחיר אחד (בלי חלוקה). חפיפה נבדקת לכל מין ולכל מצב עישון לחוד. */
-    /* E* = המחיר בפועל לכל מין × עישון – עליהם בודקים חפיפה (מעשן ולא מעשן באותו גיל אינם חפיפה) */
+       שורה שכל ארבעת התאים שלה שווים נשמרת כמחיר אחד (בלי חלוקה). חפיפה נבדקת לכל זכר/נקבה ולכל מצב עישון לחוד. */
+    /* E* = המחיר בפועל לכל זכר/נקבה × עישון – עליהם בודקים חפיפה (מעשן ולא מעשן באותו גיל אינם חפיפה) */
     const U = [], MB = [], FB = [], MS = [], FS = [], EM = [], EMS = [], EF = [], EFS = [];
     HCG.cib.forEach((x, i) => {
       const c = HCG.ci[i]; if (CI_KEY.every(k => hcNum(c[k]) == null)) return;
@@ -620,9 +620,9 @@ function hcGridPaste(t, text){
 }
 
 /* ---------- אקסל: הורדה והעלאה של מחירון חברה (בלי ספריות חיצוניות) ----------
-   שורה לכל מחיר: כיסוי | מגיל | עד גיל | מחיר | מין (רק במחלות קשות).
+   שורה לכל מחיר: כיסוי | מגיל | עד גיל | מחיר | זכר/נקבה (רק במחלות קשות).
    כך לכל כיסוי יש טווחי גילאים משלו. "לא נמכר" בעמודת המחיר = החברה לא מוכרת את הכיסוי. */
-const HC_XHEAD = ["כיסוי", "מגיל", "עד גיל", "מחיר חודשי ₪", "מין (רק במחלות קשות)", "עישון (רק במחלות קשות)"];
+const HC_XHEAD = ["כיסוי", "מגיל", "עד גיל", "מחיר חודשי ₪", "זכר/נקבה (רק במחלות קשות)", "עישון (רק במחלות קשות)"];
 const HC_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function hcCrc(u8){ let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = HC_CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
 /* קובץ zip בלי דחיסה (קובץ xlsx הוא zip של קובצי XML) */
@@ -786,7 +786,7 @@ function hcXParse(rows){
   rows.forEach((r, i) => {
     if (!(r || []).some(v => String(v ?? "").trim())) return;
     if (noName && i < pRow) return; /* מעל שורת הכותרות (כותרת הגיליון) */
-    /* שורת כותרת בקסטה (גיל / גבר מעשן / …) – קובעת אם ואיך מפצלים לפי מין ועישון */
+    /* שורת כותרת בקסטה (גיל / גבר מעשן / …) – קובעת אם ואיך מפצלים לפי זכר/נקבה ועישון */
     if (noName && !hcXHead){
       const h = (r || []).map(v => String(v ?? "").trim());
       if (isAge(h[0]) || !h.some(v => /מעשן|מעשנת|גבר|אישה/.test(v))) return;
@@ -797,7 +797,7 @@ function hcXParse(rows){
     }
     let line = i + 1, [cn, a, b, p, s, sm] = noName ? [hcCiName, r[0], r[0], r[pI], "", ""] : [0, 1, 2, 3, 4, 5].map(j => (r || [])[j]);
     a = String(a ?? "").trim(); b = String(b ?? "").trim(); p = String(p ?? "").trim(); s = String(s ?? "").trim(); sm = String(sm ?? "").trim();
-    /* טבלה עם כמה עמודות מין/עישון: כל עמודה מחיר נפרד לאותו טווח גילאים */
+    /* טבלה עם כמה עמודות זכר/נקבה/עישון: כל עמודה מחיר נפרד לאותו טווח גילאים */
     if (noName && hcXHead){
       [a, b] = /[\-–]/.test(a) ? a.split(/[\-–]/).map(x => x.trim()) : [a, a];
       const cell = (h, j) => { const v = String((r || [])[j] ?? "").trim(); return v !== "" && hcNum(v) != null ? Math.round(hcNum(v) * ratio * 100) / 100 : null; };
@@ -818,10 +818,10 @@ function hcXParse(rows){
     /* גיל עד HC_MAXAGE – מעליו לא מוכרים */
     if (from == null || to == null || isNaN(from) || isNaN(to) || from < 0 || to > HC_MAXAGE || to < from || from % 1 || to % 1){ errs.push(`שורה ${line}: גילאים לא תקינים (${a || "?"}–${b || "?"}) – עד גיל ${HC_MAXAGE}`); return; }
     let sex = "";
-    if (/^(גבר|זכר|ז|m)$/i.test(s)) sex = "m"; else if (/^(אישה|אשה|נקבה|נ|f)$/i.test(s)) sex = "f"; else if (s){ errs.push(`שורה ${line}: מין "${s}" – לכתוב גבר / אישה, או להשאיר ריק`); return; }
+    if (/^(גבר|זכר|ז|m)$/i.test(s)) sex = "m"; else if (/^(אישה|אשה|נקבה|נ|f)$/i.test(s)) sex = "f"; else if (s){ errs.push(`שורה ${line}: זכר/נקבה "${s}" – לכתוב גבר / אישה, או להשאיר ריק`); return; }
     let smk = "";
     if (/^(לא\s*מעשן|לא\s*מעשנת|n)$/i.test(sm)) smk = "n"; else if (/^(מעשן|מעשנת|s)$/i.test(sm)) smk = "s"; else if (sm){ errs.push(`שורה ${line}: עישון "${sm}" – לכתוב לא מעשן / מעשן, או להשאיר ריק`); return; }
-    if (smk && !sex){ errs.push(`שורה ${line}: צוין עישון בלי מין – לכתוב גבר / אישה`); return; }
+    if (smk && !sex){ errs.push(`שורה ${line}: צוין עישון בלי זכר/נקבה – לכתוב גבר / אישה`); return; }
     segs.push({cov, sex, sm: smk, from, to, price: Math.round(price * 100) / 100});
   });
   (HCG && HCG.cols || hcCovList()).forEach(c => {
@@ -829,10 +829,10 @@ function hcXParse(rows){
     const CIB = c.id === "ci" || c.g === "פיצוי" || String(c.t || "").includes("מחלות קשות") || String(c.t || "").includes("מחלה קשה");
     if (na.has(c.id) && mine.length) errs.push(`${c.t}: כתוב "לא נמכר" וגם יש מחירים`);
     if (CIB){
-      /* החפיפה נבדקת לכל מין ולכל מצב עישון לחוד (גבר מעשן ≠ גבר לא מעשן לאותם גילאים) */
+      /* החפיפה נבדקת לכל זכר/נקבה ולכל מצב עישון לחוד (גבר מעשן ≠ גבר לא מעשן לאותם גילאים) */
       const k = r => (r.sex || "") + "|" + (r.sm || ""), nm = g => `מחלות קשות – ${g}`;
       const groups = {};
-      mine.forEach(r => (groups[k(r)] = groups[k(r)] || []).push(r));              /* לפי מין ועישון מדויקים */
+      mine.forEach(r => (groups[k(r)] = groups[k(r)] || []).push(r));              /* לפי זכר/נקבה ועישון מדויקים */
       mine.forEach(r => { if (r.sex && !r.sm) groups[r.sex + "|"] = (groups[r.sex + "|"] || []).concat([r, r]); }); /* שורה בלי עישון חלה על שני המצבים */
       mine.filter(r => !r.sex && !r.sm).forEach(r => ["m", "f"].forEach(sx => (groups[sx + "|"] = groups[sx + "|"] || []).push(r)));
       Object.entries(groups).forEach(([key, seg]) => {

@@ -5579,7 +5579,7 @@ document.addEventListener("input", e => {
 });
 
 /* ===== מחשבון ביטוח חיים – ריסק (הנתונים ב-risk.js) =====
-   השוואה של כל החברות בבת אחת, כמו מחשבון הבריאות: פרמיה לפי גיל, מין ועישון; לכל חברה מסלול הנחה ל-8 שנים.
+   השוואה של כל החברות בבת אחת, כמו מחשבון הבריאות: פרמיה לפי גיל, זכר/נקבה ועישון; לכל חברה מסלול הנחה ל-8 שנים.
    ברירת המחדל של מסלול ההנחה לכל חברה נקבעת ע"י ישעיה ונשמרת בשרת (data_risktracks.json, שורה {co, id, def:true}).
    הגיל עולה כל שנה. חברה בלי תעריף ב-risk.js מוצגת כ"חסר תעריף" – לא מנחשים מחיר. */
 const RK = window.RISK || {companies:[], tracks:{}, rates:{}, phoenixPromo:{}};
@@ -5707,7 +5707,7 @@ function renderRisk(q){
       : `<p class="muted">ל${esc(rkLabel(co))} אין מסלולי הנחה – אפשר להוסיף, או לבחור "מתווה ידני" בטבלת ההשוואה.</p>`}
     ${ME.admin ? `<div class="rk-tact"><button type="button" class="ed-add" data-rkadd="${esc(co)}">➕ מסלול הנחה חדש ל${esc(rkLabel(co))}</button>${def !== "none" ? `<button type="button" class="al-more" data-rkdef="${esc(co)}|none">ברירת מחדל: ללא הנחה</button>` : ""}${deleted(co) ? `<button type="button" class="al-more" data-rkrestore="${esc(co)}">שחזור ${deleted(co)} מסלולים שנמחקו</button>` : ""}</div>` : ""}`; };
   const manualCos = cos.filter(c => sel.includes(c.id) && rkHasRates(c.id) && rkCurTrack(c.id) === "manual");
-  const html = `<div class="notice">השוואת פרמיית ריסק פרט ל-8 שנים בין כל החברות, לפי גיל, מין ועישון. לכל חברה בוחרים מסלול הנחה (★ = ברירת המחדל) – והחישוב מתעדכן מיד. אפשר להוסיף בן/בת זוג.</div>
+  const html = `<div class="notice">השוואת פרמיית ריסק פרט ל-8 שנים בין כל החברות, לפי גיל, זכר/נקבה ועישון. לכל חברה בוחרים מסלול הנחה (★ = ברירת המחדל) – והחישוב מתעדכן מיד. אפשר להוסיף בן/בת זוג.</div>
     <div class="rk-in">
       <div class="rk-p"><h4>חברות להשוואה</h4>
         <div class="chips">${cos.map(c => `<button type="button" class="chip" data-rksel="${c.id}" aria-pressed="${sel.includes(c.id)}">${esc(c.label)}${rkHasRates(c.id) ? "" : " ⚠️"}</button>`).join("")}</div>
