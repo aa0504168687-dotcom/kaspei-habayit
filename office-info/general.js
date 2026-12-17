@@ -23,6 +23,9 @@
   css.textContent = `#xMorning,#xHealthBtn,#xSnzBtn,#xMineBtn,#xCallBtn,#xCardBtn,#chatFab,#chat,#editBtn,#logoutBtn,#mailHeroBtn,.nav-part-client{display:none!important}
   /* עמוד הבית החדש */
   #s-home .home-hi{display:none!important}
+  html[data-clean="1"] #s-home .portals{grid-auto-rows:auto!important;flex:none!important}
+  html[data-clean="1"] #s-home .blk:last-child{flex:none!important}
+  html[data-clean="1"] #s-home .portal{padding:14px 8px!important}
   .gen-home{display:flex;flex-direction:column;gap:18px;margin-bottom:18px}
   .gh-hero{position:relative;text-align:center;padding:clamp(22px,4vh,40px) 16px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#24403a,#2f4a3f 55%,#3d5c4f);box-shadow:0 10px 30px rgba(36,64,58,.18)}
   .gh-bsd{position:absolute;top:10px;right:16px;font-size:.85rem;opacity:.8}
@@ -47,8 +50,9 @@
     const sl = document.querySelector("#saiSplash .sp-slogan"); if (sl) sl.textContent = "מידע כללי למשרד · ישעיה גליק – בטוח בשבילך";
     const b = document.querySelector(".titlebar .clean-brand, .titlebar"); if (b && !document.querySelector(".gen-tag")) b.insertAdjacentHTML("beforeend", '<span class="gen-tag">📚 מידע כללי בלבד</span>');
     genHome();
-    const h = document.getElementById("s-home");
-    if (h) new MutationObserver(() => { if (!h.querySelector(".gen-home")) genHome(); }).observe(h, {childList: true});
+    /* עמוד הבית נבנה מחדש בכל מעבר – מחזירים את התצוגה החדשה בכל פעם */
+    const ds = document.getElementById("dataSections") || document.body;
+    new MutationObserver(() => { const h = document.getElementById("s-home"); if (h && !h.querySelector(".gen-home")) genHome(); }).observe(ds, {childList: true, subtree: true});
   });
   /* 17/12/2026: עמוד בית מסודר – ברכה, חיפוש גדול, וארבע קטגוריות עם כל הלשוניות שלהן בלחיצה אחת */
   const GEN_CATS = [

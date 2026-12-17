@@ -48,7 +48,7 @@ const HC_SEED = [];
 const HC_HIDECOS = [];
 /* ---------- מצב המחשבון (נשמר רק במחשב הזה, בלי שמות – רק גילאים) ---------- */
 const HC = (() => {
-  const def = {people: [{role: "main", age: "40", sex: "m"}], covs: ["drugs", "surgil", "consult"],
+  const def = {people: [{role: "main", age: "40", gnd: "m"}], covs: ["drugs", "surgil", "consult"],
     cos:["הראל", "מגדל", "כלל", "הפניקס", "מנורה", "איילון"], disc: {}, discCi: {}, discNote: {}, ciSum: String(HC_CI_UNIT), fco: "", fcov: ""};
   try { const s = JSON.parse(localStorage.getItem("hcState") || "null");
     /* מצב שמור מלפני האיחוד: השתלות/ניתוחים בחו"ל כבר כלולים בבסיס – מוחקים אותם וממפים לבסיס */
@@ -91,9 +91,9 @@ function hcFind(cov, co, per){
   const age = +per.age;
   /* מעשן/לא מעשן: שורה עם עישון מצוין מתאימה רק לאותו מצב; שורה בלי עישון מתאימה לשניהם */
   const m = hcRows().filter(r => r.cov === cov && r.co === co && age >= +r.from && age <= +r.to
-    && (!r.sex || r.sex === per.sex) && (!r.role || r.role === per.role)
+    && (!r.gnd || r.gnd === per.gnd) && (!r.role || r.role === per.role)
     && (!r.sm || r.sm === hcSm(per)));
-  m.sort((a, b) => ((b.role ? 2 : 0) + (b.sex ? 1 : 0) + (b.sm ? 1 : 0)) - ((a.role ? 2 : 0) + (a.sex ? 1 : 0) + (a.sm ? 1 : 0)) || (a.to - a.from) - (b.to - b.from));
+  m.sort((a, b) => ((b.role ? 2 : 0) + (b.gnd ? 1 : 0) + (b.sm ? 1 : 0)) - ((a.role ? 2 : 0) + (a.gnd ? 1 : 0) + (a.sm ? 1 : 0)) || (a.to - a.from) - (b.to - b.from));
   return m[0] || null;
 }
 /* עלות כיסוי אחד לאדם אחד בחברה אחת */
@@ -233,7 +233,7 @@ function hcPeopleHtml(){
   return HC.people.map((p, i) => `<div class="hc-per">
     <select data-hcp="${i}|role" aria-label="תפקיד">${Object.entries(HC_ROLES).map(([k, l]) => `<option value="${k}"${p.role === k ? " selected" : ""}>${l}</option>`).join("")}</select>
     <label>גיל <input type="number" min="0" max="120" data-hcp="${i}|age" value="${hcE(p.age)}"></label>
-    <select data-hcp="${i}|sex" aria-label="זכר/נקבה"><option value="m"${p.sex === "m" ? " selected" : ""}>זכר</option><option value="f"${p.sex === "f" ? " selected" : ""}>נקבה</option></select>
+    <select data-hcp="${i}|gnd" aria-label="זכר/נקבה"><option value="m"${p.gnd === "m" ? " selected" : ""}>זכר</option><option value="f"${p.gnd === "f" ? " selected" : ""}>נקבה</option></select>
     <select data-hcp="${i}|sm" aria-label="עישון">${HC_SMS.map(([k, l]) => `<option value="${k}"${hcSm(p) === k ? " selected" : ""}>${l}</option>`).join("")}</select>
     ${HC.people.length > 1 ? `<button type="button" class="vid-x" data-hcdel="${i}" title="הסרה">✕</button>` : ""}</div>`).join("");
 }
@@ -281,7 +281,7 @@ function hcCellHtml(x, co, cov){
   if (x.st === "skip") return `<span class="hc-na">—</span>`;
   if (x.st === "na") return `<span class="hc-na">לא נמכר</span>`;
   if (x.st === "incl") return `<span class="hc-na">כלול ב${hcE(hcCov(x.in).t)}</span>`;
-  if (x.st === "missing") return `<span class="hc-miss">חסר מחיר</span>${hcAdmin() ? ` <button type="button" class="hc-plus" data-hcaddp="${hcE(cov)}|${hcE(co)}|${hcE(per ? per.age : "")}|${hcE(per ? per.sex : "")}|${hcE(per ? per.role : "")}">➕</button>` : ""}`;
+  if (x.st === "missing") return `<span class="hc-miss">חסר מחיר</span>${hcAdmin() ? ` <button type="button" class="hc-plus" data-hcaddp="${hcE(cov)}|${hcE(co)}|${hcE(per ? per.age : "")}|${hcE(per ? per.gnd : "")}|${hcE(per ? per.role : "")}">➕</button>` : ""}`;
   return hcNis(x.v) + (x.verify ? ` <span class="hc-vf" title="${hcE(HC_KIDAGE)}">⚠</span>` : "");
 }
 function hcOut(){
@@ -341,7 +341,7 @@ function hcOut(){
     <tr><td>לשנה (אחרי הנחה)</td>${res.map(r => `<td>${r.noData ? "—" : (hcLow(r) ? "לפחות " : "") + hcNis(r.after * 12)}</td>`).join("")}</tr>
     ${partial && canBest ? `<tr class="hc-tot"><td>השוואה על הכיסויים המשותפים (לחודש, אחרי הנחה)</td>${res.map(r => `<td class="${isBest(r) ? "hc-min" : ""}">${r.noData ? "—" : hcNis(r.cAfter)}</td>`).join("")}</tr>` : ""}</tbody></table></div>`;
   /* פירוט לכל אדם */
-  const perPerson = ppl.map(per => `<h4 style="margin:12px 0 4px">${hcE(HC_ROLES[per.role] || "")}, גיל ${hcE(per.age)} (${per.sex === "f" ? "נקבה" : "זכר"})</h4>
+  const perPerson = ppl.map(per => `<h4 style="margin:12px 0 4px">${hcE(HC_ROLES[per.role] || "")}, גיל ${hcE(per.age)} (${per.gnd === "f" ? "נקבה" : "זכר"})</h4>
     <div class="tbl"><table class="hc-t"><thead><tr><th>כיסוי</th>${res.map(r => `<th>${hcE(r.co)}</th>`).join("")}</tr></thead><tbody>
     ${HC.covs.map(cov => `<tr><td>${hcE(hcCovT(cov))}</td>${res.map(r => { const x = {...hcCell(cov, r.co, per), per}; return `<td>${hcCellHtml(x, r.co, cov)}</td>`; }).join("")}</tr>`).join("")}
     </tbody></table></div>`).join("");
@@ -377,7 +377,7 @@ function hcTbl(){
   const rows = all.filter(r => (!HC.fcov || r.cov === HC.fcov) && (!HC.fco || r.co === HC.fco))
     .sort((a, b) => hcCovList().findIndex(c => c.id === a.cov) - hcCovList().findIndex(c => c.id === b.cov) || a.co.localeCompare(b.co, "he") || a.from - b.from);
   const sel = (attr, cur, opts) => `<select ${attr}><option value="">הכול</option>${opts.map(([v, l]) => `<option value="${hcE(v)}"${v === cur ? " selected" : ""}>${hcE(l)}</option>`).join("")}</select>`;
-  const who = r => [r.sex === "m" ? "זכר" : r.sex === "f" ? "נקבה" : "", r.role ? HC_ROLES[r.role] : ""].filter(Boolean).join(", ") || "כולם";
+  const who = r => [r.gnd === "m" ? "זכר" : r.gnd === "f" ? "נקבה" : "", r.role ? HC_ROLES[r.role] : ""].filter(Boolean).join(", ") || "כולם";
   const val = r => r.na ? "לא נמכר" : r.same ? `כלול ב${hcCov(r.same).t}` : (r.price == null || r.price === "" ? "—" : hcNis(+r.price) + (r.cov === "ci" ? ` ל-${hcInt(HC_CI_UNIT)} ₪` : ""));
   box.innerHTML = `<h4 style="margin:14px 0 4px">📋 כל שורות המחיר</h4><p class="muted">${hcAdmin() ? "כל שינוי נשמר בשרת ומתעדכן אצל כל העובדים. כאן גם מחירים מיוחדים (לפי זכר/נקבה / תפקיד) – \"➕ הוספת מחירים\"." : "רק ישעיה יכול לעדכן מחירים."}
     ${all.length ? "" : " עדיין אין מחירים במחשבון."}</p>
@@ -413,7 +413,7 @@ function hcModal(title, r, onSave){
      <label>חברה<select name="co">${coOpts}</select></label>
      <div class="rk-row"><label>מגיל<input type="number" name="from" min="0" max="120" value="${hcE(r.from ?? "")}"></label><label>עד גיל<input type="number" name="to" min="0" max="120" value="${hcE(r.to ?? "")}"></label></div>
      <label>מחיר חודשי (₪) <small class="muted">– במחלות קשות: המחיר לכל ${hcInt(HC_CI_UNIT)} ₪ פיצוי</small><input type="number" name="price" step="0.01" min="0" value="${hcE(r.price ?? "")}"></label>
-     <div class="rk-row"><label>זכר/נקבה<select name="sex"><option value="">כולם</option><option value="m"${r.sex === "m" ? " selected" : ""}>זכר</option><option value="f"${r.sex === "f" ? " selected" : ""}>נקבה</option></select></label>
+     <div class="rk-row"><label>זכר/נקבה<select name="gnd"><option value="">כולם</option><option value="m"${r.gnd === "m" ? " selected" : ""}>זכר</option><option value="f"${r.gnd === "f" ? " selected" : ""}>נקבה</option></select></label>
        <label>תפקיד<select name="role"><option value="">כולם</option>${Object.entries(HC_ROLES).map(([k, l]) => `<option value="${k}"${r.role === k ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>
      <label class="ed-delrow"><input type="checkbox" name="na"${r.na ? " checked" : ""}> החברה לא מוכרת את הכיסוי הזה לגילאים האלה</label>
      <label>הערה (לא חובה)<input name="note" value="${hcE(r.note || "")}" placeholder="למשל: לפי מחירון 01/2026"></label>
@@ -454,7 +454,7 @@ function hcOpenCovEditor(){
 function hcReadRow(v, base){
   const num = x => (x === "" || x == null || isNaN(+x)) ? null : +x;
   return {...base, k: "p", cov: v.cov, co: v.co, from: num(v.from) ?? 0, to: num(v.to) ?? 120, price: v.na === "on" ? null : num(v.price),
-    sex: v.sex || "", role: v.role || "", na: v.na === "on" ? 1 : 0, note: v.note || "", src: "manual", upd: (typeof todayISO === "function" ? todayISO() : ""), verify: 0, same: ""};
+    gnd: v.gnd || "", role: v.role || "", na: v.na === "on" ? 1 : 0, note: v.note || "", src: "manual", upd: (typeof todayISO === "function" ? todayISO() : ""), verify: 0, same: ""};
 }
 const hcId = () => "m" + Math.random().toString(36).slice(2, 9);
 /* המחשבון יושב בלשונית בתוך עמוד הבריאות (#hcalcp) – בונים מחדש רק אותו */
@@ -476,7 +476,7 @@ const HC_CICOLS = [["m", "גבר"], ["ms", "גבר מעשן"], ["f", "אישה"]
 const hcCiShow = (smOn, k, c) => smOn || (k === "ms" || k === "fs") ? c[k] : (k === "m" ? c.m : c.f);
 let HCG = null; /* טיוטת המילוי של החברה שנבחרה (לא נשמרת עד "שמירה") */
 /* עישון במחלות קשות הוא חלק מטבלת המילוי (עמודות מעשן) – לא "מחיר מיוחד", אחרת נשמר פעמיים */
-const hcSpecial = r => !!(r.role || r.same || (r.cov !== "ci" && (r.sex || r.sm)));
+const hcSpecial = r => !!(r.role || r.same || (r.cov !== "ci" && (r.gnd || r.sm)));
 const hcNum = s => { const x = String(s ?? "").replace(/[₪,\s]/g, ""); return x === "" ? null : +x; };
 /* טווחי הגילאים מתוך השורות הקיימות (כל נקודת התחלה/סוף = גבול), או ברירת המחדל אם אין */
 function hcBandsFrom(rows, def){
@@ -499,7 +499,7 @@ function hcGridLoad(co){
   HC_GCOVS().forEach(c => { if (mine.some(r => r.cov === c.id && r.na)) na[c.id] = 1; v[c.id] = bands.map(b => str(find(main.filter(r => r.cov === c.id), b))); });
   /* מחלות קשות: גבר/אישה × מעשן/לא מעשן. שורה בלי עישון מתאימה לשניהם (מוצגת בשתי העמודות, והשמירה מאחדת) */
   /* שורה בלי זכר/נקבה (מחיר אחד לכולם) מוצגת אצל הגבר וגם אצל האישה – אחרת היא לא נראית בטבלה ונמחקת בשמירה */
-  const cell = (s, b, sm) => str(find(ci.filter(r => r.sex === s && r.sm === sm), b) || find(ci.filter(r => r.sex === s && !r.sm), b) || find(ci.filter(r => !r.sex && !r.sm), b));
+  const cell = (s, b, sm) => str(find(ci.filter(r => r.gnd === s && r.sm === sm), b) || find(ci.filter(r => r.gnd === s && !r.sm), b) || find(ci.filter(r => !r.gnd && !r.sm), b));
   const cis = cib.map(b => ({
     m: cell("m", b, "n"), ms: cell("m", b, "s"),
     f: cell("f", b, "n"), fs: cell("f", b, "s")}));
@@ -551,7 +551,7 @@ function hcMerge(seg){
   return r;
 }
 /* בונה את שורות המחיר של החברה מתוך הטיוטה, עם בדיקת תקינות */
-const hcBase = co => ({k: "p", co, src: "manual", upd: typeof todayISO === "function" ? todayISO() : "", sex: "", role: "", note: "", same: "", verify: 0, na: 0});
+const hcBase = co => ({k: "p", co, src: "manual", upd: typeof todayISO === "function" ? todayISO() : "", gnd: "", role: "", note: "", same: "", verify: 0, na: 0});
 /* חפיפה נבדקת לכל כיסוי לחוד (ובמחלות קשות – לגבר ולאישה לחוד), ורק בשורות שיש בהן מחיר.
    כך לכל כיסוי יכולים להיות טווחי גילאים משלו באותה טבלה (למשל בסיס 21–25 / 26–30, וניתוחים 21–30). */
 function hcOverlaps(segs, name, errs){
@@ -599,7 +599,7 @@ function hcGridRows(){
     });
     hcOverlaps(EM, "מחלות קשות (גבר, לא מעשן)", errs); hcOverlaps(EMS, "מחלות קשות (גבר, מעשן)", errs);
     hcOverlaps(EF, "מחלות קשות (אישה, לא מעשנת)", errs); hcOverlaps(EFS, "מחלות קשות (אישה, מעשנת)", errs);
-    [[U, "", ""], [MB, "m", ""], [FB, "f", ""], [MS, "m", "s"], [FS, "f", "s"]].forEach(([seg, sex, sm]) => hcMerge(seg).forEach(s => out.push({...base, cov: "ci", sex, sm, ...s, id: hcId()})));
+    [[U, "", ""], [MB, "m", ""], [FB, "f", ""], [MS, "m", "s"], [FS, "f", "s"]].forEach(([seg, gnd, sm]) => hcMerge(seg).forEach(s => out.push({...base, cov: "ci", gnd, sm, ...s, id: hcId()})));
   }
   return {out, errs: [...new Set(errs)]};
 }
@@ -733,11 +733,11 @@ function hcXRows(co){
   const rows = live || hcRows().filter(r => r.co === co && !hcSpecial(r));
   const sx = {m: "גבר", f: "אישה"}, out = [];
   (live ? HCG.cols || hcCovList() : hcCovList()).forEach(c => {
-    const mine = rows.filter(r => r.cov === c.id).sort((a, b) => String(a.sex || "").localeCompare(String(b.sex || "")) || a.from - b.from);
+    const mine = rows.filter(r => r.cov === c.id).sort((a, b) => String(a.gnd || "").localeCompare(String(b.gnd || "")) || a.from - b.from);
     if (!mine.length){ const CIB0 = c.id === "ci" || c.g === "פיצוי" || String(c.t || "").includes("מחלות קשות"); (CIB0 ? HC_CIBANDS : HC_BANDS).forEach(b => out.push([c.t, b[0], b[1], "", "", ""])); return; }
     const CIB = c.id === "ci" || c.g === "פיצוי" || String(c.t || "").includes("מחלות קשות");
     mine.forEach(r => out.push(r.na ? [c.t, "", "", "לא נמכר", "", ""]
-      : [c.t, hcXv(+r.from), hcXv(+r.to), hcXv(+r.price), CIB ? sx[r.sex] || "" : "", CIB ? hcSmTxt(r.sm) : ""]));
+      : [c.t, hcXv(+r.from), hcXv(+r.to), hcXv(+r.price), CIB ? sx[r.gnd] || "" : "", CIB ? hcSmTxt(r.sm) : ""]));
   });
   return out;
 }
@@ -790,9 +790,9 @@ function hcXParse(rows){
     if (noName && !hcXHead){
       const h = (r || []).map(v => String(v ?? "").trim());
       if (isAge(h[0]) || !h.some(v => /מעשן|מעשנת|גבר|אישה/.test(v))) return;
-      hcXHead = h.map(v => /לא\s*מעשנ/.test(v) ? {sex: /אישה|אשה/.test(v) ? "f" : "m", sm: "n"}
-        : /מעשנ/.test(v) ? {sex: /אישה|אשה/.test(v) ? "f" : "m", sm: "s"}
-        : /אישה|אשה/.test(v) ? {sex: "f", sm: ""} : /גבר/.test(v) ? {sex: "m", sm: ""} : null);
+      hcXHead = h.map(v => /לא\s*מעשנ/.test(v) ? {gnd: /אישה|אשה/.test(v) ? "f" : "m", sm: "n"}
+        : /מעשנ/.test(v) ? {gnd: /אישה|אשה/.test(v) ? "f" : "m", sm: "s"}
+        : /אישה|אשה/.test(v) ? {gnd: "f", sm: ""} : /גבר/.test(v) ? {gnd: "m", sm: ""} : null);
       return;
     }
     let line = i + 1, [cn, a, b, p, s, sm] = noName ? [hcCiName, r[0], r[0], r[pI], "", ""] : [0, 1, 2, 3, 4, 5].map(j => (r || [])[j]);
@@ -801,7 +801,7 @@ function hcXParse(rows){
     if (noName && hcXHead){
       [a, b] = /[\-–]/.test(a) ? a.split(/[\-–]/).map(x => x.trim()) : [a, a];
       const cell = (h, j) => { const v = String((r || [])[j] ?? "").trim(); return v !== "" && hcNum(v) != null ? Math.round(hcNum(v) * ratio * 100) / 100 : null; };
-      hcXHead.forEach((h, j) => { if (!h) return; const pr = cell(h, j); if (pr != null) segs.push({cov: byName[hcCiName], sex: h.sex, sm: h.sm || "", from: hcNum(a), to: hcNum(b), price: pr, _line: line}); });
+      hcXHead.forEach((h, j) => { if (!h) return; const pr = cell(h, j); if (pr != null) segs.push({cov: byName[hcCiName], gnd: h.gnd, sm: h.sm || "", from: hcNum(a), to: hcNum(b), price: pr, _line: line}); });
       return;
     }
     /* "0-19" בעמודת גיל אחת = טווח שלם */
@@ -817,12 +817,12 @@ function hcXParse(rows){
     if (price == null || isNaN(price) || price < 0){ errs.push(`שורה ${line}: "${p}" אינו מחיר`); return; }
     /* גיל עד HC_MAXAGE – מעליו לא מוכרים */
     if (from == null || to == null || isNaN(from) || isNaN(to) || from < 0 || to > HC_MAXAGE || to < from || from % 1 || to % 1){ errs.push(`שורה ${line}: גילאים לא תקינים (${a || "?"}–${b || "?"}) – עד גיל ${HC_MAXAGE}`); return; }
-    let sex = "";
-    if (/^(גבר|זכר|ז|m)$/i.test(s)) sex = "m"; else if (/^(אישה|אשה|נקבה|נ|f)$/i.test(s)) sex = "f"; else if (s){ errs.push(`שורה ${line}: זכר/נקבה "${s}" – לכתוב גבר / אישה, או להשאיר ריק`); return; }
+    let gnd = "";
+    if (/^(גבר|זכר|ז|m)$/i.test(s)) gnd = "m"; else if (/^(אישה|אשה|נקבה|נ|f)$/i.test(s)) gnd = "f"; else if (s){ errs.push(`שורה ${line}: זכר/נקבה "${s}" – לכתוב גבר / אישה, או להשאיר ריק`); return; }
     let smk = "";
     if (/^(לא\s*מעשן|לא\s*מעשנת|n)$/i.test(sm)) smk = "n"; else if (/^(מעשן|מעשנת|s)$/i.test(sm)) smk = "s"; else if (sm){ errs.push(`שורה ${line}: עישון "${sm}" – לכתוב לא מעשן / מעשן, או להשאיר ריק`); return; }
-    if (smk && !sex){ errs.push(`שורה ${line}: צוין עישון בלי זכר/נקבה – לכתוב גבר / אישה`); return; }
-    segs.push({cov, sex, sm: smk, from, to, price: Math.round(price * 100) / 100});
+    if (smk && !gnd){ errs.push(`שורה ${line}: צוין עישון בלי זכר/נקבה – לכתוב גבר / אישה`); return; }
+    segs.push({cov, gnd, sm: smk, from, to, price: Math.round(price * 100) / 100});
   });
   (HCG && HCG.cols || hcCovList()).forEach(c => {
     const mine = segs.filter(x => x.cov === c.id);
@@ -830,11 +830,11 @@ function hcXParse(rows){
     if (na.has(c.id) && mine.length) errs.push(`${c.t}: כתוב "לא נמכר" וגם יש מחירים`);
     if (CIB){
       /* החפיפה נבדקת לכל זכר/נקבה ולכל מצב עישון לחוד (גבר מעשן ≠ גבר לא מעשן לאותם גילאים) */
-      const k = r => (r.sex || "") + "|" + (r.sm || ""), nm = g => `מחלות קשות – ${g}`;
+      const k = r => (r.gnd || "") + "|" + (r.sm || ""), nm = g => `מחלות קשות – ${g}`;
       const groups = {};
       mine.forEach(r => (groups[k(r)] = groups[k(r)] || []).push(r));              /* לפי זכר/נקבה ועישון מדויקים */
-      mine.forEach(r => { if (r.sex && !r.sm) groups[r.sex + "|"] = (groups[r.sex + "|"] || []).concat([r, r]); }); /* שורה בלי עישון חלה על שני המצבים */
-      mine.filter(r => !r.sex && !r.sm).forEach(r => ["m", "f"].forEach(sx => (groups[sx + "|"] = groups[sx + "|"] || []).push(r)));
+      mine.forEach(r => { if (r.gnd && !r.sm) groups[r.gnd + "|"] = (groups[r.gnd + "|"] || []).concat([r, r]); }); /* שורה בלי עישון חלה על שני המצבים */
+      mine.filter(r => !r.gnd && !r.sm).forEach(r => ["m", "f"].forEach(sx => (groups[sx + "|"] = groups[sx + "|"] || []).push(r)));
       Object.entries(groups).forEach(([key, seg]) => {
         const [sx, smx] = key.split("|"), nmk = nm(sx === "f" ? "אישה" : "גבר") + (smx ? ", " + hcSmTxt(smx) : "");
         /* אותה שורה פעמיים (שורה בלי עישון) – ממתיקים ב-to כדי שלא תיחשב כחפיפה עם עצמה */
@@ -850,8 +850,8 @@ function hcXBuild(co, {segs, na}, covs){
   (covs || hcCovList()).forEach(c => {
     if (na.has(c.id)){ out.push({...base, cov: c.id, from: 0, to: 120, price: null, na: 1, id: hcId()}); return; }
     const mine = segs.filter(x => x.cov === c.id);
-    [...new Set(mine.map(x => x.sex + "|" + (x.sm || "")))].forEach(k => { const [sex, sm] = k.split("|"); hcMerge(mine.filter(x => x.sex + "|" + (x.sm || "") === k).map(({from, to, price}) => ({from, to, price})))
-      .forEach(s => out.push({...base, cov: c.id, sex, sm, ...s, id: hcId()})); });
+    [...new Set(mine.map(x => x.gnd + "|" + (x.sm || "")))].forEach(k => { const [gnd, sm] = k.split("|"); hcMerge(mine.filter(x => x.gnd + "|" + (x.sm || "") === k).map(({from, to, price}) => ({from, to, price})))
+      .forEach(s => out.push({...base, cov: c.id, gnd, sm, ...s, id: hcId()})); });
   });
   return out;
 }
@@ -950,7 +950,7 @@ document.addEventListener("click", async e => {
     else alert("השמירה נכשלה – לנסות שוב.");
     return; }
   if ((x = b("[data-hcadd]"))){ const role = x.dataset.hcadd, main = HC.people[0] || {};
-    HC.people.push(role === "spouse" ? {role, age: main.age || "", sex: main.sex === "f" ? "m" : "f"} : {role, age: "8", sex: "m"}); hcSave(); hcRerender(); return; }
+    HC.people.push(role === "spouse" ? {role, age: main.age || "", gnd: main.gnd === "f" ? "m" : "f"} : {role, age: "8", gnd: "m"}); hcSave(); hcRerender(); return; }
   if ((x = b("[data-hcdel]"))){ HC.people.splice(+x.dataset.hcdel, 1); hcSave(); hcRerender(); return; }
   if ((x = b("[data-hcpreset]"))){ const p = x.dataset.hcpreset;
     HC.covs = p === "basic" ? ["drugs"] : p === "std" ? ["drugs", "surgil", "consult"]
@@ -968,9 +968,9 @@ document.addEventListener("click", async e => {
     if (await hcPersist(prices, discs)){ HC.disc = {}; HC.discCi = {}; HC.discNote = {}; hcSave(); hcRerender(); alert("ההנחות (בריאות ומחלות קשות) וההערות נשמרו כברירת מחדל לכל העובדים."); }
     return; }
   if ((x = b("[data-hcaddp]"))){
-    const [cov, co, age, sex, role] = x.dataset.hcaddp.split("|");
+    const [cov, co, age, gnd, role] = x.dataset.hcaddp.split("|");
     const a = age === "" ? "" : +age;
-    hcModal("➕ הוספת מחיר", {cov: cov || HC.covs[0] || "drugs", co: co || hcCos()[0], from: a, to: a, sex: "", role: ""}, async v => {
+    hcModal("➕ הוספת מחיר", {cov: cov || HC.covs[0] || "drugs", co: co || hcCos()[0], from: a, to: a, gnd: "", role: ""}, async v => {
       const add = [];
       if (v.bulk){
         v.bulk.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
