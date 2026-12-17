@@ -6637,7 +6637,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612162011';
+const P18_BUILD = '202612170651';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -11053,13 +11053,6 @@ function p49TypesOf(inp) {
   return ['expense', 'income'];
 }
 const p49Sel = 'input[name=category], input.sp-cat';
-document.addEventListener('focusin', e => {
-  const inp = e.target; if (!(inp.matches && inp.matches(p49Sel))) return;
-  if (!inp.hasAttribute('data-p49l')) inp.setAttribute('data-p49l', inp.getAttribute('list') || '');
-  let dl = document.getElementById('p49Cats'); if (!dl) { dl = document.createElement('datalist'); dl.id = 'p49Cats'; document.body.appendChild(dl); }
-  dl.innerHTML = p49Cats(p49TypesOf(inp)).map(c => `<option value="${esc(c)}">`).join('');
-  inp.setAttribute('list', 'p49Cats'); inp.setAttribute('autocomplete', 'off');
-});
 // שינוי סוג (הכנסה/הוצאה) מחזיר את הרשימה הנכונה בפעם הבאה שלוחצים
 document.addEventListener('change', e => {
   const s = e.target; if (!(s.matches && s.matches('select[name=type]')) || !s.form) return;
@@ -11103,9 +11096,59 @@ document.addEventListener('click', e => {
   if (inp) { inp.value = b.getAttribute('data-p49use'); inp.dispatchEvent(new Event('input', { bubbles: true })); }
   if (h) h.remove();
 }, true);
+// רשימה נפתחת משלנו (לא נשענת על הרשימה המובנית של הדפדפן, שלא תמיד נפתחת)
+let p49Inp = null, p49All = [], p49Act = -1;
+function p49Box() {
+  let d = document.getElementById('p49Dd');
+  if (!d) { d = document.createElement('div'); d.id = 'p49Dd'; d.className = 'p49-dd no-print'; d.setAttribute('role', 'listbox'); d.hidden = true; document.body.appendChild(d); }
+  return d;
+}
+function p49Hide() { const d = document.getElementById('p49Dd'); if (d) d.hidden = true; p49Act = -1; }
+function p49Show() {
+  const inp = p49Inp; if (!inp || !inp.isConnected) return p49Hide();
+  const d = p49Box(), q = p49Norm(inp.value), cur = inp.value.trim();
+  let L = p49All;
+  if (q) { const a = [], b = []; L.forEach(c => { const n = p49Norm(c); if (n.startsWith(q)) a.push(c); else if (n.includes(q)) b.push(c); }); L = a.concat(b); }
+  if (!L.length || (L.length === 1 && L[0] === cur)) return p49Hide();
+  if (p49Act >= L.length) p49Act = L.length - 1;
+  d.innerHTML = `<div class="p49-dd-t">${q ? 'קטגוריות מתאימות' : 'בחרו מהרשימה או הקלידו חדשה'}</div>` + L.map((c, i) => `<div class="p49-it${i === p49Act ? ' on' : ''}" role="option" data-p49it="${esc(c)}">${esc(c)}</div>`).join('');
+  const r = inp.getBoundingClientRect(), w = Math.max(r.width, 200);
+  d.style.width = w + 'px'; d.style.top = (r.bottom + 2) + 'px'; d.style.left = Math.max(4, r.right - w) + 'px';
+  const below = window.innerHeight - r.bottom - 8; d.style.maxHeight = Math.max(120, Math.min(280, below)) + 'px';
+  d.hidden = false;
+}
+function p49Pick(c) {
+  const inp = p49Inp; if (!inp) return;
+  inp.value = c; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); p49Hide();
+}
+document.addEventListener('focusin', e => {
+  const inp = e.target; if (!(inp.matches && inp.matches(p49Sel))) return;
+  if (!inp.hasAttribute('data-p49l')) inp.setAttribute('data-p49l', inp.getAttribute('list') || '');
+  inp.removeAttribute('list'); inp.setAttribute('autocomplete', 'off');
+  p49Inp = inp; p49All = p49Cats(p49TypesOf(inp)); p49Act = -1; p49Show();
+});
+document.addEventListener('focusout', e => { if (e.target === p49Inp) setTimeout(() => { if (document.activeElement !== p49Inp) p49Hide(); }, 120); });
+document.addEventListener('input', e => { if (e.target === p49Inp) { p49Act = -1; p49Show(); } });
+document.addEventListener('keydown', e => {
+  const d = document.getElementById('p49Dd'); if (e.target !== p49Inp) return;
+  if (!d || d.hidden) { if (e.key === 'ArrowDown') { p49Act = 0; p49Show(); e.preventDefault(); } return; }
+  const n = d.querySelectorAll('.p49-it').length;
+  if (e.key === 'ArrowDown') { p49Act = (p49Act + 1) % n; p49Show(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { p49Act = (p49Act - 1 + n) % n; p49Show(); e.preventDefault(); }
+  else if (e.key === 'Enter' && p49Act >= 0) { const it = d.querySelectorAll('.p49-it')[p49Act]; if (it) { e.preventDefault(); e.stopPropagation(); p49Pick(it.getAttribute('data-p49it')); } }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); p49Hide(); }
+  else if (e.key === 'Tab') p49Hide();
+}, true);
+document.addEventListener('mousedown', e => {
+  const it = e.target.closest && e.target.closest('#p49Dd .p49-it');
+  if (it) { e.preventDefault(); p49Pick(it.getAttribute('data-p49it')); return; }
+  if (e.target.closest && e.target.closest('#p49Dd')) { e.preventDefault(); return; }
+}, true);
+window.addEventListener('scroll', e => { const d = document.getElementById('p49Dd'); if (d && !d.hidden && !(e.target && e.target.id === 'p49Dd')) p49Show(); }, true);
+window.addEventListener('resize', () => { const d = document.getElementById('p49Dd'); if (d && !d.hidden) p49Show(); });
 (function () {
   const st = document.createElement('style'); st.id = 'p49Css';
-  st.textContent = `.p49-hint{display:block;font-size:12.5px;margin-top:4px;color:var(--muted,#555);line-height:1.5}.p49-hint b{color:var(--primary);font-size:13px;white-space:nowrap}.p49-hint .btn{margin-inline-start:6px;padding:2px 8px}.split-row .p49-hint{flex-basis:100%}@media print{.p49-hint{display:none!important}}`;
+  st.textContent = `.p49-hint{display:block;font-size:12.5px;margin-top:4px;color:var(--muted,#555);line-height:1.5}.p49-hint b{color:var(--primary);font-size:13px;white-space:nowrap}.p49-hint .btn{margin-inline-start:6px;padding:2px 8px}.split-row .p49-hint{flex-basis:100%}.p49-dd{position:fixed;z-index:3000;background:var(--card,#fff);border:1px solid var(--line,#d9d4ec);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);overflow-y:auto;direction:rtl;text-align:right;font-size:14px;padding:4px 0}.p49-dd-t{font-size:11.5px;color:var(--muted,#777);padding:4px 12px 6px}.p49-it{padding:7px 12px;cursor:pointer}.p49-it:hover,.p49-it.on{background:var(--primary-soft,#efeafd);color:var(--primary,#5b3fd1)}@media print{.p49-hint,.p49-dd{display:none!important}}`;
   document.head.appendChild(st);
 })();
 /* ---------- סוף שלב 49 ---------- */
