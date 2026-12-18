@@ -6637,7 +6637,7 @@ Element.prototype.scrollIntoView = function (...a) {
 };
 
 /* ---------- שלב 18: הגנה מתקיעות, דיווח תקלה, גרסה חדשה, גיבוי במבט מהיר, נתינה ברישום מהיר, קבלות לסעיף 46 ---------- */
-const P18_BUILD = '202612170651';
+const P18_BUILD = '202612180843';
 const P18_IS_DIRA = typeof SHARE_IS_DIRA !== 'undefined' && SHARE_IS_DIRA;
 const P18_LINK = !!document.getElementById('reqOpen');
 let p18Shown = false, p18Times = [], p18Depth = 0, p18Hold = 0, p18Strict = false, p18User = 0;
@@ -11152,6 +11152,374 @@ window.addEventListener('resize', () => { const d = document.getElementById('p49
   document.head.appendChild(st);
 })();
 /* ---------- סוף שלב 49 ---------- */
+/* ---------- שלב 50: חשבוניות מצילום – שינוי תאריך חלק, וזיהוי טוב יותר (חיתוך הנייר, ניגודיות, קורא שני, תיקון שנה, סיבוב) ----------
+   א. שינוי שדה (תאריך/קטגוריה) מעדכן רק את השורה, בלי לבנות את החלון מחדש – כך ההקלדה בתאריך לא נקטעת.
+      ובזמן שצילומים אחרים עוד נקראים – החלון לא נבנה מחדש כל עוד מקלידים בשדה.
+   ב. לפני השליחה: חותכים את הנייר מהרקע, מגדילים טקסט קטן, אפור וניגודיות.
+      קוראים את הצילום בשני קוראים (כמו קודם – בשרת של כספי הבית, שלא שומר את הצילום). כשהם לא מסכימים – מוצג "אולי" ללחיצה.
+      תאריך עם שנה שגויה / יום וחודש הפוכים מתוקן ומסומן לבדיקה. לא נמצא כלום – מנסים את הצילום מסובב.
+      קטגוריה: קודם לפי מה שכבר רשמתם לאותו עסק, אחר כך הקורא, ואחר כך לפי מילים בשם העסק. */
+const P50_MODELS = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
+const P50_BOTH = 30; // עד כמה צילומים בבת אחת קוראים תמיד בשני הקוראים (מעבר לזה – רק כשמשהו חסר)
+async function p50Prep(file, turn) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const W0 = img.naturalWidth || img.width, H0 = img.naturalHeight || img.height;
+    // 1. בהקטנה: איפה הנייר (האזור הבהיר) – כדי לא לשלוח רקע של שולחן
+    const a = Math.min(1, 420 / Math.max(W0, H0)), aw = Math.max(8, Math.round(W0 * a)), ah = Math.max(8, Math.round(H0 * a));
+    const ca = document.createElement('canvas'); ca.width = aw; ca.height = ah; const ga = ca.getContext('2d', { willReadFrequently: true }); ga.drawImage(img, 0, 0, aw, ah);
+    const px = ga.getImageData(0, 0, aw, ah).data, L = new Float32Array(aw * ah), h = new Array(256).fill(0);
+    for (let i = 0; i < L.length; i++) { L[i] = px[i * 4] * .299 + px[i * 4 + 1] * .587 + px[i * 4 + 2] * .114; h[L[i] | 0]++; }
+    let sum = 0, sb = 0, wb = 0, best = 0, T = 128; for (let i = 0; i < 256; i++) sum += i * h[i];
+    for (let t = 0; t < 256; t++) { wb += h[t]; if (!wb) continue; const wf = L.length - wb; if (!wf) break; sb += t * h[t]; const mb = sb / wb, mf = (sum - sb) / wf, v = wb * wf * (mb - mf) * (mb - mf); if (v > best) { best = v; T = t; } }
+    let x0 = 0, x1 = aw - 1, y0 = 0, y1 = ah - 1;
+    { const rows = new Array(ah).fill(0), cols = new Array(aw).fill(0); let bright = 0;
+      for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) if (L[y * aw + x] > T) { rows[y]++; cols[x]++; bright++; }
+      const fr = bright / (aw * ah), on = (v, n) => v > n * 0.12;
+      if (fr > 0.06 && fr < 0.85) {
+        const a0 = rows.findIndex(v => on(v, aw)), a1 = ah - 1 - [...rows].reverse().findIndex(v => on(v, aw));
+        const b0 = cols.findIndex(v => on(v, ah)), b1 = aw - 1 - [...cols].reverse().findIndex(v => on(v, ah));
+        if (a0 >= 0 && b0 >= 0 && (a1 - a0) * (b1 - b0) < aw * ah * 0.85 && (a1 - a0) > ah * 0.1 && (b1 - b0) > aw * 0.1) {
+          const m = Math.round(Math.max(aw, ah) * 0.02); x0 = Math.max(0, b0 - m); x1 = Math.min(aw - 1, b1 + m); y0 = Math.max(0, a0 - m); y1 = Math.min(ah - 1, a1 + m);
+        }
+      } }
+    // 2. חיתוך בגודל מלא, סיבוב אם ביקשו, הגדלה של טקסט קטן / הקטנה של צילום ענק, אפור והגברת ניגודיות
+    const sx = x0 / a, sy = y0 / a, sw = (x1 - x0 + 1) / a, sh = (y1 - y0 + 1) / a, t = ((turn || 0) % 360 + 360) % 360, side = t === 90 || t === 270;
+    const ow = side ? sh : sw, oh = side ? sw : sh, tall = oh > ow * 1.8;
+    const k = Math.min(tall ? 1400 / ow : 1600 / Math.max(ow, oh), tall ? 3000 / oh : 9e9, ow < 900 && oh < 900 ? 2 : 1);
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(ow * k)); c.height = Math.max(1, Math.round(oh * k));
+    const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.imageSmoothingQuality = 'high'; g.translate(c.width / 2, c.height / 2); g.rotate(t * Math.PI / 180);
+    g.drawImage(img, sx, sy, sw, sh, -sw * k / 2, -sh * k / 2, sw * k, sh * k); g.setTransform(1, 0, 0, 1, 0, 0);
+    const D = g.getImageData(0, 0, c.width, c.height), d = D.data, hist = new Array(256).fill(0), n = d.length / 4;
+    for (let i = 0; i < d.length; i += 4) { const v = (d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114) | 0; d[i] = v; hist[v]++; }
+    let lo = 0, hi = 255, acc = 0; for (; lo < 255 && (acc += hist[lo]) < n * 0.01; lo++); acc = 0; for (; hi > 0 && (acc += hist[hi]) < n * 0.05; hi--);
+    const span = Math.max(40, hi - lo);
+    for (let i = 0; i < d.length; i += 4) { const v = Math.max(0, Math.min(255, (d[i] - lo) * 255 / span)); d[i] = d[i + 1] = d[i + 2] = v; }
+    g.putImageData(D, 0, 0);
+    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.86));
+    return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+  } finally { URL.revokeObjectURL(url); }
+}
+async function p50Ask(image, mi, again) {
+  const R = await p50Ask1(image, mi);
+  // תקלה רגעית בשרת (לא "יותר מדי צילומים") – מנסים פעם נוספת אחרי רגע
+  if (R.err && R.err !== 'rate' && R.err !== 'image' && !again) { await new Promise(r => setTimeout(r, 1500)); return p50Ask(image, mi, true); }
+  return R;
+}
+async function p50Ask1(image, mi) {
+  try {
+    const res = await fetch(p39Api(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image, cats: S.categories.expense.filter(c => c && c !== 'לא מסווג'), model: P50_MODELS[mi] }) });
+    const j = await res.json().catch(() => ({}));
+    return res.ok ? { ok: 1, store: String(j.store || '').trim(), total: j.total > 0 ? Math.round(j.total * 100) / 100 : 0, date: String(j.date || ''), cat: String(j.category || '') } : { err: j.error || 'x' };
+  } catch (e) { return { err: 'net' }; }
+}
+const p50In = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d + 'T12:00')) && p39DaysOff(d) <= 2 && p39DaysOff(d) >= -400;
+// תאריך שנקרא לא הגיוני (שנה ישנה, עתיד, יום וחודש הפוכים) – מנסים לתקן. מחזיר [תאריך, תוקן?]
+function p50FixDate(d) {
+  const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return ['', false];
+  if (p50In(d)) return [d, false];
+  const Y = +today().slice(0, 4), ok = (y, mo, da) => mo >= 1 && mo <= 12 && da >= 1 && da <= 31 && new Date(y, mo - 1, da).getDate() === da;
+  const cand = [];
+  for (const y of [Y, Y - 1]) { if (ok(y, +m[2], +m[3])) cand.push(`${y}-${m[2]}-${m[3]}`); }
+  if (ok(+m[1], +m[3], +m[2])) cand.push(`${m[1]}-${m[3]}-${m[2]}`);
+  for (const y of [Y, Y - 1]) { if (ok(y, +m[3], +m[2])) cand.push(`${y}-${m[3]}-${m[2]}`); }
+  const f = cand.find(p50In); return f ? [f, true] : ['', false];
+}
+const p50Kw = [
+  [/מרקחת|פארם|רוקח|קופת.?חולים|מרפא|רופא|אופטיק|שיניים/, /בריאות|רפוא|תרופ/],
+  [/דלק|תחנת|פז|סונול|דור.?אלון|חני|רכבת|אוטובוס|מונית|מוסך|צמיגים/, /תחבור|דלק|רכב|נסיע/],
+  [/חשמל|מים|תאגיד|גז|ארנונה|עירי/, /חשמל|מים|ארנונה|גז|חשבונות/],
+  [/סופר|מכולת|מרכול|שוק|מאפי|קצב|ירקות|פירות|מעדני|מזון|לחם/, /מזון|קניות|מכולת|סופר/],
+  [/תלמוד.?תורה|ישיבה|סמינר|בית.?ספר|שכר.?לימוד|חיידר|גן.?ילדים|גני/, /חינוך|לימוד/],
+  [/בזק|סלקום|פרטנר|הוט|אינטרנט|תקשורת|גולן/, /תקשורת|אינטרנט/],
+  [/ביגוד|הלבשה|נעל|אופנה|בגדי/, /ביגוד|הלבשה|נעל/],
+  [/ביטוח/, /ביטוח/],
+  [/שיפוצ|חומרי.?בני|אינסטלצ|חשמלאי|צבעי|נגר/, /תחזוק|שיפוצ|תיקונ|בית/],
+  [/צדקה|גמ"?ח|תרומ|מעשר/, /צדקה|תרומ|מעשר/],
+  [/דפוס|משרד|כתיבה|טונר|מדפס/, /משרד|ציוד/],
+];
+function p50KwCat(text, cats) {
+  const s = String(text || ''); if (!s) return '';
+  for (const [w, c] of p50Kw) if (w.test(s)) { const f = cats.find(x => c.test(x)); if (f) return f; }
+  return '';
+}
+const p50Sus = A => !A.ok || !(A.total > 0) || !p50In(A.date) || !A.cat;
+async function p39ReadOneP50(r) {
+  r.st = 'read'; p39Draw();
+  const cats = S.categories.expense.filter(c => c && c !== 'לא מסווג'), many = p39Rows.length > P50_BOTH;
+  let A = { err: 'x' }, B = { err: 'x' };
+  try {
+    const img = await p50Prep(r.file, 0).catch(() => p39Shrink(r.file));
+    if (many) { A = await p50Ask(img, 0); if (p50Sus(A) && A.err !== 'rate') B = await p50Ask(img, 1); }
+    else [A, B] = await Promise.all([p50Ask(img, 0), p50Ask(img, 1)]);
+    // אף קורא לא מצא סכום – אולי הצילום עומד על הצד: מנסים מסובב
+    if (!(A.total > 0) && !(B.total > 0) && A.err !== 'rate' && B.err !== 'rate' && A.err !== 'image') {
+      for (const t of [270, 90]) { const R = await p50Ask(await p50Prep(r.file, t), 0); if (R.ok && R.total > 0) { A = R; break; } }
+    }
+  } catch (e) { A = A.ok ? A : { err: 'net' }; }
+  r.alt = {}; r.dateChk = '';
+  if (!A.ok && !B.ok) {
+    r.st = 'err'; const e = A.err === 'net' && B.err === 'net' ? 'net' : [A.err, B.err].includes('rate') ? 'rate' : [A.err, B.err].includes('image') ? 'image' : 'x';
+    r.msg = e === 'rate' ? 'יותר מדי צילומים בשעה האחרונה. אפשר למלא ביד, או לנסות שוב מאוחר יותר' : e === 'image' ? 'הצילום גדול מדי או לא תקין. אפשר למלא ביד' : e === 'net' ? 'אין חיבור לשרת. אפשר למלא ביד' : 'לא הצלחתי לקרוא את הצילום. אפשר למלא ביד';
+    r.date = r.date || today();
+  } else {
+    if (!A.ok) [A, B] = [B, { err: 'x' }];
+    const [dA, fA] = p50FixDate(A.date), [dB, fB] = B.ok ? p50FixDate(B.date) : ['', false];
+    // סכום: כשהקוראים לא מסכימים – אם אחד הוא השני + מע"מ, הסכום הסופי הוא הגדול; אחרת הראשון, והשני מוצע ב"אולי"
+    let tot = A.total || B.total || 0;
+    if (A.total > 0 && B.total > 0 && Math.abs(A.total - B.total) >= 0.01) {
+      const hi = Math.max(A.total, B.total), lo = Math.min(A.total, B.total), vat = [1.17, 1.18].some(v => Math.abs(lo * v - hi) <= 0.06);
+      tot = vat ? hi : A.total; const other = tot === A.total ? B.total : A.total; if (!vat) r.alt.amount = other;
+    }
+    let date = dA || dB, fixed = dA ? fA : fB;
+    if (dA && dB && dA !== dB) r.alt.date = dB;
+    r.store = A.store || B.store || '';
+    r.amount = tot > 0 ? tot : '';
+    const pick = c => (c && cats.includes(c) ? c : '');
+    const weak = c => /^(שונות|כללי|אחר|אחרות|הוצאות אחרות)$/.test(c), cA = pick(A.cat), cB = pick(B.cat), kw = p50KwCat(r.store + ' ' + (A.cat || '') + ' ' + (B.cat || ''), cats);
+    r.cat = (r.store && typeof suggestCat === 'function' ? pick(suggestCat(r.store, 'expense')) : '') || (cA && !weak(cA) ? cA : '') || (cB && !weak(cB) ? cB : '') || kw || cA || cB || '';
+    r.date = date; r.dateWarn = !date;
+    if (date && fixed) r.dateChk = 'התאריך בצילום נקרא לא ברור ותוקן ל-' + gregDate(date) + ' – כדאי לבדוק';
+    r.st = 'ok'; r.msg = r.amount ? '' : 'לא מצאתי סכום – מלאו ביד';
+  }
+  if (r.same) return p39Draw();
+  r.dup = p39Dup(r); r.on = !!(r.amount > 0) && !r.dup; p39Draw();
+}
+p39ReadOne = p39ReadOneP50;
+
+// ---- השורה: הודעות, "אולי", ועדכון בלי לבנות את החלון מחדש ----
+function p50Msg(r) { return [r.msg, r.dateWarn && !r.date ? 'לא מצאתי תאריך ברור – מלאו את התאריך' : '', r.dateChk, r.dup ? '⚠️ ' + r.dup : ''].filter(Boolean); }
+function p50Decor(row, r, i) {
+  const f = row.querySelector('.p39-f'); if (!f) return;
+  let p = f.querySelector('.p39-msg'); const L = p50Msg(r);
+  if (L.length) { if (!p) { p = document.createElement('p'); p.className = 'p39-msg'; f.appendChild(p); } p.textContent = L.join(' · '); } else if (p) p.remove();
+  f.querySelectorAll('.p50-alt').forEach(x => x.remove());
+  const alt = r.alt || {};
+  for (const k of ['amount', 'date']) {
+    const v = alt[k]; if (v === undefined || v === '' || String(v) === String(r[k])) continue;
+    const inp = f.querySelector(`[data-k=${k}]`); if (!inp) continue;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'p50-alt'; b.dataset.action = 'p50Alt'; b.dataset.i = i; b.dataset.k = k;
+    b.textContent = 'אולי ' + (k === 'amount' ? money(v) : gregDate(v)) + '?'; b.title = 'קורא נוסף קרא ערך אחר. לחיצה – להחליף';
+    inp.closest('label').appendChild(b);
+  }
+  const di = f.querySelector('[data-k=date]');
+  if (di && !di.parentElement.querySelector('.p50-days')) {
+    const s = document.createElement('span'); s.className = 'p50-days';
+    s.innerHTML = '<button type="button" data-action="p50Day" data-i="' + i + '" data-d="0">היום</button><button type="button" data-action="p50Day" data-i="' + i + '" data-d="1">אתמול</button>';
+    di.insertAdjacentElement('afterend', s);
+  }
+  if (di) { const need = !r.date && r.dateWarn; di.classList.toggle('p39-need', need); di.toggleAttribute('aria-invalid', need); di.classList.toggle('p50-chk', !!r.dateChk); }
+  row.classList.toggle('off', !r.on); row.classList.toggle('dup', !!r.dup);
+  const cb = f.querySelector('[data-k=on]'); if (cb) cb.checked = !!r.on;
+}
+function p50Row(i) {
+  const r = p39Rows[i], d = document.getElementById('p39Dlg'); if (!r || !d) return;
+  const row = d.querySelectorAll('.p39-row')[i]; if (row) p50Decor(row, r, i);
+  const b = d.querySelector('[data-action=p39Save]'), on = p39On(); if (b) { b.disabled = !on.length || p39Busy; b.textContent = p39SaveTxt(on); }
+  const k = p39Rows.filter(x => x.dup).length, s = d.querySelector('.p39-dupsum');
+  if (s && !k) s.remove(); else if (s) s.textContent = `⚠️ ${k === 1 ? 'חשבונית אחת נראית כפולה' : k + ' חשבוניות נראות כפולות'} – ${k === 1 ? 'היא לא סומנה' : 'הן לא סומנו'} להוספה. אם בכל זאת צריך, מסמנים "להוסיף".`;
+}
+function p50Set(i, k, v) {
+  const r = p39Rows[i]; if (!r) return;
+  if (k === 'date') { r.date = v; r.dateWarn = !v; r.dateChk = ''; if (r.alt && r.alt.date === v) delete r.alt.date; }
+  else if (k === 'cat') r.cat = v;
+  else if (k === 'amount') { r.amount = v === '' ? '' : Math.round(Number(v) * 100) / 100; if (r.alt && r.alt.amount === r.amount) delete r.alt.amount; }
+  if (!r.same && (k === 'date' || k === 'amount')) { const was = !!r.dup; r.dup = p39Dup(r); if (r.dup && !was) r.on = false; else if (!r.dup && was && r.amount > 0) r.on = true; }
+  if (k === 'amount') r.on = r.amount > 0 && !r.dup ? true : r.amount > 0 ? r.on : false;
+  p50Row(i);
+}
+// שינוי בשדה תאריך/קטגוריה/סכום – מטפלים כאן לפני הטיפול הישן (שבנה את כל החלון מחדש ושבר את ההקלדה בתאריך)
+window.addEventListener('input', e => {
+  const el = e.target; if (!el || !el.closest || !el.closest('#p39Dlg') || !el.dataset || !['date', 'cat', 'amount'].includes(el.dataset.k)) return;
+  e.stopImmediatePropagation(); p50Set(+el.dataset.i, el.dataset.k, el.value);
+}, true);
+// בזמן שמקלידים בשדה בחלון – לא בונים את החלון מחדש (צילומים אחרים שנקראים יוצגו כשיוצאים מהשדה)
+let p50Wait = false;
+const p50Typing = () => { const a = document.activeElement, d = document.getElementById('p39Dlg'); return !!(a && d && d.contains(a) && a.matches('input:not([type=checkbox]),select')); };
+{
+  const _drawP50 = p39Draw;
+  p39Draw = (...x) => {
+    if (p39Rows.length && p50Typing()) { p50Wait = true; const d = document.getElementById('p39Dlg'), s = d && d.querySelector(':scope .p39-box > .sub'); const n = p39Rows.length, done = p39Rows.filter(r => r.st === 'ok' || r.st === 'err').length; if (s) s.textContent = done < n ? `⏳ קורא את הצילומים… ${done} מתוך ${n}` : `✓ נקראו כל הצילומים. כשתסיימו את השדה – יוצגו כולם`; return; }
+    p50Wait = false; const out = _drawP50(...x);
+    const d = document.getElementById('p39Dlg'); if (d) d.querySelectorAll('.p39-row').forEach((row, i) => p39Rows[i] && p50Decor(row, p39Rows[i], i));
+    return out;
+  };
+}
+document.addEventListener('focusout', e => { if (!p50Wait || !e.target.closest || !e.target.closest('#p39Dlg')) return; setTimeout(() => { if (p50Wait && !p50Typing()) p39Draw(); }, 0); });
+Object.assign(ACTIONS, {
+  // "אולי…": מחליפים בין מה שבשדה לבין מה שקרא הקורא השני (ואפשר לחזור בלחיצה נוספת)
+  p50Alt: el => { const i = +el.dataset.i, k = el.dataset.k, r = p39Rows[i]; if (!r || !r.alt || r.alt[k] === undefined) return; const v = r.alt[k], old = r[k];
+    const inp = document.querySelector(`#p39Dlg [data-i="${i}"][data-k="${k}"]`); if (inp) inp.value = v;
+    p50Set(i, k, String(v)); if (old !== '' && old != null) { r.alt[k] = old; p50Row(i); } },
+  p50Day: el => { const i = +el.dataset.i, d = new Date(); d.setDate(d.getDate() - Number(el.dataset.d)); const v = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const inp = document.querySelector(`#p39Dlg [data-i="${i}"][data-k=date]`); if (inp) inp.value = v; p50Set(i, 'date', v); },
+});
+{
+  const st = document.createElement('style');
+  st.textContent = `.p50-alt{margin-top:3px;align-self:flex-start;font-size:12.5px;padding:2px 8px;border-radius:999px;border:1px solid #f59e0b;background:#fef3c7;color:#92400e;cursor:pointer;font-weight:700}
+  .p50-days{display:flex;gap:4px;margin-top:3px}.p50-days button{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line,#d1d5db);background:transparent;color:inherit;cursor:pointer}
+  .p39-f input.p50-chk{background:#fef9c3;border-color:#eab308}`;
+  document.head.appendChild(st);
+}
+/* ---------- סוף שלב 50 ---------- */
+/* ---------- שלב 51: במסך העסק – תשלום חודשי מלקוח, חלוקה לפרילנסרים ומע"מ, וההכנסה נרשמת לפי מה שנשאר ----------
+   הנתונים ב-S.settings.biz.split (השמות מוקלדים על ידי המשתמש – לא כתובים בקוד):
+     payer – ממי מקבלים את התשלום · vat – אחוז המע"מ (לחישוב "מתוכו מע"מ") · cat – קטגוריית ההכנסה
+     fl    – פרילנסרים [{id, name}]
+     m     – לכל חודש 'YYYY-MM': { pay, vin (מע"מ שהוקלד ידנית, או חסר = מחושב), f: {id: סכום}, vpd (חיוב מע"מ ששולם) }
+   החישוב: נשאר אחרי הפרילנסרים = תשלום − פרילנסרים · נשאר מהמע"מ = מע"מ בתשלום − חיוב מע"מ
+           סה"כ נשאר = נשאר אחרי הפרילנסרים − חיוב מע"מ.
+   ההכנסה: לכל חודש עם תשלום נרשמת הכנסה אחת (t.p51 = החודש) בסכום "סה"כ נשאר" – ולא בסכום התשלום. */
+function p51S() {
+  const b = p41B(); if (!b.split || typeof b.split !== 'object') b.split = {};
+  const s = b.split; if (!Array.isArray(s.fl)) s.fl = []; if (!s.m || typeof s.m !== 'object') s.m = {};
+  if (!(s.vat >= 0)) s.vat = 18; if (s.payer == null) s.payer = ''; if (!s.cat) s.cat = '';
+  return s;
+}
+const p51R = v => Math.round((Number(v) || 0) * 100) / 100;
+const p51Fmt = v => v ? (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('he-IL', { maximumFractionDigits: 2 }) : '—';
+function p51Calc(s, m) {
+  const d = s.m[m] || {}, pay = p51R(d.pay), vAuto = p51R(pay * s.vat / (100 + s.vat)), vin = d.vin != null && d.vin !== '' ? p51R(d.vin) : vAuto;
+  const fl = s.fl.map(f => p51R((d.f || {})[f.id])), fs = p51R(fl.reduce((a, v) => a + v, 0)), vpd = p51R(d.vpd);
+  const after = p51R(pay - fs), vLeft = p51R(vin - vpd), left = p51R(after - vpd);
+  return { pay, vin, vAuto, vMan: d.vin != null && d.vin !== '', fl, fs, vpd, after, vLeft, left, any: !!(pay || fs || vpd) };
+}
+const p51Ms = y => P41_MONTHS.map((_, i) => `${y}-${pad(i + 1)}`);
+function p51Cat(s) {
+  if (s.cat) return s.cat;
+  const inc = typeof p45Inc === 'function' ? p45Inc() : [];
+  return inc[0] || 'הכנסות העסק';
+}
+// הכנסה אחת לכל חודש בסכום "סה"כ נשאר"
+function p51Sync(m) {
+  const s = p51S(), c = p51Calc(s, m), cat = p51Cat(s), i = S.transactions.findIndex(t => t.p51 === m);
+  if (!(c.pay > 0) || !(c.left > 0)) { if (i >= 0) S.transactions.splice(i, 1); return; }
+  ensureCat('income', cat); if (typeof p45Inc === 'function') { const L = p45Inc(); if (!L.includes(cat)) L.push(cat); }
+  const last = new Date(+m.slice(0, 4), +m.slice(5, 7), 0), dt = `${m}-${pad(last.getDate())}`, date = dt > today() && m === today().slice(0, 7) ? today() : dt;
+  const note = (s.payer ? 'מ' + s.payer + ' – ' : '') + 'נשאר אחרי פרילנסרים ומע"מ';
+  if (i >= 0) Object.assign(S.transactions[i], { amount: c.left, category: cat, note, date: S.transactions[i].date && S.transactions[i].date.startsWith(m) ? S.transactions[i].date : date });
+  else S.transactions.push({ id: uid(), type: 'income', amount: c.left, date, category: cat, note, p51: m });
+}
+// הכנסה אחרת באותו חודש עם שם הלקוח – אולי נרשם גם ביד (ייספר פעמיים)
+function p51Twice(s, m) {
+  const p = (s.payer || '').trim(); if (p.length < 2) return null;
+  return S.transactions.find(t => t.type === 'income' && !t.p51 && t.date && t.date.startsWith(m) && (t.note || '').includes(p)) || null;
+}
+// השורות נכנסות לטבלה של "רווח העסק" (שלב 45) – טבלה אחת: התשלום והחלוקה, ומתחתם הכנסות, הוצאות ורווח
+function p51Inject(h, y) {
+  const s = p51S(), ms = p51Ms(y), C = ms.map(m => p51Calc(s, m)), tot = k => p51R(C.reduce((a, c) => a + c[k], 0));
+  const setup = !!ui.p51Set, on = !!(s.payer || s.fl.length);
+  const cell = (m, k, v, lab, extra = '', ph = '—') => `<td><input class="p51-in${extra}" data-p51m="${m}" data-p51k="${k}" inputmode="decimal" value="${v ? v : ''}" aria-label="${esc(lab)}" placeholder="${ph}"></td>`;
+  const calcRow = (cls, lab, k) => `<tr class="${cls}"><th scope="row" class="p41-rn">${lab}</th>${C.map((c, i) => `<td class="p51-v${c[k] < 0 ? ' p45-neg' : ''}" data-p51c="${k}" data-p51m="${ms[i]}">${c.any ? p51Fmt(c[k]) : '—'}</td>`).join('')}<td class="p41-t" data-p51t="${k}">${p51Fmt(tot(k))}</td></tr>`;
+  const payer = s.payer ? esc(s.payer) : 'הלקוח', twice = ms.map(m => p51Twice(s, m)).filter(Boolean);
+  const set = setup ? `<div class="p51-set p45-pick" id="p51Set"><b>🤝 תשלום מלקוח וחלוקה לפרילנסרים</b> <span class="sub">השמות נשמרים רק אצלך, בקובץ המוצפן.</span>
+      <label class="p51-l">ממי מקבלים את התשלום<input data-p51s="payer" value="${esc(s.payer)}" placeholder="שם הלקוח" maxlength="40"></label>
+      <div class="p51-l"><span>פרילנסרים</span>${s.fl.map(f => `<div class="p51-fl"><input data-p51s="fl" data-id="${f.id}" value="${esc(f.name)}" placeholder="שם הפרילנסר" maxlength="40"><button type="button" class="btn sm danger" data-action="p51FlDel" data-id="${f.id}" aria-label="${esc('הסרה: ' + (f.name || 'פרילנסר'))}">✕</button></div>`).join('')}
+        <button type="button" class="btn sm" data-action="p51FlAdd">➕ פרילנסר</button></div>
+      <label class="p51-l">אחוז מע"מ (לחישוב "מתוכו מע"מ")<input data-p51s="vat" inputmode="decimal" value="${s.vat}" style="max-width:90px"></label>
+      <label class="p51-l">באיזו קטגוריה לרשום את ההכנסה<select data-p51s="cat">${[...new Set([p51Cat(s), ...S.categories.income])].map(c => `<option${c === p51Cat(s) ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+      <p class="sub">בטבלה: ממלאים כל חודש את התשלום, כמה הועבר לכל פרילנסר וכמה היה חיוב המע"מ – השאר מחושב לבד. ההכנסה של החודש נרשמת לבד בסכום "סה״כ נשאר", ולא בסכום התשלום.</p>
+      <div class="actions"><button type="button" class="btn sm primary" data-action="p51SetTog">סיום</button></div></div>` : '';
+  const rows = on ? `<tbody class="p51-body">
+      <tr><th scope="row" class="p41-rn">💰 תשלום מ${payer}</th>${ms.map((m, i) => cell(m, 'pay', C[i].pay, `תשלום, ${P41_MONTHS[i]}`)).join('')}<td class="p41-t" data-p51t="pay">${p51Fmt(tot('pay'))}</td></tr>
+      <tr class="p51-sub"><th scope="row" class="p41-rn">מתוכו מע"מ (${s.vat}%)</th>${ms.map((m, i) => cell(m, 'vin', C[i].vMan ? C[i].vin : '', `מע"מ בתשלום, ${P41_MONTHS[i]}`, C[i].vMan ? ' man' : '', C[i].vAuto ? p51Fmt(C[i].vAuto) : '—')).join('')}<td class="p41-t" data-p51t="vin">${p51Fmt(tot('vin'))}</td></tr>
+      ${s.fl.map((f, j) => `<tr><th scope="row" class="p41-rn">👤 ${esc(f.name || 'פרילנסר ' + (j + 1))}</th>${ms.map((m, i) => cell(m, 'f:' + f.id, C[i].fl[j], `${f.name || 'פרילנסר'}, ${P41_MONTHS[i]}`)).join('')}<td class="p41-t" data-p51t="f:${f.id}">${p51Fmt(p51R(C.reduce((a, c) => a + c.fl[j], 0)))}</td></tr>`).join('')}
+      ${calcRow('p45-pr', '= נשאר אחרי הפרילנסרים', 'after')}
+      <tr><th scope="row" class="p41-rn">🏛️ חיוב מע"מ ששולם</th>${ms.map((m, i) => cell(m, 'vpd', C[i].vpd, `חיוב מע"מ, ${P41_MONTHS[i]}`)).join('')}<td class="p41-t" data-p51t="vpd">${p51Fmt(tot('vpd'))}</td></tr>
+      ${calcRow('p51-sub', '= נשאר מהמע"מ', 'vLeft')}
+      ${calcRow('p45-pr p51-fin', '= סה״כ נשאר (נרשם בהכנסות)', 'left')}</tbody>` : '';
+  const foot = on ? `${twice.length ? `<p class="nudge warn p51-tw"><span aria-hidden="true">⚠️</span> יש גם הכנסה שרשמת ביד עם השם "${esc(s.payer)}" (${twice.map(t => `${gregDate(t.date)}: ${money(t.amount)}`).join(', ')}). ההכנסה מהטבלה נרשמת לבד – כדאי למחוק את הרישום הידני כדי שלא ייספר פעמיים.</p>` : ''}
+    <p class="sub p51-how">"מתוכו מע"מ" מחושב לבד לפי ${s.vat}% (התשלום × ${s.vat} ÷ ${100 + s.vat}). אפשר להקליד סכום אחר במקום. "סה״כ נשאר" = נשאר אחרי הפרילנסרים פחות חיוב המע"מ, והוא נכנס לשורת "הכנסות".</p>` : '';
+  const btn = `<button type="button" class="btn sm" data-action="p51SetTog" aria-expanded="${setup ? 'true' : 'false'}">🤝 ${on ? 'לקוח ופרילנסרים' : 'תשלום מלקוח ופרילנסרים'}</button>`;
+  // מקומות בכרטיס של רווח העסק
+  const c0 = h.indexOf('id="p45Profit"'); if (c0 < 0) return h;
+  const c1 = h.indexOf('</section>', c0);
+  let card = h.slice(c0, c1);
+  card = card.replace('<button type="button" class="btn sm" data-action="p45IncTog"', btn + '<button type="button" class="btn sm" data-action="p45IncTog"');
+  const hd = card.indexOf('</div>', card.indexOf('class="p45-h"')); if (hd >= 0) card = card.slice(0, hd + 6) + set + card.slice(hd + 6);
+  card = card.replace('<table class="p41-tb p45-tb">', '<table class="p41-tb p45-tb p51-tb">');
+  const tb = card.indexOf('<tbody>', card.indexOf('p45-tb')); if (tb >= 0 && rows) card = card.slice(0, tb) + rows + card.slice(tb);
+  const te = card.indexOf('</table></div>', tb); if (te >= 0 && foot) card = card.slice(0, te + 14) + foot + card.slice(te + 14);
+  return h.slice(0, c0) + card + h.slice(c1);
+}
+// עדכון המספרים המחושבים בלי לבנות את המסך מחדש (כדי לא לאבד את מקום ההקלדה)
+function p51Refresh(m) {
+  const s = p51S(), card = document.getElementById('p45Profit'); if (!card) return;
+  const y = m.slice(0, 4), ms = p51Ms(y), C = ms.map(x => p51Calc(s, x)), c = C[ms.indexOf(m)];
+  card.querySelectorAll(`[data-p51c][data-p51m="${m}"]`).forEach(td => { const v = c[td.dataset.p51c]; td.textContent = c.any ? p51Fmt(v) : '—'; td.classList.toggle('p45-neg', v < 0); });
+  const vi = card.querySelector(`[data-p51m="${m}"][data-p51k=vin]`); if (vi) vi.placeholder = c.vAuto ? p51Fmt(c.vAuto) : '—';
+  card.querySelectorAll('[data-p51t]').forEach(td => { const k = td.dataset.p51t;
+    const v = k.startsWith('f:') ? C.reduce((a, x) => a + x.fl[s.fl.findIndex(f => 'f:' + f.id === k)], 0) : C.reduce((a, x) => a + x[k], 0); td.textContent = p51Fmt(p51R(v)); });
+}
+let p51Dirty = false;
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.closest || !el.closest('#p45Profit')) return;
+  const s = p51S();
+  if (el.dataset.p51m) {
+    const m = el.dataset.p51m, k = el.dataset.p51k, d = s.m[m] || (s.m[m] = {}), raw = el.value.replace(/[,\s₪]/g, ''), v = raw === '' ? '' : p51R(raw);
+    if (raw !== '' && !(Number(raw) >= 0)) return;
+    if (k.startsWith('f:')) { d.f = d.f || {}; if (v === '' || !v) delete d.f[k.slice(2)]; else d.f[k.slice(2)] = v; }
+    else if (k === 'vin') { if (v === '') delete d.vin; else d.vin = v; }
+    else d[k] = v === '' ? 0 : v;
+    p51Sync(m); p51Refresh(m); p51Dirty = true; save();
+  } else if (el.dataset.p51s) {
+    const k = el.dataset.p51s;
+    if (k === 'payer') s.payer = el.value.trim();
+    else if (k === 'fl') { const f = s.fl.find(x => x.id === el.dataset.id); if (f) f.name = el.value.trim(); }
+    else if (k === 'vat') { const v = Number(el.value); if (!(v >= 0 && v < 100)) return; s.vat = v; Object.keys(s.m).forEach(p51Sync); }
+    else if (k === 'cat') { s.cat = el.value; Object.keys(s.m).forEach(p51Sync); }
+    if (k === 'payer') Object.keys(s.m).forEach(p51Sync);
+    p51Dirty = true; save();
+  }
+});
+// כשיוצאים מהטבלה – מציירים את המסך מחדש (הרווח למעלה, השמות בשורות)
+document.addEventListener('focusout', e => {
+  if (!p51Dirty || !e.target.closest || !e.target.closest('#p45Profit')) return;
+  setTimeout(() => { const a = document.activeElement, c = document.getElementById('p45Profit'); if (p51Dirty && !(a && c && c.contains(a) && a.matches('input,select'))) { p51Dirty = false; render(); } }, 0);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('#p45Profit .p51-in')) { e.preventDefault(); const L = [...document.querySelectorAll('#p45Profit .p51-in')], i = L.indexOf(e.target), r = e.target.closest('tr'), col = [...r.children].indexOf(e.target.closest('td'));
+  const nx = r.nextElementSibling && [...r.parentElement.children].slice([...r.parentElement.children].indexOf(r) + 1).map(t => t.children[col] && t.children[col].querySelector('.p51-in')).find(Boolean); (nx || L[i + 1] || e.target).focus(); } });
+Object.assign(ACTIONS, {
+  p51SetTog: () => { const s = p51S(); if (!ui.p51Set && !s.fl.length) s.fl.push({ id: uid(), name: '' }); ui.p51Set = !ui.p51Set; if (!ui.p51Set) { s.fl = s.fl.filter(f => f.name || Object.values(s.m).some(d => d.f && d.f[f.id])); save(); } p51Dirty = false; render();
+    if (ui.p51Set) setTimeout(() => { const i = document.querySelector('#p51Set [data-p51s=payer]'); if (i) i.focus(); }, 30); },
+  p51FlAdd: () => { const s = p51S(); s.fl.push({ id: uid(), name: '' }); ui.p51Set = true; save(); render(); setTimeout(() => { const L = document.querySelectorAll('#p51Set [data-p51s=fl]'); if (L.length) L[L.length - 1].focus(); }, 30); },
+  p51FlDel: el => { const s = p51S(), f = s.fl.find(x => x.id === el.dataset.id); if (!f) return;
+    const used = Object.values(s.m).some(d => d.f && d.f[f.id]);
+    if (used && !confirm(`ל${f.name || 'פרילנסר הזה'} יש סכומים בטבלה. להסיר אותו? הסכומים שלו יימחקו מהחישוב.`)) return;
+    s.fl = s.fl.filter(x => x !== f); Object.keys(s.m).forEach(m => { if (s.m[m].f) delete s.m[m].f[f.id]; p51Sync(m); }); save(); render(); },
+});
+{
+  const _bizP51 = VIEWS.biz;
+  VIEWS.biz = (...a) => {
+    return p51Inject(_bizP51(...a), ui.p41Y || new Date().getFullYear());
+  };
+}
+TIPS_K.push('במסך העסק, ב"רווח העסק": "🤝 תשלום מלקוח ופרילנסרים" – ממלאים כל חודש את התשלום מהלקוח, כמה הועבר לכל פרילנסר וחיוב המע"מ, וההכנסה נרשמת לבד לפי מה שנשאר.');
+(() => { const st = document.createElement('style'); st.id = 'p51Css'; st.textContent = `
+  .p51-tb td{padding:2px}.p51-in{width:100%;min-width:64px;box-sizing:border-box;font-size:14px;padding:5px 4px;text-align:center;border:1px solid var(--border);border-radius:6px;background:var(--card);color:inherit}
+  .p51-in.man{background:#fff7e0}.p51-in::placeholder{color:#9aa1ab}
+  .p51-sub th,.p51-sub td{font-size:13px;opacity:.85}
+  .p51-v{text-align:center}.p51-fin th,.p51-fin td{background:color-mix(in srgb,#1f9d55 10%,transparent)}
+  .p51-set{display:grid;gap:10px}.p51-l{display:flex;flex-direction:column;gap:4px;max-width:360px}.p51-fl{display:flex;gap:6px;margin-bottom:4px}.p51-fl input{flex:1}
+  .p51-tw{margin:10px 0}.p51-how{font-size:12.5px;margin:8px 0 0}
+  @media print{.p51-set,[data-action=p51SetTog]{display:none!important}.p51-in{border:0;background:none}}`; document.head.appendChild(st); })();
+/* ---------- סוף שלב 51 ---------- */
+/* ---------- שלב 52: הוסרה האפשרות "קבלות לזיכוי ממס (סעיף 46)" – מהתפריט, ממסך המעשרות, מהתזכורות, מהסיכום השנתי וממפת ההתמצאות ----------
+   הסימונים שכבר נשמרו (t.receipt) נשארים בקובץ ולא נמחקים – רק לא מוצגים. */
+{
+  if (typeof P40_AREAS !== 'undefined') P40_AREAS.forEach(a => { if (Array.isArray(a.tabs)) a.tabs = a.tabs.filter(t => t !== 'rcpt'); });
+  if (typeof P40_MAP !== 'undefined' && Array.isArray(P40_MAP.mz)) P40_MAP.mz = P40_MAP.mz.filter(x => x[1] !== 'rcpt');
+  if (typeof WN_ITEMS !== 'undefined' && Array.isArray(WN_ITEMS)) for (let i = WN_ITEMS.length - 1; i >= 0; i--) if (/סעיף 46|לזיכוי ממס/.test(String(WN_ITEMS[i]))) WN_ITEMS.splice(i, 1);
+  const p52Cut = (h, start, endTag) => { const i = h.indexOf(start); if (i < 0) return h; const j = h.indexOf(endTag, i); return j < 0 ? h : h.slice(0, i) + h.slice(j + endTag.length); };
+  if (VIEWS.maaser) { const _maaserP52 = VIEWS.maaser; VIEWS.maaser = (...a) => p52Cut(_maaserP52(...a), '<section class="card" id="rcptCard">', '</section>'); }
+  // מי שהיה במסך הקבלות – עובר למסך המעשרות
+  VIEWS.rcpt = (...a) => { ui.tab = 'maaser'; return VIEWS.maaser(...a); };
+  if (typeof p31Items === 'function') { const _p31ItemsP52 = p31Items; p31Items = (...a) => _p31ItemsP52(...a).filter(x => !String(x.key || '').startsWith('rcpt|')); }
+  if (typeof p32YearHtml === 'function') { const _yearP52 = p32YearHtml; p32YearHtml = (...a) => p52Cut(_yearP52(...a), '<h2>תרומות עם קבלה (סעיף 46)</h2>', '</table>'); }
+}
+/* ---------- סוף שלב 52 ---------- */
 /* ---------- חלון "התאמת מראה" ---------- */
 const LOOK_OPTS = [
   ['mode', 'מצב תצוגה', [['light', '☀️ בהיר'], ['dark', '🌙 כהה'], ['auto', '🖥️ לפי המחשב']]],
