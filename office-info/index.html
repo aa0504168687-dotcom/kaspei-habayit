@@ -1011,6 +1011,8 @@ body.x-sticky .sect .fbry-tw table thead th{position:static;box-shadow:none}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
 .hub-card{display:flex;align-items:center;gap:10px;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);font:inherit;text-align:start;cursor:pointer}
 .hub-card:hover{border-color:var(--orange)}
+.hub-cat{margin:22px 0 0;font-size:1.05rem;font-weight:800;color:var(--text);padding-bottom:6px;border-bottom:2px solid var(--border)}
+.hub-cat:first-of-type{margin-top:14px}
 .hub-ic{font-size:1.5rem}
 .bank-logos{display:inline-flex;gap:4px;flex:0 0 auto}
 .bank-logo{height:40px;width:auto;min-width:40px;max-width:120px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--border);padding:3px}
@@ -1732,12 +1734,12 @@ html.booting .titlebar .tools, html.booting main{opacity:0}
 .titlebar .tools, main{transition:opacity .25s ease}
 @media (prefers-reduced-motion: reduce){.titlebar .tools, main{transition:none}}
 </style>
-<link rel="stylesheet" href="clean.css?v=202612192200">
-<script src="general_data.js?v=202612192200"></script>
-<script src="general.js?v=202612192200"></script>
+<link rel="stylesheet" href="clean.css?v=202612192300">
+<script src="general_data.js?v=202612192300"></script>
+<script src="general.js?v=202612192300"></script>
 </head>
 <body>
-<script src="splash.js?v=202612192200"></script><!-- 16/12/2026: עמוד כניסה – פעם אחת בכל פתיחה, נכנסים בלחיצה -->
+<script src="splash.js?v=202612192300"></script><!-- 16/12/2026: עמוד כניסה – פעם אחת בכל פתיחה, נכנסים בלחיצה -->
 <header>
   <div class="wrap brandbar">
     <div class="logo" aria-label="ישעיה גליק – בטוח בשבילך">
@@ -1928,29 +1930,29 @@ html.booting .titlebar .tools, html.booting main{opacity:0}
   }, 45000);
 })();
 </script>
-<script src="office.js?v=202612192200"></script>
-<script src="invest.js?v=202612192200"></script>
-<script src="kosher_extra.js?v=202612192200"></script>
-<script src="videos.js?v=202612192200"></script>
-<script src="risk.js?v=202612192200"></script>
-<script src="deposits.js?v=202612192200"></script>
-<script src="banklogos.js?v=202612192200"></script>
-<script src="kupot.js?v=202612192200"></script>
-<script src="calcs.js?v=202612192200"></script>
-<script src="kosher.js?v=202612192200"></script>
-<script src="cert_local.js?v=202612192200"></script>
+<script src="office.js?v=202612192300"></script>
+<script src="invest.js?v=202612192300"></script>
+<script src="kosher_extra.js?v=202612192300"></script>
+<script src="videos.js?v=202612192300"></script>
+<script src="risk.js?v=202612192300"></script>
+<script src="deposits.js?v=202612192300"></script>
+<script src="banklogos.js?v=202612192300"></script>
+<script src="kupot.js?v=202612192300"></script>
+<script src="calcs.js?v=202612192300"></script>
+<script src="kosher.js?v=202612192300"></script>
+<script src="cert_local.js?v=202612192300"></script>
 <script>/* תעודת כשרות: עותק נקי מהמחשב של המשרד (בלי השיבוש של נטפרי), ואם אין – הקישור לחברה */
 function certHref(u){ return (window.CERT_LOCAL && window.CERT_LOCAL[u]) || u; }</script>
-<script src="kosher_info.js?v=202612192200"></script>
-<script src="siteupd.js?v=202612192200"></script>
-<script src="files.js?v=202612192200"></script>
-<script src="mail.js?v=202612192200"></script>
-<script src="clients.js?v=202612192200"></script>
-<script src="fireberry.js?v=202612192200"></script>
-<script src="calls.js?v=202612192200"></script>
-<script src="guide.js?v=202612192200"></script>
-<script src="docs.js?v=202612192200"></script>
-<script src="healthcalc.js?v=202612192200"></script>
+<script src="kosher_info.js?v=202612192300"></script>
+<script src="siteupd.js?v=202612192300"></script>
+<script src="files.js?v=202612192300"></script>
+<script src="mail.js?v=202612192300"></script>
+<script src="clients.js?v=202612192300"></script>
+<script src="fireberry.js?v=202612192300"></script>
+<script src="calls.js?v=202612192300"></script>
+<script src="guide.js?v=202612192300"></script>
+<script src="docs.js?v=202612192300"></script>
+<script src="healthcalc.js?v=202612192300"></script>
 <script>
 const SRC_GUIDE = "מדריך לסוכן, ביטוחי בריאות 2026 (עדיף)";
 const SRC_CMA_BASIC = "הוראות רשות שוק ההון – פוליסת בריאות בסיסית אחידה (התשפ\"ב-2022)";
@@ -2857,12 +2859,13 @@ const GROUP_ORDER = {
   /* 17/12/2026: התפריט מחולק לשניים – "לקוחות, מיילים ושיחות" (top) ו"מידע כללי" (כל השאר).
      שולחן עבודה לסוכן → חברות הביטוח, קבצים וטפסים → הדרכה וידע, מעסיקים → פנסיה והשקעות */
   top: ["mail", "clientsearch", "fireberry", "fbcalls", "x-call", "mailgen", "clearing"],
-  cos: ["contacthub", "portals", "agent", "disc", "fees", "sums", "collect", "cancel", "send", "mortgage"],
+  /* 19/12/2026: גבייה, ביטולים, שליחה להפקה ופוליסות לבנקים עברו לתוך "יצירת קשר" (contacts) */
+  cos: ["contacthub", "portals", "agent", "disc", "fees", "sums"],
   pension: ["returns", "kosher", "certs", "indices", "actuarial", "deposit", "fundcodes", "mosad", "employers"],
   calcs: ["health", "hcalc", "risk", "calc-save", "calc-goal", "calc-pension", "calc-fees"],
   learn: ["files", "guides", "kb", "videos", "guide-deck", "sitenews", "x-book"],
   admin: ["sysstat", "siteupd", "usage", "alertsadm", "x-feat"],
-  contacts: []
+  contacts: ["send", "cancel", "collect", "mortgage", "c-mgmt", "c-prod", "c-service", "c-claims", "c-money", "c-boxes", "c-phones"]
 };
 const GROUPS = [
   {id:"top", title:"לקוחות, מיילים ושיחות"},
@@ -2875,7 +2878,7 @@ const GROUPS = [
 ];
 /* הקוביות בתפריט הצד ובעמוד הבית. cls = הצבע של הקובייה */
 const NAV_CUBES = [
-  {gid:"cos", sect:"g-cos", ic:"🏢", title:"חברות הביטוח", note:"יצירת קשר, שולחן עבודה לסוכן, הנחות, דמי ניהול, גבייה", cls:"hero-office"},
+  {gid:"cos", sect:"g-cos", ic:"🏢", title:"חברות הביטוח", note:"יצירת קשר, שולחן עבודה לסוכן, הנחות, דמי ניהול", cls:"hero-office"},
   {gid:"pension", sect:"g-pension", ic:"💰", title:"פנסיה והשקעות", note:"תשואות, כשרות, מדדים, הפקדות, מעסיקים", cls:"hero-pension"},
   {gid:"calcs", sect:"g-calcs", ic:"🧮", title:"מחשבונים והשוואות", note:"ביטוחי בריאות, ריסק, חיסכון, פנסיה", cls:"hero-calc"},
   {gid:"learn", sect:"g-learn", ic:"📚", title:"הדרכה וידע", note:"קבצים וטפסים, נהלים וידע, סרטונים", cls:"hero-tools"},
@@ -3510,11 +3513,21 @@ function invCerts(q){
   return {html: intro + cards + rules, hits: list.length};
 }
 /* "יצירת קשר" – עמוד שער שמרכז את כל תתי-הנושאים של הקטגוריה */
+/* 19/12/2026: "יצירת קשר" בשלוש קבוצות עם כותרת. לשונית שנוספה לקבוצה ולא מופיעה כאן – נכנסת לקבוצה "עוד" בסוף */
+const HUB_CATS = [
+  {t: "📤 שליחה לחברות ולבנקים", ids: ["send", "cancel", "collect", "mortgage"]},
+  {t: "👥 אנשי קשר בחברות", ids: ["c-mgmt", "c-prod", "c-service", "c-claims", "c-money"]},
+  {t: "📬 תיבות מייל וטלפונים", ids: ["c-boxes", "c-phones"]}
+];
 function renderContactHub(q){
   if (q) return {html: "", hits: 0};
   const items = OFFICE.filter(s => s.group === "contacts" && visibleSect(s));
-  return {hits: 0, html: `<p class="muted">כל אנשי הקשר, המיילים, הטלפונים ופרטי התפעול בחברות – בחר נושא:</p>
-    <div class="hub-grid">${items.map(s => `<button type="button" class="hub-card" data-goto="${s.id}"><span class="hub-ic">${ico(s.id)}</span><b>${esc(s.title)}</b></button>`).join("")}</div>`};
+  const card = s => `<button type="button" class="hub-card" data-goto="${s.id}"><span class="hub-ic">${ico(s.id)}</span><b>${esc(s.title)}</b></button>`;
+  const used = new Set(HUB_CATS.flatMap(c => c.ids));
+  const cats = [...HUB_CATS.map(c => ({t: c.t, list: c.ids.map(id => items.find(s => s.id === id)).filter(Boolean)})),
+    {t: "➕ עוד", list: items.filter(s => !used.has(s.id))}].filter(c => c.list.length);
+  return {hits: 0, html: `<p class="muted">שליחת מסמכים לחברות ולבנקים, אנשי קשר, מיילים וטלפונים – בחר נושא:</p>
+    ${cats.map(c => `<h3 class="hub-cat">${esc(c.t)}</h3><div class="hub-grid">${c.list.map(card).join("")}</div>`).join("")}`};
 }
 function renderInv(kind, q){
   if (kind === "contacthub") return renderContactHub(q);
@@ -6463,7 +6476,7 @@ chatLog.addEventListener("click", e => {
 });
 </script>
 <!-- תוספות 19/11/2026 – הכול בקובץ אחד, עם מתג לכל תוספת. להסרה: למחוק את השורה הזו, או להריץ "ביטול כל השיפורים - חזרה למצב הקודם.bat" -->
-<script src="extras.js?v=202612192200"></script>
-<script src="clean.js?v=202612192200"></script>
+<script src="extras.js?v=202612192300"></script>
+<script src="clean.js?v=202612192300"></script>
 </body>
 </html>
