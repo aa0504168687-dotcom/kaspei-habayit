@@ -1732,12 +1732,12 @@ html.booting .titlebar .tools, html.booting main{opacity:0}
 .titlebar .tools, main{transition:opacity .25s ease}
 @media (prefers-reduced-motion: reduce){.titlebar .tools, main{transition:none}}
 </style>
-<link rel="stylesheet" href="clean.css?v=202612171805">
-<script src="general_data.js?v=202612171805"></script>
-<script src="general.js?v=202612171805"></script>
+<link rel="stylesheet" href="clean.css?v=202612191900">
+<script src="general_data.js?v=202612191900"></script>
+<script src="general.js?v=202612191900"></script>
 </head>
 <body>
-<script src="splash.js?v=202612171805"></script><!-- 16/12/2026: עמוד כניסה – פעם אחת בכל פתיחה, נכנסים בלחיצה -->
+<script src="splash.js?v=202612191900"></script><!-- 16/12/2026: עמוד כניסה – פעם אחת בכל פתיחה, נכנסים בלחיצה -->
 <header>
   <div class="wrap brandbar">
     <div class="logo" aria-label="ישעיה גליק – בטוח בשבילך">
@@ -1790,7 +1790,6 @@ html.booting .titlebar .tools, html.booting main{opacity:0}
   <h2 class="sec-title"><span class="sec-ico">♥</span>השוואת ביטוחי בריאות<span class="h-tools"><button type="button" class="print-btn" data-print="health">🖨️ הדפסה / PDF</button><button type="button" class="print-btn" data-ppreview="1" title="מוריד את התפריטים ומראה בדיוק מה יודפס">👁 תצוגה לפני הדפסה</button><span id="healthFb"></span></span></h2>
   <div class="sec-meta" id="healthMeta"></div>
   <nav class="tabs sub" role="tablist">
-    <button role="tab" data-tab="hcalcp" aria-selected="false" class="tab-hot" title="מחיר חודשי לכל המשפחה והשוואה בין החברות">🩺 מחשבון ביטוח בריאות</button>
     <button role="tab" data-tab="coverages" aria-selected="true">כיסויים</button>
     <button role="tab" data-tab="surgery" aria-selected="false" title="ניתוחים בארץ: משלים שב&quot;ן מול מהשקל הראשון">ניתוחים בארץ</button>
     <button role="tab" data-tab="products" aria-selected="false">השוואת מוצרים</button>
@@ -1799,8 +1798,7 @@ html.booting .titlebar .tools, html.booting main{opacity:0}
     <button role="tab" data-tab="tools" aria-selected="false">כלים ומקורות</button>
   </nav>
 
-  <!-- מחשבון ביטוח בריאות (healthcalc.js) – עבר לכאן ממחשבונים פיננסיים (20/11) -->
-  <section class="panel" id="hcalcp"></section>
+  <!-- 19/12/2026: מחשבון ביטוח הבריאות יצא מכאן ללשונית עצמאית ב"מחשבונים והשוואות" (id: hcalc) -->
 
   <!-- כיסויים -->
   <section class="panel active" id="coverages">
@@ -1930,29 +1928,29 @@ html.booting .titlebar .tools, html.booting main{opacity:0}
   }, 45000);
 })();
 </script>
-<script src="office.js?v=202612171805"></script>
-<script src="invest.js?v=202612171805"></script>
-<script src="kosher_extra.js?v=202612171805"></script>
-<script src="videos.js?v=202612171805"></script>
-<script src="risk.js?v=202612171805"></script>
-<script src="deposits.js?v=202612171805"></script>
-<script src="banklogos.js?v=202612171805"></script>
-<script src="kupot.js?v=202612171805"></script>
-<script src="calcs.js?v=202612171805"></script>
-<script src="kosher.js?v=202612171805"></script>
-<script src="cert_local.js?v=202612171805"></script>
+<script src="office.js?v=202612191900"></script>
+<script src="invest.js?v=202612191900"></script>
+<script src="kosher_extra.js?v=202612191900"></script>
+<script src="videos.js?v=202612191900"></script>
+<script src="risk.js?v=202612191900"></script>
+<script src="deposits.js?v=202612191900"></script>
+<script src="banklogos.js?v=202612191900"></script>
+<script src="kupot.js?v=202612191900"></script>
+<script src="calcs.js?v=202612191900"></script>
+<script src="kosher.js?v=202612191900"></script>
+<script src="cert_local.js?v=202612191900"></script>
 <script>/* תעודת כשרות: עותק נקי מהמחשב של המשרד (בלי השיבוש של נטפרי), ואם אין – הקישור לחברה */
 function certHref(u){ return (window.CERT_LOCAL && window.CERT_LOCAL[u]) || u; }</script>
-<script src="kosher_info.js?v=202612171805"></script>
-<script src="siteupd.js?v=202612171805"></script>
-<script src="files.js?v=202612171805"></script>
-<script src="mail.js?v=202612171805"></script>
-<script src="clients.js?v=202612171805"></script>
-<script src="fireberry.js?v=202612171805"></script>
-<script src="calls.js?v=202612171805"></script>
-<script src="guide.js?v=202612171805"></script>
-<script src="docs.js?v=202612171805"></script>
-<script src="healthcalc.js?v=202612171805"></script>
+<script src="kosher_info.js?v=202612191900"></script>
+<script src="siteupd.js?v=202612191900"></script>
+<script src="files.js?v=202612191900"></script>
+<script src="mail.js?v=202612191900"></script>
+<script src="clients.js?v=202612191900"></script>
+<script src="fireberry.js?v=202612191900"></script>
+<script src="calls.js?v=202612191900"></script>
+<script src="guide.js?v=202612191900"></script>
+<script src="docs.js?v=202612191900"></script>
+<script src="healthcalc.js?v=202612191900"></script>
 <script>
 const SRC_GUIDE = "מדריך לסוכן, ביטוחי בריאות 2026 (עדיף)";
 const SRC_CMA_BASIC = "הוראות רשות שוק ההון – פוליסת בריאות בסיסית אחידה (התשפ\"ב-2022)";
@@ -2807,6 +2805,7 @@ const OFFICE = [{id:"home", title:"עמוד הבית", custom:"home", blocks:[]}
   {id:"mail", title:"מיילים לטיפול", group:"top", custom:"mail", blocks:[]},
   {id:"clientsearch", title:"חיפוש לקוח", group:"top", custom:"clientsearch", blocks:[]},
   {id:"fireberry", title:"פיירברי – כל הנתונים", group:"top", custom:"fireberry", blocks:[]},
+  {id:"hcalc", title:"מחשבון ביטוח בריאות", group:"calcs", custom:"hcalc", blocks:[]},   /* 19/12/2026: יצא מעמוד הבריאות ללשונית עצמאית */
   {id:"calc-save", title:"מחשבון חיסכון", group:"calcs", custom:"calc-save", blocks:[]},
   {id:"calc-goal", title:"מחשבון יעד חיסכון", group:"calcs", custom:"calc-goal", blocks:[]},
   {id:"calc-pension", title:"קצבת פנסיה בגיל פרישה – שכיר / עצמאי", group:"calcs", custom:"calc-pension", blocks:[]},
@@ -2860,7 +2859,7 @@ const GROUP_ORDER = {
   top: ["mail", "clientsearch", "fireberry", "fbcalls", "x-call", "mailgen", "clearing"],
   cos: ["contacthub", "portals", "agent", "disc", "fees", "sums", "collect", "cancel", "send", "mortgage"],
   pension: ["returns", "kosher", "certs", "indices", "actuarial", "deposit", "fundcodes", "mosad", "employers"],
-  calcs: ["health", "risk", "calc-save", "calc-goal", "calc-pension", "calc-fees"],
+  calcs: ["health", "hcalc", "risk", "calc-save", "calc-goal", "calc-pension", "calc-fees"],
   learn: ["files", "guides", "kb", "videos", "guide-deck", "sitenews", "x-book"],
   admin: ["sysstat", "siteupd", "usage", "alertsadm", "x-feat"],
   contacts: []
@@ -4001,7 +4000,6 @@ document.getElementById("coChips").addEventListener("click", e => {
 /* מעבר ללשונית – משותף לתפריט, לסרגל "בקיצור" ולתוצאות הניווט המהיר */
 function navigateSect(id){
   id = String(id || ""); if (!id) return;
-  if (id === "hcalc"){ goSect("health", "hcalcp"); return; }  /* המחשבון עבר לתוך עמוד הבריאות */
   const from = activeSect;
   if (id !== activeSect){ const cur = document.querySelector("#dataSections > section[data-cur]"); if (cur){ cur.innerHTML = ""; cur.removeAttribute("data-cur"); } }
   if (id === "banks") id = "mortgage";
@@ -4127,7 +4125,7 @@ new MutationObserver(() => { clearTimeout(CP_T); CP_T = setTimeout(cpDeco, 60); 
   .observe(document.body, {childList: true, subtree: true});
 try { const s = localStorage.getItem("sect"); if (s && SECTIONS.some(x => x.id === s)) activeSect = s; } catch (e) {}
 try { if (localStorage.getItem("sect") === "kb") { activeSect = "home"; localStorage.setItem("sect", "home"); } } catch (e) {}
-try { if (localStorage.getItem("sect") === "hcalc") { activeSect = "health"; localStorage.setItem("sect", "health"); } } catch (e) {}
+/* 19/12/2026: המחשבון שוב לשונית עצמאית (hcalc) – אין יותר הפניה לעמוד הבריאות */
 
 /* כפתור הסגנון: קלאסי יוקרתי ↔ משרדי נקי (כהה/בהיר – לפי הגדרת המחשב) */
 /* בחירת עיצוב: כל עובד בוחר לעצמו, והבחירה נשמרת רק במחשב שלו */
@@ -4205,7 +4203,7 @@ const FRESH = {
   home: null, compare: null, clearing: null, inbox: null, siteupd: null, usage: null, alertsadm: null, portals: null, mail: null, sysstat: null,
   /* 14/12/2026: כלים ומחשבונים (לא טבלאות מידע) – בלי שורת "עודכן", שהייתה תאריך ברירת מחדל מטעה */
   clientsearch: null, fireberry: null, fbcalls: null, "x-call": null, "x-feat": null, "x-book": null, files: null, mailgen: null,
-  "calc-save": null, "calc-goal": null, "calc-pension": null, "calc-fees": null, risk: null, "guide-deck": null, sitenews: null,
+  "calc-save": null, "calc-goal": null, "calc-pension": null, "calc-fees": null, hcalc: null, risk: null, "guide-deck": null, sitenews: null,
   videos: null, guides: null, kb: null, employers: null, agent: null, indices: null   /* במיילים – שעת העדכון מופיעה בתוך העמוד */
 };
 
@@ -4498,7 +4496,6 @@ function renderHome(q){
 }
 
 function goSect(id, tab){
-  if (id === "hcalc"){ id = "health"; tab = tab || "hcalcp"; }  /* המחשבון עבר לתוך עמוד הבריאות */
   if (id === "banks") id = "mortgage";  /* "שליחת פוליסות לבנקים" אוחד לתוך עמוד המשכנתה */
   if (SECT_GONE.includes(id)) id = "home";   /* לשונית שהוסרה (קישור ישן / חזרה אחרי רענון) */
   activeSect = id; activeCo = ""; document.getElementById("gq").value = "";
@@ -5987,7 +5984,7 @@ async function loadInbox(){
   } catch (e) {}
 }
 async function initOffice(){
-  if (!location.protocol.startsWith("http")){
+  if (!window.SAI_GENERAL && !location.protocol.startsWith("http")){
     /* נפתח בלחיצה כפולה על הקובץ – בלי השרת אין פניות, משתמשים, עריכה ועדכונים */
     document.body.insertAdjacentHTML("afterbegin", `<div class="filebar" id="fileBar"><button type="button" class="fb-x" id="fileBarX" aria-label="סגירה">✕</button>⚠ האתר נפתח כקובץ ולכן פניות מהעובדים, משתמשים, עריכה ועדכונים אוטומטיים לא פעילים – וגם "מיילים לטיפול" לא יוכל לטעון נתונים, כי הם נמשכים מהשרת. יש לפתוח דרך <b>"הפעלת האתר והצ'אט.bat"</b> או בכתובת <b dir="ltr">http://127.0.0.1:8770</b> <a href="http://127.0.0.1:8770/">פתיחה עכשיו ←</a></div>`);
     const fx = document.getElementById("fileBarX");
@@ -6466,7 +6463,7 @@ chatLog.addEventListener("click", e => {
 });
 </script>
 <!-- תוספות 19/11/2026 – הכול בקובץ אחד, עם מתג לכל תוספת. להסרה: למחוק את השורה הזו, או להריץ "ביטול כל השיפורים - חזרה למצב הקודם.bat" -->
-<script src="extras.js?v=202612171805"></script>
-<script src="clean.js?v=202612171805"></script>
+<script src="extras.js?v=202612191900"></script>
+<script src="clean.js?v=202612191900"></script>
 </body>
 </html>
