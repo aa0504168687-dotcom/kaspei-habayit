@@ -1734,12 +1734,12 @@ html.booting .titlebar .tools, html.booting main{opacity:0}
 .titlebar .tools, main{transition:opacity .25s ease}
 @media (prefers-reduced-motion: reduce){.titlebar .tools, main{transition:none}}
 </style>
-<link rel="stylesheet" href="clean.css?v=202612192300">
-<script src="general_data.js?v=202612192300"></script>
-<script src="general.js?v=202612192300"></script>
+<link rel="stylesheet" href="clean.css?v=202612221100">
+<script src="general_data.js?v=202612221100"></script>
+<script src="general.js?v=202612221100"></script>
 </head>
 <body>
-<script src="splash.js?v=202612192300"></script><!-- 16/12/2026: עמוד כניסה – פעם אחת בכל פתיחה, נכנסים בלחיצה -->
+<script src="splash.js?v=202612221100"></script><!-- 16/12/2026: עמוד כניסה – פעם אחת בכל פתיחה, נכנסים בלחיצה -->
 <header>
   <div class="wrap brandbar">
     <div class="logo" aria-label="ישעיה גליק – בטוח בשבילך">
@@ -1930,29 +1930,29 @@ html.booting .titlebar .tools, html.booting main{opacity:0}
   }, 45000);
 })();
 </script>
-<script src="office.js?v=202612192300"></script>
-<script src="invest.js?v=202612192300"></script>
-<script src="kosher_extra.js?v=202612192300"></script>
-<script src="videos.js?v=202612192300"></script>
-<script src="risk.js?v=202612192300"></script>
-<script src="deposits.js?v=202612192300"></script>
-<script src="banklogos.js?v=202612192300"></script>
-<script src="kupot.js?v=202612192300"></script>
-<script src="calcs.js?v=202612192300"></script>
-<script src="kosher.js?v=202612192300"></script>
-<script src="cert_local.js?v=202612192300"></script>
+<script src="office.js?v=202612221100"></script>
+<script src="invest.js?v=202612221100"></script>
+<script src="kosher_extra.js?v=202612221100"></script>
+<script src="videos.js?v=202612221100"></script>
+<script src="risk.js?v=202612221100"></script>
+<script src="deposits.js?v=202612221100"></script>
+<script src="banklogos.js?v=202612221100"></script>
+<script src="kupot.js?v=202612221100"></script>
+<script src="calcs.js?v=202612221100"></script>
+<script src="kosher.js?v=202612221100"></script>
+<script src="cert_local.js?v=202612221100"></script>
 <script>/* תעודת כשרות: עותק נקי מהמחשב של המשרד (בלי השיבוש של נטפרי), ואם אין – הקישור לחברה */
 function certHref(u){ return (window.CERT_LOCAL && window.CERT_LOCAL[u]) || u; }</script>
-<script src="kosher_info.js?v=202612192300"></script>
-<script src="siteupd.js?v=202612192300"></script>
-<script src="files.js?v=202612192300"></script>
-<script src="mail.js?v=202612192300"></script>
-<script src="clients.js?v=202612192300"></script>
-<script src="fireberry.js?v=202612192300"></script>
-<script src="calls.js?v=202612192300"></script>
-<script src="guide.js?v=202612192300"></script>
-<script src="docs.js?v=202612192300"></script>
-<script src="healthcalc.js?v=202612192300"></script>
+<script src="kosher_info.js?v=202612221100"></script>
+<script src="siteupd.js?v=202612221100"></script>
+<script src="files.js?v=202612221100"></script>
+<script src="mail.js?v=202612221100"></script>
+<script src="clients.js?v=202612221100"></script>
+<script src="fireberry.js?v=202612221100"></script>
+<script src="calls.js?v=202612221100"></script>
+<script src="guide.js?v=202612221100"></script>
+<script src="docs.js?v=202612221100"></script>
+<script src="healthcalc.js?v=202612221100"></script>
 <script>
 const SRC_GUIDE = "מדריך לסוכן, ביטוחי בריאות 2026 (עדיף)";
 const SRC_CMA_BASIC = "הוראות רשות שוק ההון – פוליסת בריאות בסיסית אחידה (התשפ\"ב-2022)";
@@ -4495,12 +4495,10 @@ function renderHome(q){
   const who = (ME.name || "").split(" ")[0];
   /* "היום שלי" – מדדים בשורה אחת, בלי לגלול */
   /* 15/12/2026: התעודות – שורה דקה אחת במקום כרטיס עם מספר גדול; כשהכול בתוקף – לא מוצג כלום */
-  const MY_DAY = exp.length || soon.length ? `<button type="button" class="home-note ${exp.length ? "red" : "ora"}" data-goto="certs">${exp.length ? `⚠ ${exp.length} תעודות כשרות פגו תוקף` : `⏳ ${soon.length} תעודות כשרות פגות ב-30 יום`}<span>לפרטים ←</span></button>` : "";   /* 08/12/2026: הוסרו "פניות מהמזכירות" (הלשונית הוסרה ב-20/11) ו"מיילים לטיפול" בלי מספר – כפילות של "סיכום להיום" */
+  /* 22/12/2026, לבקשת ישעיה: ההתראות על תעודות כשרות והכניסה המהירה לשולחנות העבודה הוסרו מעמוד הבית */
   const html = `<div class="home-hi"><div><h2>${hello}${who ? `, ${esc(who)}` : ""} 👋</h2><p>${now.toLocaleDateString("he-IL", {weekday:"long", day:"numeric", month:"long", year:"numeric"})}${heb ? ` · ${esc(heb)}` : ""}</p></div></div>
-    ${MY_DAY}
     ${(() => { try { return localStorage.getItem("saiDeckSeen"); } catch (e) { return ""; } })() ? "" : `<button type="button" class="deck-promo" data-goto="guide-deck"><span class="dp-ic">📽</span><span><b>מצגת הדרכה לעובדים</b><small>10 שקופיות · 5 דקות · אפשר להוריד גם כקובץ PDF</small></span><span class="dp-go">לצפייה ←</span></button>`}
     ${ME.admin && window.__alReady ? alertsBlock(alerts, true) : ""}
-    <div class="blk"><h3 class="blk-title">🔑 כניסה מהירה לשולחנות העבודה</h3>${portalsGrid(PORTALS, true)}</div>
     <!-- "מה חדש באתר" הוסר מעמוד הבית – נמצא עכשיו בלשונית "המשרד" ← "מה חדש באתר" (23/11/2026) -->
     ${FAVS.length ? `<div class="blk"><h3 class="blk-title">⭐ המועדפים שלי</h3>${favs}</div>` : ""}
     <!-- 08/12/2026: "📚 כל הנושאים" הוסר – חזר על הקוביות שבתפריט הצד. "המועדפים שלי" מוצג רק כשיש בו משהו -->
@@ -6476,7 +6474,7 @@ chatLog.addEventListener("click", e => {
 });
 </script>
 <!-- תוספות 19/11/2026 – הכול בקובץ אחד, עם מתג לכל תוספת. להסרה: למחוק את השורה הזו, או להריץ "ביטול כל השיפורים - חזרה למצב הקודם.bat" -->
-<script src="extras.js?v=202612192300"></script>
-<script src="clean.js?v=202612192300"></script>
+<script src="extras.js?v=202612221100"></script>
+<script src="clean.js?v=202612221100"></script>
 </body>
 </html>
